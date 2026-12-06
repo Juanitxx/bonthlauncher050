@@ -1,0 +1,178 @@
+// Versiones, Java, Fabric, mods y arranque del juego.
+const fs = require('fs');
+const path = require('path');
+const { execFile } = require('child_process');
+const { Client } = require('minecraft-launcher-core');
+
+const BONTH_VERSION = '1.21.1';
+// Un jar del mod por version de Minecraft (bundled/bonth-client-<version>.jar). Si no hay uno exacto, no se instala nada.
+const modJar = (bundled, version) => { const f = path.join(bundled, `bonth-client-${version}.jar`); return fs.existsSync(f) ? f : null; };
+const cosmetics = require('./cosmetics');
+
+async function json(url) {
+  const r = await fetch(url, { headers: { 'User-Agent': 'BonthLauncher/0.1' } });
+  if (!r.ok) throw new Error(`Error ${r.status} al consultar ${new URL(url).host}`);
+  return r.json();
+}
+
+async function download(url, file) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`No se pudo descargar ${path.basename(file)}`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
+}
+
+const manifest = () => json('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json');
+
+// Solo las versiones que tienen Bonth Mod (Fabric 1.19.4 - 1.21.11). Las demas se quitaron por completo.
+const F = ['fabric', 'vanilla'];
+const IDS = ['1.21.11', '1.21.10', '1.21.9', '1.21.8', '1.21.7', '1.21.6', '1.21.5', '1.21.4', '1.21.3', '1.21.2', '1.21.1', '1.21', '1.20.6', '1.20.5', '1.20.4', '1.20.3', '1.20.2', '1.20.1', '1.19.4'];
+const VERSIONS = IDS.map(id => ({ id, loaders: F }));
+
+async function versions() { return VERSIONS; }
+
+function instanceDir(root, version, loader) {
+  const v = VERSIONS.find(x => x.id === version);
+  if (!v || !v.loaders.includes(loader)) throw new Error('Version o cargador invalido');
+  return path.join(root, 'instances', `${version}-${loader}`);
+}
+
+async function forgeInstaller(root, version) {
+  const p = (await json('https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json')).promos;
+  const build = p[`${version}-recommended`] || p[`${version}-latest`];
+  if (!build) throw new Error(`No hay Forge para ${version}`);
+  for (const id of [`${version}-${build}`, `${version}-${build}-${version}`]) {
+    const file = path.join(root, 'forge', `forge-${id}-installer.jar`);
+    if (fs.existsSync(file)) return file;
+    try { await download(`https://maven.minecraftforge.net/net/minecraftforge/forge/${id}/forge-${id}-installer.jar`, file); return file; } catch {}
+  }
+  throw new Error('No se pudo descargar Forge');
+}
+
+function findFile(dir, name) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isFile() && e.name === name) return p;
+    if (e.isDirectory()) { const f = findFile(p, name); if (f) return f; }
+  }
+}
+
+// Descarga el Java que pide cada version (Eclipse Temurin).
+async function java(root, version, log) {
+  const entry = (await manifest()).versions.find(v => v.id === version);
+  if (!entry) throw new Error('Version no encontrada');
+  const major = (await json(entry.url)).javaVersion?.majorVersion || 8;
+  const release = major === 16 ? 17 : major;
+  const dir = path.join(root, 'java', String(major));
+  const exe = process.platform === 'win32' ? 'javaw.exe' : 'java';
+  const done = path.join(dir, '.listo');
+  if (!fs.existsSync(done)) {
+    log(`Descargando Java ${major}...`);
+    const os = { win32: 'windows', darwin: 'mac', linux: 'linux' }[process.platform];
+    const zip = path.join(root, 'java', `${major}.pkg`);
+    await download(`https://api.adoptium.net/v3/binary/latest/${release}/ga/${os}/x64/jre/hotspot/normal/eclipse`, zip);
+    fs.mkdirSync(dir, { recursive: true });
+    const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar';
+    await new Promise((ok, bad) => execFile(tar, ['-xf', zip, '-C', dir], e => e ? bad(e) : ok()));
+    fs.rmSync(zip);
+    fs.writeFileSync(done, '');
+  }
+  const found = findFile(dir, exe);
+  if (!found) throw new Error(`No se encontro Java ${major}`);
+  return found;
+}
+
+async function fabricProfile(root, version) {
+  const loaders = await json(`https://meta.fabricmc.net/v2/versions/loader/${encodeURIComponent(version)}`);
+  if (!loaders.length) throw new Error(`Fabric no existe para ${version}. Desactivalo.`);
+  const loader = (loaders.find(l => l.loader.stable) || loaders[0]).loader.version;
+  const profile = await json(`https://meta.fabricmc.net/v2/versions/loader/${encodeURIComponent(version)}/${loader}/profile/json`);
+  const file = path.join(root, 'versions', profile.id, `${profile.id}.json`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(profile));
+  return profile.id;
+}
+
+function readMeta(dir) {
+  try { return JSON.parse(fs.readFileSync(path.join(dir, 'bonth-mods.json'), 'utf8')); } catch { return {}; }
+}
+
+// Instala un mod de Modrinth y sus dependencias obligatorias.
+async function installMod(root, version, loader, id, seen = new Set(), dirLoader = loader) {
+  if (loader === 'vanilla') throw new Error('Elige Fabric o Forge para usar mods');
+  if (seen.has(id)) return;
+  seen.add(id);
+  const q = `loaders=${encodeURIComponent(JSON.stringify([loader]))}&game_versions=${encodeURIComponent(JSON.stringify([version]))}`;
+  const list = await json(`https://api.modrinth.com/v2/project/${encodeURIComponent(id)}/version?${q}`);
+  if (!list.length) throw new Error(`Ese mod no tiene version para ${version} ${loader}`);
+  const file = list[0].files.find(f => f.primary) || list[0].files[0];
+  const target = path.join(instanceDir(root, version, dirLoader), 'mods', path.basename(file.filename));
+  if (!fs.existsSync(target)) await download(file.url, target);
+  const info = await json(`https://api.modrinth.com/v2/project/${encodeURIComponent(id)}`);
+  const index = path.join(path.dirname(target), 'bonth-mods.json');
+  const meta = readMeta(path.dirname(target));
+  meta[path.basename(target)] = { title: info.title, icon: info.icon_url };
+  fs.writeFileSync(index, JSON.stringify(meta));
+  for (const d of list[0].dependencies) if (d.dependency_type === 'required' && d.project_id) await installMod(root, version, loader, d.project_id, seen, dirLoader);
+}
+
+const search = (version, loader, query) => json(`https://api.modrinth.com/v2/search?limit=20&query=${encodeURIComponent(query)}&facets=${encodeURIComponent(JSON.stringify([['project_type:mod'], [`categories:${loader}`], [`versions:${version}`]]))}`);
+
+function setOption(dir, key, value) {
+  const file = path.join(dir, 'options.txt');
+  const lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(l => l && !l.startsWith(`${key}:`)) : [];
+  lines.push(`${key}:${value}`);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(file, lines.join('\n') + '\n');
+}
+
+async function play({ root, auth, accounts, settings, bundled, uploads, log, progress, ready, prepare, started, closed }) {
+  const { version, loader, ram } = settings;
+  const dir = instanceDir(root, version, loader);
+  // El Bonth Mod funciona en Vanilla y en Fabric: Vanilla arranca con Fabric por debajo (solo Bonth + Fabric API) pero conserva su propia carpeta de juego.
+  const wantBonth = !(settings.noBonth && settings.noBonth[version]);
+  const bonthJar = loader !== 'forge' && wantBonth ? modJar(bundled, version) : null;
+  const bonth = !!bonthJar;
+  const runLoader = loader === 'vanilla' && bonth ? 'fabric' : loader;
+  fs.mkdirSync(path.join(dir, 'mods'), { recursive: true });
+  progress('Preparando Java...', 4);
+  const javaPath = await java(root, version, log);
+  progress('Java listo', 12);
+  const opts = {
+    root, authorization: auth, javaPath,
+    version: { number: version, type: 'release' },
+    memory: { max: `${ram}G`, min: '1G' },
+    customArgs: ['-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC', '-XX:G1NewSizePercent=20', '-XX:G1ReservePercent=20', '-XX:MaxGCPauseMillis=50'],
+    overrides: { gameDirectory: dir }
+  };
+  if (runLoader === 'fabric') {
+    log('Preparando Fabric...'); progress('Preparando Fabric...', 16);
+    opts.version.custom = await fabricProfile(root, version);
+  }
+  if (loader === 'forge') { log('Preparando Forge...'); progress('Preparando Forge...', 16); opts.forge = await forgeInstaller(root, version); }
+  for (const f of fs.readdirSync(path.join(dir, 'mods'))) if (/^bonth-client.*\.jar$/.test(f)) fs.rmSync(path.join(dir, 'mods', f), { force: true });
+  if (bonth) {
+    progress('Instalando Bonth Mod...', 30);
+    fs.copyFileSync(bonthJar, path.join(dir, 'mods', 'bonth-client.jar'));
+    await installMod(root, version, 'fabric', 'fabric-api', new Set(), loader);
+  }
+  const accountsFile = path.join(dir, 'bonth-accounts.json');
+  if (bonth) fs.writeFileSync(accountsFile, JSON.stringify({ accounts }));
+  if (prepare) prepare(dir, bonth);
+  const client = new Client();
+  client.on('progress', p => { log(`Descargando ${p.type}: ${p.task}/${p.total}`); if (p.total) progress(`Descargando ${p.type}...`, 40 + Math.min(48, (p.task / p.total) * 48)); });
+  client.on('data', d => {
+    const line = String(d).trim();
+    log(line.slice(0, 200));
+    if (/Sound engine started|OpenAL initialized|Created: \d+x\d+/.test(line)) ready();
+  });
+  client.on('debug', d => console.log(d));
+  client.on('close', code => { fs.rmSync(accountsFile, { force: true }); closed(code); });
+  log('Iniciando Minecraft...'); progress('Iniciando Minecraft...', 90);
+  const child = await client.launch(opts);
+  if (!child) throw new Error('Minecraft no pudo iniciar');
+  if (started) started(child.pid);
+}
+
+const loadersFor = v => (VERSIONS.find(x => x.id === v) || { loaders: [] }).loaders;
+module.exports = { readMeta, versions, instanceDir, installMod, search, play, loadersFor, BONTH_VERSION, modJar };
