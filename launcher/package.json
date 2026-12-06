@@ -1,0 +1,58 @@
+{
+  "name": "bonth-launcher",
+  "productName": "Bonth Launcher",
+  "version": "0.2.0",
+  "description": "Bonth Launcher",
+  "author": "Bonth",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "dependencies": {
+    "minecraft-launcher-core": "3.18.2"
+  },
+  "devDependencies": {
+    "electron": "31.7.7",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "gg.bonth.launcher",
+    "productName": "Bonth Launcher",
+    "files": [
+      "main.js",
+      "preload.js",
+      "auth.js",
+      "game.js",
+      "cosmetics.js",
+      "cloud.js",
+      "server-url.js",
+      "textures.json",
+      "ui/**",
+      "content.js",
+      "content-url.js"
+    ],
+    "extraResources": [
+      {
+        "from": "bundled",
+        "to": "bundled"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "BonthLauncherSetup.exe",
+      "displayLanguageSelector": true,
+      "installerLanguages": [
+        "es_ES",
+        "en_US",
+        "pt_BR"
+      ],
+      "language": "3082"
+    }
+  }
+}
