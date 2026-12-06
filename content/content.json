@@ -1,7 +1,37 @@
 {
   "news": [
-    { "id": "bienvenida", "title": "Bienvenido a Bonth Launcher", "text": "Menu propio, HUD, cosmeticos y emotes en cada version.", "image": "", "link": "" }
+    {
+      "id": "bienvenida",
+      "title": "Bienvenido a Bonth Launcher",
+      "text": "Menu propio, HUD, cosmeticos y emotes en cada version.",
+      "image": "",
+      "link": ""
+    }
   ],
-  "cosmetics": [],
+  "cosmetics": [
+    {
+      "id": "mushroom_hat",
+      "name": "Mushroom Hat",
+      "slot": "hat",
+      "texture": "https://raw.githubusercontent.com/Juanitxx/bonthlauncher050/main/content/mushroom_hat.png",
+      "players": ["Xanaxeado"],
+      "cubes": [
+        {
+          "from": [-4, 28.4, -4],
+          "to": [4, 36.4, 4],
+          "origin": [0, 31.25, 0],
+          "rotation": [5, 0, 0],
+          "uv": [0, 0]
+        },
+        {
+          "from": [-7, 29.4, -7],
+          "to": [7, 32.4, 7],
+          "origin": [0, 31.25, 0],
+          "rotation": [5, 0, 0],
+          "uv": [18, 15]
+        }
+      ]
+    }
+  ],
   "emotes": []
 }
