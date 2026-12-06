@@ -70,7 +70,17 @@ public class Bonth26 implements ClientModInitializer {
         KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("bonthclient", "keys"));
         menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("Abrir menu de Bonth", InputConstants.KEY_RSHIFT, cat));
         wpKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("Abrir waypoints", InputConstants.KEY_M, cat));
+        System.err.println("[Bonth] Mod 26.x iniciado");
         ClientTickEvents.END_CLIENT_TICK.register(Bonth26::tick);
+        // Boton "Bonth Client" en el menu principal (arriba a la izquierda): abre el menu de mods.
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            if (!(screen instanceof net.minecraft.client.gui.screens.TitleScreen)) return;
+            try {
+                net.minecraft.client.gui.components.Button b = net.minecraft.client.gui.components.Button.builder(
+                    net.minecraft.network.chat.Component.literal("Bonth Client"), btn -> open(client, new BonthMenu26(0))).bounds(6, 6, 110, 20).build();
+                addWidget(screen, b);
+            } catch (Throwable t) { System.err.println("[Bonth] boton del menu principal: " + t); }
+        });
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath("bonthclient", "hud"),
             (g, delta) -> {
                 Minecraft mc = Minecraft.getInstance();
@@ -80,6 +90,14 @@ public class Bonth26 implements ClientModInitializer {
             });
     }
     private static boolean logged, failed;
+
+    /** Screen.addRenderableWidget es protegido: se llama por reflexion. */
+    private static void addWidget(net.minecraft.client.gui.screens.Screen screen, Object widget) throws Exception {
+        for (Class<?> c = screen.getClass(); c != null; c = c.getSuperclass())
+            for (java.lang.reflect.Method m : c.getDeclaredMethods())
+                if (m.getName().equals("addRenderableWidget") && m.getParameterCount() == 1) { m.setAccessible(true); m.invoke(screen, widget); return; }
+        throw new IllegalStateException("addRenderableWidget no encontrado");
+    }
 
     private static void tick(Minecraft mc) {
         Music26.tick(mc);

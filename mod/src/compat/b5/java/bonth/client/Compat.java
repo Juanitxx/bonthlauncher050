@@ -47,8 +47,7 @@ public class Compat {
         Feature(FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> ctx) { super(ctx); }
         @Override
         public void render(MatrixStack matrices, VertexConsumerProvider vcp, int light, PlayerEntityRenderState state, float limbAngle, float limbDistance) {
-            if (!(((Object) state) instanceof bonth.client.BonthState bs)) return;
-            AbstractClientPlayerEntity p = bs.bonth$player();
+            AbstractClientPlayerEntity p = bonth.client.BonthState.of(state);
             if (p == null || p.isInvisible()) return;
             CosmeticsRender.draw(getContextModel(), Looks.forPlayer(p), matrices,
                 (m, cubes, px, py) -> CosmeticsRender.boxes(m.peek(), vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(CosmeticsRender.texture())), light, cubes, px, py));

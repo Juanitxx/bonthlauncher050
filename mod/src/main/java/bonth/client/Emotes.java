@@ -12,6 +12,9 @@ public class Emotes {
     private record Active(Look.Emote emote, long start) {}
     private static Active local;
 
+    /** Veces que se aplico un emote al modelo (diagnostico). */
+    public static int applied;
+
     public static boolean active() { return local != null; }
 
     public static void play(Look.Emote e) {
@@ -59,6 +62,7 @@ public class Emotes {
         Active a = of(p);
         if (a == null) return;
         Look.Emote e = a.emote;
+        applied++;
         double t = (System.currentTimeMillis() - a.start) / 1000.0;
         if (!e.loop() && t > e.dur() + 0.6) return;
         double k = Math.min(1.0, t / 0.25);

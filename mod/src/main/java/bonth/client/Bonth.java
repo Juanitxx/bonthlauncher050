@@ -70,12 +70,15 @@ public class Bonth implements ClientModInitializer {
         return original.replaceFirst("^Minecraft\\*?", NAME);
     }
 
+    private static int diagTick;
+
     private void tick(MinecraftClient mc) {
         Config.syncLauncher();
         MenuMusic.tick(mc);
         Fx.tick(mc);
         Emotes.tick(mc);
         Looks.reloadIfChanged();
+        if (mc.player != null && ++diagTick % 600 == 1) System.out.println("[Bonth] diag: look cubos=" + Looks.mine.cubeCount + " emotes=" + Looks.mine.emotes.size() + " dibujados=" + CosmeticsRender.drawn + " emotesAplicados=" + Emotes.applied + " nombre=" + Looks.myName);
         Closet.reloadIfChanged();
         while (emoteKey.wasPressed()) if (mc.currentScreen == null && mc.player != null) mc.setScreen(new EmoteScreen());
         while (menuKey.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new HudEditorScreen());

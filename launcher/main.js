@@ -158,7 +158,7 @@ function writeThumbs(dir) {
     const d = path.join(dir, 'bonth-skins'); fs.mkdirSync(d, { recursive: true });
     for (const [id, url] of Object.entries(thumbs)) {
       const m = /^data:image\/png;base64,(.+)$/.exec(String(url));
-      if (m && m[1].length < 200000) fs.writeFileSync(path.join(d, 'cos-' + id.toLowerCase().replace(/[^a-z0-9_-]/g, '_') + '.png'), Buffer.from(m[1], 'base64'));
+      if (m && m[1].length < 1200000) fs.writeFileSync(path.join(d, 'cos-' + id.toLowerCase().replace(/[^a-z0-9_-]/g, '_') + '.png'), Buffer.from(m[1], 'base64'));
     }
   } catch {}
 }
@@ -216,6 +216,11 @@ async function handleRequests() {
 function diagnose(dir, code) {
   try {
     if (!dir) return;
+    // Si el juego llego a "Stopping!" y la caida fue al cerrar (fallo nativo de SDL/LWJGL en 26.x), no es un error del juego: no se asusta al jugador.
+    try {
+      const lf0 = path.join(dir, 'logs', 'latest.log');
+      if (fs.existsSync(lf0) && /Stopping!/.test(fs.readFileSync(lf0, 'utf8').split(/\r?\n/).slice(-15).join('\n')) && [3221226505, 3221225477, -1073740791, -1073741819].includes(Number(code))) { send('log', `El juego se cerro bien, con un fallo nativo al salir (${code})`); return; }
+    } catch {}
     const out = [];
     const crashDir = path.join(dir, 'crash-reports');
     if (fs.existsSync(crashDir)) {
@@ -251,7 +256,7 @@ function diagnoseBonth(dir, version) {
     const lf = path.join(dir, 'logs', 'latest.log');
     if (!fs.existsSync(lf)) return;
     const lines = fs.readFileSync(lf, 'utf8').split(/\r?\n/);
-    if (lines.some(l => l.includes('HUD 26.x activo'))) return;
+    if (lines.some(l => l.includes('Mod 26.x iniciado') || l.includes('HUD 26.x activo'))) return;
     const rel = lines.filter(l => /bonth|fabric-api|Incompatible|Mixin apply failed|Could not execute entrypoint|ModResolution|requires/i.test(l)).slice(0, 60);
     const mods = fs.existsSync(path.join(dir, 'mods')) ? fs.readdirSync(path.join(dir, 'mods')).join(', ') : '(sin carpeta mods)';
     const text = `El Bonth Mod no dibujo su HUD en ${version}. Copia este texto y mandalo.\nMods instalados: ${mods}\n== lineas relacionadas\n` + (rel.join('\n') || '(ninguna)') + '\n== final del log\n' + lines.slice(-30).join('\n');
@@ -339,6 +344,7 @@ handle('removeAccount', uuid => {
   saveStore(); return publicAccounts();
 });
 handle('play', async settings => {
+  if (/^\d+\./.test(String(settings.version)) && !/^1\./.test(String(settings.version))) throw new Error('Las versiones 26.x estan en mantenimiento. Usa 1.21.11 o anterior.');
   await emoteList(); // deja cargados los emotes de esta cuenta
   if (!store.active) throw new Error('Primero agrega una cuenta (arriba a la derecha)');
   if (busy) throw new Error('El juego ya esta abierto o iniciando');

@@ -44,7 +44,8 @@ public class EmoteScreen extends BScreen {
             int w = 46, ht = 56;
             Draw.round(c, ex - w / 2, ey - ht / 2, w, ht, 9, h ? Draw.alpha(Config.color(), 0xE0) : e == null ? 0x60121218 : 0xD0121218);
             if (e == null) { Draw.center(c, String.valueOf(i + 1), ex, ey - 4, 0xFF4A4F60); continue; }
-            if (!Skins.figure(c, me, ex - 8, ey - 22, 1)) Draw.textShadow(c, e.name().substring(0, 1).toUpperCase(), ex - 2, ey - 14, -1);
+            boolean ok3d = h ? Skins.drawSheet(c, "sheet-emo-" + e.id(), 4, 3, Skins.emoteFrame(e, (System.currentTimeMillis() % 600000) / 1000.0), ex - 20, ey - 27, 40, 40) : Skins.drawThumb(c, "emo-" + e.id(), ex - 20, ey - 27, 40, 40);
+            if (!ok3d && !Skins.drawThumb(c, "emo-" + e.id(), ex - 20, ey - 27, 40, 40) && !Skins.figure(c, me, ex - 8, ey - 22, 1)) Draw.textShadow(c, e.name().substring(0, 1).toUpperCase(), ex - 2, ey - 14, -1);
             String nm = client.textRenderer.trimToWidth(Tr.t(e.name()), w - 4);
             Draw.textShadow(c, nm, ex - Draw.width(nm) / 2, ey + 14, -1);
             final Look.Emote em = e;

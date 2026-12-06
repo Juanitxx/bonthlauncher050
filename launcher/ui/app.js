@@ -71,6 +71,8 @@ const EMBLEM = {
   8: '<path d="M10 10l32 32M54 10L22 42M8 56l9-9M56 56l-9-9"/>',
   7: '<path d="M32 5l23 13v28L32 59 9 46V18z"/><path d="M32 31v28M32 31L9 18M32 31l23-13"/>'
 };
+// 26.x esta en mantenimiento: se puede ver en la lista pero no se juega hasta que el mod 26.x este completo.
+const inMaint = id => /^\d+\./.test(id) && !/^1\./.test(id);
 const groupOf = id => { const m = /^1\.(\d+)/.exec(id); if (m) return `1.${m[1]}.x`; const n = /^(\d+)\./.exec(id); return n ? `${n[1]}.x` : id; };
 function eraOf(group) {
   const m = /^1\.(\d+)\.x$/.exec(group);
@@ -105,7 +107,7 @@ function paintVersions() {
     a.style.background = pic ? `linear-gradient(0deg,rgba(0,0,0,.78),rgba(0,0,0,.05) 62%),url("${pic}") center/cover` : art(e.hue);
     if (pic) a.classList.add('hasimg');
     return el('button', { className: 'verCard' + (g === cur ? ' on' : ''), onclick: () => setVersion(g === cur ? s.version : (list.find(v => v.id === s.version) || list[0]).id) }, a,
-      el('div', { className: 'cap' }, el('span', { textContent: e.name }), el('small', { textContent: t('ver.versionsIn', list.length) })));
+      el('div', { className: 'cap' }, el('span', { textContent: e.name }), el('small', { textContent: t('ver.versionsIn', list.length) })), inMaint(g) ? el('em', { className: 'maint', textContent: t('ver.maint') }) : '');
   }));
   const v = curVersion(), g = groupOf(v.id), e = eraOf(g);
   const cover = $('#verCover'), cpic = pics[v.id];
@@ -122,7 +124,8 @@ function paint() {
   const cur = acc.list.find(a => a.uuid === acc.active), h = new Date().getHours();
   const part = h < 6 ? 'night' : h < 12 ? 'morning' : h < 19 ? 'afternoon' : h < 22 ? 'evening' : 'night';
   $('#greet').textContent = `${t('greet.' + part)}${cur ? ', ' + cur.name : ''}`;
-  $('#playSub').textContent = `Minecraft ${s.version} · ${NAMES[s.loader]}`;
+  $('#playSub').textContent = inMaint(s.version) ? t('ver.maint') : `Minecraft ${s.version} · ${NAMES[s.loader]}`;
+  $('#play').classList.toggle('maint', inMaint(s.version));
   $('#heroSub').textContent = t('hero.mod');
 }
 async function paintNews() {
@@ -274,6 +277,7 @@ const wornItems = () => Object.values(s.equipped).filter(Boolean).map(id => clos
 function refreshLook() {
   const items = wornItems(), aura = items.find(i => i.particle);
   cosViewer.set({ items, aura: aura ? aura.color : null });
+  queueSheets();
 }
 function showWardrobe() {
   $('#slots').replaceChildren(...Object.entries(closet.slots).map(([id, name]) => el('button', { textContent: TN(name), className: 'chipBtn' + (id === slot ? ' on' : ''), onclick: () => { slot = id; showWardrobe(); } })));
@@ -286,8 +290,33 @@ function showWardrobe() {
   }));
   refreshLook();
 }
+// Imagenes 3D para el juego: tu outfit girando y cada emote (animado y en pose fija) con tu skin y tus cosmeticos.
+// El launcher las dibuja y el mod las muestra, asi se ven igual en todas las versiones de Minecraft.
+let sheetTimer = 0, sheetBusy = false, sheetAgain = false;
+function queueSheets() { clearTimeout(sheetTimer); sheetTimer = setTimeout(() => sendSheets().catch(() => {}), 700); }
+async function sendSheets() {
+  if (sheetBusy) { sheetAgain = true; return; }
+  sheetBusy = true;
+  try {
+    try { await refreshSkin(); } catch {}
+    const c = closet || await api.wardrobe(); closet = c;
+    const list = emoteList.length ? emoteList : await api.emotes();
+    const items = Object.values(s.equipped || {}).map(id => c.items.find(i => i.id === id)).filter(i => i && i.cubes && i.cubes.length);
+    await api.thumbs({ 'sheet-outfit': viewerSheet({ items, frames: 12, cols: 4, fw: 128, fh: 190, spin: true, size: 50, cy: 20 }) });
+    for (let i = 0; i < list.length; i += 3) {
+      const o = {};
+      for (const e of list.slice(i, i + 3)) {
+        o['emo-' + e.id] = viewerEmoteStill(e, items);
+        o['sheet-emo-' + e.id] = viewerSheet({ items, emote: e, frames: 12, cols: 4, fw: 128, fh: 170 });
+      }
+      await api.thumbs(o);
+      await new Promise(r => setTimeout(r, 0));
+    }
+  } finally { sheetBusy = false; if (sheetAgain) { sheetAgain = false; queueSheets(); } }
+}
 async function sendThumbs() {
   try { const c = closet || await api.wardrobe(); const o = {}; for (const i of c.items) if ((i.cubes && i.cubes.length) || i.particle) o[i.id] = thumb3d(i, 96); await api.thumbs(o); } catch {}
+  queueSheets();
 }
 async function paintCosmetics() {
   closet = await api.wardrobe(); await refreshSkin(); sendThumbs();
@@ -374,6 +403,7 @@ function go(tab) {
 }
 const play = run(async () => {
   if (!logged) throw new Error(t('acct.needLogin'));
+  if (inMaint(s.version)) throw new Error(t('ver.maintMsg'));
   showLoading();
   try { await sendThumbs(); await api.play(s); } catch (e) { hideLoading(); setStarting(false); throw e; }
 });

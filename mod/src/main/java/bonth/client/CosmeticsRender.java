@@ -32,8 +32,12 @@ public class CosmeticsRender {
     /** Cada version de Minecraft entrega las cajas a su manera (buffer directo o cola de render). */
     public interface Sink { void part(MatrixStack matrices, List<Look.Cube> cubes, float px, float py); }
 
+    /** Cuantas veces se dibujaron cosmeticos (sirve para saber si el render de cosmeticos esta funcionando). */
+    public static int drawn;
+
     public static void draw(PlayerEntityModel model, Look look, MatrixStack matrices, Sink sink) {
         if (look == null || look.cubeCount == 0) return;
+        drawn++;
         for (Map.Entry<String, List<Look.Cube>> e : look.byPart.entrySet()) {
             ModelPart p = part(model, e.getKey());
             float[] pv = PIVOT.get(e.getKey());

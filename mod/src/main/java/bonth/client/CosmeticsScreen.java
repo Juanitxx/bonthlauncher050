@@ -68,7 +68,10 @@ public class CosmeticsScreen extends PanelScreen {
         Draw.round(c, rx, TOP - 8, rw, BOTTOM - TOP + 8, 7, 0xFF14161F);
         Draw.center(c, "TU EQUIPO", rx + rw / 2, TOP - 2, Config.color());
         String me = Accounts.current();
-        if (!Skins.figure(c, me, rx + rw / 2 - 32, TOP + 12, 4)) Draw.center(c, "Sin skin", rx + rw / 2, TOP + 60, 0xFF6A6F80);
+        // Tu outfit en 3D girando (lo dibuja el launcher con tu skin y lo que llevas puesto).
+        if (!Skins.drawSheet(c, "sheet-outfit", 4, 3, (int) (System.currentTimeMillis() / 170), rx + 4, TOP + 6, rw - 8, 136)) {
+            if (!Skins.figure(c, me, rx + rw / 2 - 32, TOP + 12, 4)) Draw.center(c, "Sin skin", rx + rw / 2, TOP + 60, 0xFF6A6F80);
+        }
         int ly = TOP + 148;
         int shown = 0;
         for (Closet.Slot s : Closet.SLOTS) {
@@ -79,6 +82,7 @@ public class CosmeticsScreen extends PanelScreen {
             Draw.textShadow(c, client.textRenderer.trimToWidth(Tr.t(s.name()) + ": " + Tr.t(nm), rw - 12), rx + 6, ly, 0xFFC8CCDC);
             ly += 11; shown++;
         }
+        Draw.textShadow(c, "Look " + Looks.mine.cubeCount + " | render " + CosmeticsRender.drawn + " | emote " + Emotes.applied, rx + 4, BOTTOM - 10, 0xFF4A4F60);
         if (shown == 0) Draw.center(c, "Nada equipado", rx + rw / 2, TOP + 150, 0xFF6A6F80);
         end(c);
     }

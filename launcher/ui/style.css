@@ -191,3 +191,7 @@ select option{background:#12141b;color:var(--t)}
 .verCard .cap{align-self:stretch}
 .vpChips{max-height:240px;overflow:auto;margin:10px 0}
 .emoStage{height:200px}.emoStage img,.emoStage canvas{height:200px}
+
+.verCard{position:relative}
+.verCard .maint{position:absolute;top:10px;right:10px;font-style:normal;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:#f59e0b;color:#1a1204;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#play.maint{filter:grayscale(.85) brightness(.75);cursor:not-allowed}

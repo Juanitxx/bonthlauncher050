@@ -116,6 +116,8 @@
     'ver.profileName': ['Nombre del perfil', 'Profile name', 'Nome do perfil', 'Nom du profil', 'Profilname'],
     'ver.profileTitle': ['Nuevo perfil', 'New profile', 'Novo perfil', 'Nouveau profil', 'Neues Profil'],
     'ver.profileDefault': ['Perfil {0}', 'Profile {0}', 'Perfil {0}', 'Profil {0}', 'Profil {0}'],
+    'ver.maint': ['En mantenimiento', 'Under maintenance', 'Em manutenção', 'En maintenance', 'In Wartung'],
+    'ver.maintMsg': ['Las versiones 26.x estan en mantenimiento mientras terminamos el mod. Juega en 1.21.11 o anteriores.', '26.x versions are under maintenance while we finish the mod. Play 1.21.11 or older.', 'As versões 26.x estão em manutenção enquanto terminamos o mod. Jogue na 1.21.11 ou anterior.', 'Les versions 26.x sont en maintenance pendant que nous terminons le mod. Jouez en 1.21.11 ou avant.', 'Die 26.x-Versionen sind in Wartung, bis der Mod fertig ist. Spiele 1.21.11 oder älter.'],
     'ver.versionsIn': ['{0} versiones', '{0} versions', '{0} versões', '{0} versions', '{0} Versionen'],
     'ver.newGen': ['Nueva generación', 'New generation', 'Nova geração', 'Nouvelle génération', 'Neue Generation'],
     'ver.newGenInfo': ['Las versiones más nuevas, leídas en vivo desde Mojang.', 'The newest versions, read live from Mojang.', 'As versões mais novas, lidas ao vivo da Mojang.', 'Les versions les plus récentes, lues en direct chez Mojang.', 'Die neuesten Versionen, live von Mojang geladen.'],

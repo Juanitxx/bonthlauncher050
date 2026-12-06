@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class PlayerModelMixin {
     @Inject(method = "setAngles(Lnet/minecraft/client/render/entity/state/PlayerEntityRenderState;)V", at = @At("TAIL"), require = 0)
     private void bonth$emote(PlayerEntityRenderState state, CallbackInfo ci) {
-        if ((Object) state instanceof BonthState bs && bs.bonth$player() != null) Emotes.apply(bs.bonth$player(), (PlayerEntityModel) (Object) this);
+        var p = BonthState.of(state);
+        if (p != null) Emotes.apply(p, (PlayerEntityModel) (Object) this);
     }
 }

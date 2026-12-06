@@ -38,7 +38,8 @@ public class EmoteSlotsScreen extends PanelScreen {
             Draw.round(c, cx, cy, CARD_W, CARD_H, 7, at >= 0 ? 0xFF22304A : hover ? 0xFF222637 : 0xFF1A1D2A);
             if (at >= 0) Draw.border(c, cx, cy, CARD_W, CARD_H, Config.color());
             double t = hover && e.id().equals(hoverId) ? (System.currentTimeMillis() - hoverSince) / 1000.0 : 0;
-            if (!Skins.pose(c, me, cx + (CARD_W - 32) / 2, cy + 8, 2, hover ? e.anim() : null, t)) Icons.dance(c, cx + CARD_W / 2 - 12, cy + 24, 24, Config.color());
+            boolean shown3d = hover ? Skins.drawSheet(c, "sheet-emo-" + e.id(), 4, 3, Skins.emoteFrame(e.anim(), t), cx + 4, cy + 3, CARD_W - 8, 74) : Skins.drawThumb(c, "emo-" + e.id(), cx + 4, cy + 3, CARD_W - 8, 74);
+            if (!shown3d && !Skins.drawThumb(c, "emo-" + e.id(), cx + 4, cy + 3, CARD_W - 8, 74) && !Skins.pose(c, me, cx + (CARD_W - 32) / 2, cy + 8, 2, hover ? e.anim() : null, t)) Icons.dance(c, cx + CARD_W / 2 - 12, cy + 24, 24, Config.color());
             if (at >= 0) Draw.textShadow(c, String.valueOf(at + 1), cx + 6, cy + 6, Config.color());
             String nm = client.textRenderer.trimToWidth(Tr.t(e.name()), CARD_W - 8);
             Draw.textShadow(c, nm, cx + (CARD_W - Draw.width(nm)) / 2, cy + 78, -1);
@@ -68,7 +69,7 @@ public class EmoteSlotsScreen extends PanelScreen {
             if (!id.isEmpty()) {
                 String nm = id;
                 for (Closet.Emo e : Closet.EMOTES) if (e.id().equals(id)) { nm = e.name(); break; }
-                Icons.dance(c, sx + 17, sy + 8, 20, Config.color());
+                if (!Skins.drawThumb(c, "emo-" + id, sx + 12, sy + 2, 31, 33)) Icons.dance(c, sx + 17, sy + 8, 20, Config.color());
                 String t = client.textRenderer.trimToWidth(Tr.t(nm), 51);
                 Draw.textShadow(c, t, sx + (55 - Draw.width(t)) / 2, sy + 34, -1);
             } else Draw.center(c, "vacio", sx + 27, sy + 20, 0xFF4A4F60);
@@ -93,7 +94,9 @@ public class EmoteSlotsScreen extends PanelScreen {
         hits.add(new Hit(x, y, w, h, () -> { }));
         Draw.center(c, e.name(), PW / 2, y + 12, -1);
         double t = (System.currentTimeMillis() - bigSince) / 1000.0;
-        if (!Skins.pose(c, me, PW / 2 - 40, y + 34, 5, e.anim(), t)) Icons.dance(c, PW / 2 - 24, y + 80, 48, Config.color());
+        if (!Skins.drawSheet(c, "sheet-emo-" + e.id(), 4, 3, Skins.emoteFrame(e.anim(), t), x + 10, y + 24, w - 20, 190)) {
+            if (!Skins.pose(c, me, PW / 2 - 40, y + 34, 5, e.anim(), t)) Icons.dance(c, PW / 2 - 24, y + 80, 48, Config.color());
+        }
         final Closet.Emo em = e;
         int at = slotOf(e.id());
         button(c, mx, my, x + 14, y + h - 32, 100, 20, at >= 0 ? "QUITAR" : "EQUIPAR", at >= 0 ? 0xFFC0394D : 0xFF2BAA5E, () -> { if (at >= 0) Closet.setSlot(at, ""); else place(em.id()); big = ""; });

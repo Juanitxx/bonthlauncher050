@@ -184,6 +184,31 @@
     vw.draw(performance.now() + bestTime(e) * 1000, 0);
     const url = cv.toDataURL(); cache.set(key, url); return url;
   }
+  // Hoja de fotogramas (para el mod): `frames` imagenes del personaje con su skin y su outfit, ya sea girando (yaw) o haciendo un emote.
+  function sheet({ items = [], emote = null, frames = 12, cols = 4, fw = 128, fh = 170, yawStart = 0.45, spin = false, size = 46, cy = 19 }) {
+    const rows = Math.ceil(frames / cols);
+    const out = document.createElement('canvas'); out.width = fw * cols; out.height = fh * rows;
+    const og = out.getContext('2d');
+    const tmp = document.createElement('canvas'); tmp.width = fw; tmp.height = fh;
+    const vw = new Viewer(tmp, { auto: false, yaw: yawStart, focus: { cy, size } });
+    vw.set({ items, emote });
+    const dur = emote ? (emote.dur || 3) : 0;
+    for (let k = 0; k < frames; k++) {
+      if (spin) vw.yaw = yawStart + (k / frames) * Math.PI * 2;
+      vw.draw(performance.now() + (emote ? dur * k / frames * 1000 : 0), 0);
+      og.drawImage(tmp, (k % cols) * fw, Math.floor(k / cols) * fh);
+    }
+    return out.toDataURL('image/png');
+  }
+  // Una sola imagen con el emote en su pose mas clara, usando tu outfit.
+  function emoteStill(e, items, fw = 128, fh = 170) {
+    const cv = document.createElement('canvas'); cv.width = fw; cv.height = fh;
+    const vw = new Viewer(cv, { auto: false, yaw: 0.6, focus: { cy: 19, size: 46 } });
+    vw.set({ items, emote: e });
+    vw.draw(performance.now() + bestTime(e) * 1000, 0);
+    return cv.toDataURL('image/png');
+  }
+  window.viewerSheet = sheet; window.viewerEmoteStill = emoteStill;
   window.emoteThumb = emoteThumb;
   window.Viewer = Viewer; window.thumb3d = thumb; window.PAL3D = PAL;
 })();
