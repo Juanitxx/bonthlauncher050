@@ -1,0 +1,20 @@
+plugins { id 'fabric-loom' }
+// Se compila una vez por version de Minecraft:  gradle build -Pmc=1.21.1 -Pyarn=1.21.1+build.3 -Pfapi=0.105.0+1.21.1
+def mc = findProperty('mc') ?: '1.21.1'
+def yarn = findProperty('yarn') ?: '1.21.1+build.3'
+def fapi = findProperty('fapi') ?: '0.105.0+1.21.1'
+def javaV = (mc =~ /^1\.(\d+)(?:\.(\d+))?/).with { m -> m.find(); def minor = m.group(1) as int; def patch = (m.group(2) ?: '0') as int; (minor > 20 || (minor == 20 && patch >= 5)) ? 21 : 17 }
+// era del codigo segun la version: e = 1.19.4 (sin DrawContext), d = 1.21.6-1.21.8, a0 = 1.20.1, a1 = 1.20.4, a2 = 1.20.6-1.21.1, b = 1.21.2-1.21.8 (estados de render), c9 = 1.21.9-1.21.10, c = 1.21.11 (cola de render y nueva entrada)
+def era = findProperty('era') ?: 'a2'
+sourceSets.main { java.srcDir "src/compat/${era}/java"; resources.srcDir "src/compat/${era}/resources" }
+version = '0.2.0'
+group = 'bonth'
+base { archivesName = 'bonth-client' }
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    mappings "net.fabricmc:yarn:${yarn}:v2"
+    modImplementation 'net.fabricmc:fabric-loader:0.16.5'
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fapi}"
+}
+tasks.withType(JavaCompile).configureEach { options.release = javaV; options.encoding = 'UTF-8' }
+processResources { inputs.property 'mc', mc; inputs.property 'java', javaV; filesMatching('fabric.mod.json') { expand(mc: mc, java: javaV) } }
