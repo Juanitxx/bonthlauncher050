@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "package": "bonth.client.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "GameRendererMixin",
+    "InGameHudMixin",
+    "EntityMixin",
+    "CameraMixin",
+    "TabMixin",
+    "NameTagMixin",
+    "MinecraftClientMixin",
+    "SplashOverlayMixin",
+    "WindowMixin",
+    "ScreenBackgroundMixin",
+    "TimeSyncMixin",
+    "CapeHideMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
