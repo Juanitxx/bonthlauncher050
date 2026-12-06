@@ -78,7 +78,7 @@ public class Bonth implements ClientModInitializer {
         Fx.tick(mc);
         Emotes.tick(mc);
         Looks.reloadIfChanged();
-        if (mc.player != null && ++diagTick % 600 == 1) System.out.println("[Bonth] diag: look cubos=" + Looks.mine.cubeCount + " emotes=" + Looks.mine.emotes.size() + " dibujados=" + CosmeticsRender.drawn + " emotesAplicados=" + Emotes.applied + " nombre=" + Looks.myName);
+        if (mc.player != null && ++diagTick % 600 == 1) System.out.println("[Bonth] diag: look cubos=" + Looks.mine.cubeCount + " emotes=" + Looks.mine.emotes.size() + " dibujados=" + CosmeticsRender.drawn + " emotesAplicados=" + Emotes.applied + " freelookGiros=" + FreeLook.turns + " camara=" + FreeLook.camHits + " nombre=" + Looks.myName);
         Closet.reloadIfChanged();
         while (emoteKey.wasPressed()) if (mc.currentScreen == null && mc.player != null) mc.setScreen(new EmoteScreen());
         while (menuKey.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new HudEditorScreen());

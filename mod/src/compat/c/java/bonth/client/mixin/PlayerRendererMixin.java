@@ -14,5 +14,8 @@ public class PlayerRendererMixin {
     @Inject(method = "updateRenderState(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/client/render/entity/state/PlayerEntityRenderState;F)V", at = @At("TAIL"), require = 0)
     private void bonth$remember(AbstractClientPlayerEntity player, PlayerEntityRenderState state, float tickDelta, CallbackInfo ci) {
         if ((Object) state instanceof BonthState bs) bs.bonth$set(player);
+        // Con capa de Bonth puesta, la capa de Minecraft no se dibuja (si no, las dos chocan).
+        bonth.client.Look l = bonth.client.Looks.forPlayer(player);
+        if (l != null && l.cape) state.capeVisible = false;
     }
 }
