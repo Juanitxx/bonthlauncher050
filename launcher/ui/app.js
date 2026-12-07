@@ -301,11 +301,12 @@ function refreshLook() {
 let cosCat = '', cosQ = '';
 function showWardrobe() {
   const cats = (closet.cats || []).filter(c => closet.items.some(i => i.cat === c.id));
-  const tabs = [{ id: '', name: 'Todo' }, ...cats];
+  const inTab = (i, id) => !id || (id === '@free' ? i.tier === 'free' : id === '@code' ? i.tier !== 'free' : i.cat === id);
+  const tabs = [{ id: '', name: 'Todo' }, { id: '@free', name: 'Gratis' }, { id: '@code', name: 'Por codigo' }, ...cats].filter(c => !c.id || closet.items.some(i => inTab(i, c.id)));
   $('#slots').replaceChildren(...tabs.map(c => el('button', { className: 'chipBtn' + (c.id === cosCat ? ' on' : ''), onclick: () => { cosCat = c.id; showWardrobe(); } },
-    TN(c.name), el('small', { textContent: ' ' + (c.id ? closet.items.filter(i => i.cat === c.id).length : closet.items.length) }))));
+    TN(c.name), el('small', { textContent: ' ' + closet.items.filter(i => inTab(i, c.id)).length }))));
   const q = cosQ.trim().toLowerCase();
-  const list = closet.items.filter(i => (!cosCat || i.cat === cosCat) && (!q || TN(i.name, i.tr).toLowerCase().includes(q)));
+  const list = closet.items.filter(i => inTab(i, cosCat) && (!q || TN(i.name, i.tr).toLowerCase().includes(q)));
   $('#items').replaceChildren(...(list.length ? list.map(i => {
     const on = s.equipped[i.slot] === i.id;
     const view = (i.cubes && i.cubes.length) || i.particle ? el('img', { src: thumb3d(i), alt: TN(i.name, i.tr) }) : el('div', { className: 'ico', textContent: '📦' });
@@ -325,7 +326,7 @@ function showWardrobe() {
 let sheetTimer = 0, sheetBusy = false, sheetAgain = false, outTimer = 0;
 function queueSheets() { clearTimeout(sheetTimer); sheetTimer = setTimeout(() => sendSheets().catch(() => {}), 1200); queueOutfit(); }
 // El outfit (lo que ves girar en el menu del juego) se vuelve a dibujar casi al instante, aparte del resto: asi el preview del juego se actualiza al equipar.
-function queueOutfit() { clearTimeout(outTimer); outTimer = setTimeout(() => sendOutfit().catch(() => {}), 120); }
+function queueOutfit() { clearTimeout(outTimer); outTimer = setTimeout(() => sendOutfit().catch(e => { try { console.error('outfit', e); api.log && api.log('preview: ' + e.message); } catch {} }), 60); }
 const equippedItems = c => Object.values(s.equipped || {}).map(id => c.items.find(i => i.id === id)).filter(i => i && i.cubes && i.cubes.length);
 async function sendOutfit() {
   const c = closet || await api.wardrobe(); closet = c;
@@ -367,7 +368,8 @@ async function paintCosmetics() {
   showWardrobe();
 }
 let hoverViewer = null, hoverCv = null, emoCat = '';
-const EMO_CATS = [['', 'Todos'], ['gratis', 'Gratis'], ['navidad', 'Navidad'], ['virales', 'Virales'], ['exclusivos', 'Exclusivos']];
+let pvBox = null, pvCv = null, pvViewer = null, pvName = null;
+const EMO_CATS = [['', 'Todos'], ['navidad', 'Navidad'], ['exclusivos', 'Exclusivos']];
 function wheelSlots() {
   let a = Array.isArray(s.wheelSlots) ? s.wheelSlots.slice(0, 8) : [];
   while (a.length < 8) a.push('');
@@ -483,17 +485,35 @@ async function codesCards() {
   const filter = el('input', { placeholder: t('cos.search'), className: 'codeInput' });
   const count = el('b', { textContent: '0' });
   const boxes = el('div', { className: 'pickList' });
-  const rows = [...cl.items.map(i => ({ kind: 'i', id: i.id, label: '✦ ' + TN(i.name, i.tr) + (i.excl ? ' ★' : '') })), ...el_.map(e => ({ kind: 'e', id: e.id, label: '♪ ' + TN(e.name, e.tr) + (e.excl ? ' ★' : '') }))];
+  const rows = [...cl.items.map(i => ({ kind: 'i', id: i.id, o: i, label: '✦ ' + TN(i.name, i.tr) + (i.secret ? ' 🔒' : i.excl ? ' ★' : '') })), ...el_.map(e => ({ kind: 'e', id: e.id, o: e, label: '♪ ' + TN(e.name, e.tr) + (e.excl ? ' ★' : '') }))];
+  // Al pasar el mouse por un cosmetico o emote se ve una preview 3D girando junto al cursor
+  const PV_FOCUS = { hat: { cy: 31, size: 30 }, face: { cy: 26, size: 26 }, back: { cy: 17, size: 46 }, cape: { cy: 16, size: 44 }, gloves: { cy: 14, size: 34 }, shoes: { cy: 8, size: 30 }, aura: { cy: 24, size: 66 } };
+  const showPrev = (r, ev) => {
+    if (!pvBox) {
+      pvCv = document.createElement('canvas'); pvCv.width = 200; pvCv.height = 260;
+      pvName = el('b'); pvBox = el('div', { className: 'pickPrev' }, pvCv, pvName); document.body.appendChild(pvBox);
+      pvViewer = new Viewer(pvCv, { auto: true, yaw: 0.6, focus: { cy: 20, size: 58 } }); pvViewer.start();
+    }
+    const o = r.o;
+    if (r.kind === 'i') { pvViewer.focus = PV_FOCUS[o.slot] || PV_FOCUS.aura; if (o.cubes && o.cubes.some(q => (q.poly ? q.poly[1] : q.to[1]) > 38)) pvViewer.focus = { cy: 28, size: 70 }; pvViewer.auto = true; pvViewer.yaw = o.slot === 'back' || o.slot === 'cape' ? 3.14 : 0.6; pvViewer.set({ items: [o], aura: o.particle ? o.color : null, emote: null }); }
+    else { pvViewer.focus = { cy: 20, size: 52 }; pvViewer.auto = false; pvViewer.yaw = 0.6; pvViewer.set({ items: [], aura: null, emote: o }); }
+    pvName.textContent = r.label; pvBox.style.display = 'flex'; movePrev(ev);
+  };
+  const movePrev = ev => { if (!pvBox) return; const w = 220, h = 300; let x = ev.clientX + 18, y = ev.clientY - 40; if (x + w > innerWidth) x = ev.clientX - w - 18; y = Math.max(8, Math.min(innerHeight - h - 8, y)); pvBox.style.left = x + 'px'; pvBox.style.top = y + 'px'; };
+  const hidePrev = () => { if (pvBox) pvBox.style.display = 'none'; };
   const draw = () => {
     const q = filter.value.trim().toLowerCase();
     boxes.replaceChildren(...rows.filter(r => !q || r.label.toLowerCase().includes(q)).map(r => {
       const set = r.kind === 'i' ? pickI : pickE;
       const c = el('input', { type: 'checkbox', checked: set.has(r.id) });
       c.onchange = () => { if (c.checked) set.add(r.id); else set.delete(r.id); count.textContent = pickI.size + pickE.size; };
-      return el('label', { className: 'inline' }, c, ' ', r.label);
+      const lb = el('label', { className: 'inline' }, c, ' ', r.label);
+      lb.onmouseenter = ev => showPrev(r, ev); lb.onmousemove = movePrev; lb.onmouseleave = hidePrev;
+      return lb;
     }));
   };
   filter.oninput = draw; draw();
+  boxes.onmouseleave = hidePrev;
   const listBox = el('div', { className: 'codeList' });
   const refresh = async () => {
     const r = await api.codesList();
@@ -588,10 +608,22 @@ async function init() {
   $('#loadHide').onclick = hideLoading;
   $('#loadVol').value = s.volume; $('#loadVol').oninput = e => { s.volume = +e.target.value; applyVolume(); save(); };
 
+  // Actualizacion: pantalla completa con desenfoque, barra con % y mensajes; al terminar el launcher se reinicia y vuelve a abrirse solo.
+  let updTimer = 0;
+  const updMsgs = ['upd.m1', 'upd.m2', 'upd.m3'];
   api.on('update', u => {
-    const b = $('#updBtn'); b.hidden = false;
-    if (u.state === 'ready') { b.textContent = t('upd.ready', u.version); b.className = 'updBtn ready'; b.onclick = () => api.installUpdate(); }
-    else { b.textContent = t('upd.downloading', u.pct || 0); b.className = 'updBtn'; b.onclick = null; }
+    const b = $('#updBtn'), ov = $('#updOverlay'), pct = Math.max(0, Math.min(100, Math.round(u.pct || 0)));
+    const bar = p => { $('#updBar').style.width = Math.max(p, 4) + '%'; $('#updPct').textContent = p + '%'; };
+    if (u.state === 'downloading') {
+      b.hidden = true;
+      if (u.quiet) return; // si estas jugando no se tapa nada: se instala al cerrar el juego
+      ov.hidden = false; bar(pct);
+      $('#updMsg').textContent = t(updMsgs[Math.min(2, Math.floor(pct / 34))]);
+    } else if (u.state === 'installing') {
+      ov.hidden = false; bar(100); $('#updMsg').textContent = t('upd.restart'); b.hidden = true;
+    } else if (u.state === 'ready') {
+      ov.hidden = true; b.hidden = false; b.textContent = t('upd.ready', u.version); b.className = 'updBtn ready'; b.onclick = () => api.installUpdate();
+    }
   });
   api.on('log', m => console.log(m));
   api.on('crash', txt => { $('#crashText').value = txt; if (!$('#crashBox').open) $('#crashBox').showModal(); });

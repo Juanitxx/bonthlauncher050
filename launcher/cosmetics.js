@@ -12,8 +12,8 @@ const PIVOT = { Head: [0, 24, 0], Body: [0, 24, 0], RightArm: [5, 22, 0], LeftAr
 
 const PARTS = Object.keys(PIVOT);
 const customEmotes = [];
-const REMOVED = new Set(['twerk4', 'fumar']); // quitados del catalogo (tambien si aun estan en el servidor)
-const allEmotes = () => [...EMOTES, ...customEmotes].filter(e => !REMOVED.has(e.id));
+const KEEP_EMOTES = new Set(['tiritar', 'campanas', 'jojojo', 'regalo', 'muneco', 'villancico', 'patinaje', 'trineo', 'sesenta-siete', 'scooba', 'twerk']); // el resto se quito del catalogo (tambien si aun esta en el servidor)
+const allEmotes = () => [...EMOTES.filter(e => KEEP_EMOTES.has(e.id)), ...customEmotes];
 function setCustomEmotes(list) { customEmotes.length = 0; customEmotes.push(...list); }
 
 // Valida y limpia un emote importado (se escribe dentro de un script Lua, asi que nada de comillas ni caracteres raros).
@@ -367,7 +367,8 @@ const flagCape = (rows, map, b1, b2 = b1) => cape(...rows.flatMap((r, j) => {
   while (i < r.length) { const ch = r[i]; let k = i; while (k < r.length && r[k] === ch) k++; out.push([[-5 + i * w, yTop - h, 3.05], [-5 + k * w, yTop, 3.8], map[ch]]); i = k; }
   return out;
 }), ...sides(b2), ...collar(b1));
-const FLAGCAPES = Object.entries(FL).map(([k, [n, rows, map, b1, b2]]) => ({ id: 'capa-pais-' + k, slot: 'cape', name: 'Capa de ' + n, cubes: flagCape(rows, map, b1, b2) }));
+const FLAGS = require('./flags');
+const FLAGCAPES = Object.entries(FL).map(([k, [n, rows, map, b1, b2]]) => ({ id: 'capa-pais-' + k, slot: 'cape', name: 'Capa de ' + n, cubes: FLAGS.has(k) ? body(...FLAGS.capeBoxes(k)) : flagCape(rows, map, b1, b2) }));
 
 // ---- Navidad ----
 const SANTA = cape(...gradV('#7a0c12', '#e0261b', 7), ...sides('#ffffff'), ...collar('#ffffff'), [[-5.2, 8, 3.05], [5.2, 9.6, 3.95], '#ffffff'],
@@ -661,5 +662,11 @@ function build(instance, equipped, uploads, emotes) {
   return true;
 }
 
+require('./curate').apply(ITEMS); // catalogo final: gratis sencillos + premium por codigo + capas secretas
+// Capas finas como una tela (antes eran bloques de ~0.8 px): se ven mas limpias y se separan del cuerpo.
+for (const it of ITEMS) if (it.slot === 'cape') for (const q of it.cubes || []) if (!q.poly && q.from && q.to && !q.thin) {
+  const z = v => Math.round((3.0 + (v - 3.05) * 0.45) * 100) / 100;
+  q.from = [q.from[0], q.from[1], z(q.from[2])]; q.to = [q.to[0], q.to[1], z(q.to[2])]; q.thin = 1;
+}
 for (const it of ITEMS) it.cat = require('./more').catOf(it);
 module.exports = { EMOTE_CATS: EM.CATS, CATS: require('./more').CATS, catOf: require('./more').catOf, CAT_NAMES: require('./more').NAMES, hexOf, PARTS, HEX, PARTICLES, lookData, ITEMS, SLOTS, EMOTES, allEmotes, setCustomEmotes, cleanEmote, bbCubes, TEX, build, script };

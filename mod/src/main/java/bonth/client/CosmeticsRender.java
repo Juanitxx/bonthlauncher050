@@ -73,7 +73,7 @@ public class CosmeticsRender {
             double dx = st[7], dy = st[8], dz = st[9];
             double yaw = Math.toRadians(p.bodyYaw);
             double fwd = dx * -Math.sin(yaw) + dz * Math.cos(yaw), side = dx * Math.cos(yaw) + dz * Math.sin(yaw);
-            double target = 6 + Math.max(-8, Math.min(70, fwd * 130));
+            double target = 9 + Math.max(-8, Math.min(80, fwd * 190));
             if (p.isSneaking()) target += 20;
             if (dy < -0.08) target += Math.min(35, -dy * 70);
             float flutter = (float) (Math.sin(System.nanoTime() / 1.0e9 * 7 + p.getId()) * (Math.abs(fwd) > 0.03 ? 3.5 : 0.8));
@@ -81,9 +81,9 @@ public class CosmeticsRender {
             boolean elytra = p.getEquippedStack(net.minecraft.entity.EquipmentSlot.CHEST).isOf(net.minecraft.item.Items.ELYTRA);
             String pose = p.getPose().name();
             boolean glide = pose.equals("FALL_FLYING") || pose.equals("GLIDING");
-            st[0] += (target - st[0]) * 0.18; st[1] += (tl - st[1]) * 0.18; st[2] += ((glide ? 1.0 : 0.0) - st[2]) * 0.15;
+            st[0] += (target - st[0]) * 0.22; st[1] += (tl - st[1]) * 0.18; st[2] += ((glide ? 1.0 : 0.0) - st[2]) * 0.15;
             swing = (float) st[0] + flutter; lean = (float) st[1]; wingOpen = (float) st[2]; wearingElytra = elytra;
-        } catch (Throwable t) { swing = 6f; lean = 0f; wingOpen = 0f; wearingElytra = false; }
+        } catch (Throwable t) { swing = 9f; lean = 0f; wingOpen = 0f; wearingElytra = false; }
         return true;
     }
 

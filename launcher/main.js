@@ -160,7 +160,7 @@ const lockedEmote = (e, st) => !!e.excl && !cloudInfo.owner && !unlockedOf(st).e
 async function writeCloset(dir, settings) {
   try {
     const lang = (settings && settings.lang) || 'es', TN = require('./names-node');
-    const items = (await closet()).items.map(i => ({ id: i.id, slot: i.slot, name: TN(i.name, lang, i.tr), cat: i.cat || cosmetics.catOf(i), locked: lockedItem(i, settings) }));
+    const items = (await closet()).items.filter(i => !(i.secret && lockedItem(i, settings))).map(i => ({ id: i.id, slot: i.slot, name: TN(i.name, lang, i.tr), cat: i.cat || cosmetics.catOf(i), locked: lockedItem(i, settings) }));
     const cats = cosmetics.CATS.map(c => ({ id: c.id, name: TN(c.name, lang), slot: c.slot }));
     const emotes = (await emoteList()).map(e => ({ id: e.id, name: TN(e.name, lang, e.tr), cat: e.cat || 'gratis', locked: lockedEmote(e, settings), dur: e.dur, loop: !!e.loop, parts: e.parts }));
     const emoteCats = cosmetics.EMOTE_CATS.map(c => ({ id: c.id, name: TN(c.name, lang) }));
@@ -424,7 +424,7 @@ handle('optifine', async v => {
 handle('openMods', (v, l) => shell.openPath(modsDir(v, l)));
 handle('optifineWeb', () => shell.openExternal('https://optifine.net/downloads'));
 handle('openExternal', url => { if (/^https?:\/\//i.test(url)) return shell.openExternal(url); });
-handle('wardrobe', async () => { const c = await closet(), st = read(); return { ...c, items: c.items.map(i => ({ ...i, locked: lockedItem(i, st) })) }; });
+handle('wardrobe', async () => { const c = await closet(), st = read(); return { ...c, items: c.items.filter(i => !(i.secret && lockedItem(i, st))).map(i => ({ ...i, locked: lockedItem(i, st) })) }; });
 handle('emotes', async () => { const st = read(); return (await emoteList()).map(e => ({ ...e, cat: e.cat || 'gratis', locked: lockedEmote(e, st) })); });
 handle('cloudStatus', () => cloudInfo);
 // ---- Codigos: reclamar (todos) y crear/borrar (solo el owner, el servidor lo comprueba) ----
@@ -468,11 +468,25 @@ ipcMain.on('win', (_e, action) => {
 // Nunca cierra el juego: la actualizacion se instala (en silencio, y el launcher vuelve a abrirse solo) cuando abres el launcher o cuando cierras el juego.
 // Si llega con el launcher ya abierto y nadie lo toco, queda lista y se instala al cerrar el juego o al cerrar el launcher.
 let updater = null, updReady = false, applyNext = true, checkNow = () => {};
+function installNow() {
+  if (!updater || !updReady) return;
+  updReady = false; applyNext = false;
+  send('update', { state: 'installing' });
+  send('log', 'Instalando la actualizacion...');
+  setTimeout(() => {
+    try {
+      // Plan B por si el instalador no reabre el launcher: 20 s despues, si no hay ninguno abierto, lo abre de nuevo.
+      if (process.platform === 'win32') {
+        const exe = process.execPath, name = path.basename(exe);
+        require('child_process').spawn('cmd.exe', ['/c', `ping -n 20 127.0.0.1 >nul & tasklist /fi "imagename eq ${name}" | find /i "${name}" >nul || start "" "${exe}"`], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+      }
+      updater.quitAndInstall(true, true);
+    } catch (e) { console.log('updater: ' + e.message); }
+  }, 1500);
+}
 function tryApplyUpdate() {
   if (!updater || !updReady || !applyNext || busy) return;
-  applyNext = false;
-  send('log', 'Instalando la actualizacion...');
-  setTimeout(() => { try { updater.quitAndInstall(true, true); } catch (e) { console.log('updater: ' + e.message); } }, 800);
+  installNow();
 }
 // Al cerrar el juego: es buen momento para buscar e instalar lo nuevo.
 function updateAfterGame() { applyNext = true; checkNow(); tryApplyUpdate(); }
@@ -481,8 +495,8 @@ function startUpdater() {
   try {
     updater = require('electron-updater').autoUpdater;
     updater.autoDownload = true; updater.autoInstallOnAppQuit = true;
-    updater.on('update-available', i => send('update', { state: 'downloading', version: i.version, pct: 0 }));
-    updater.on('download-progress', p => send('update', { state: 'downloading', pct: Math.round(p.percent || 0) }));
+    updater.on('update-available', i => send('update', { state: 'downloading', version: i.version, pct: 0, quiet: busy }));
+    updater.on('download-progress', p => send('update', { state: 'downloading', pct: Math.round(p.percent || 0), quiet: busy }));
     updater.on('update-downloaded', i => { updReady = true; send('update', { state: 'ready', version: i.version }); tryApplyUpdate(); });
     updater.on('error', e => console.log('updater: ' + (e && e.message)));
     checkNow = () => updater.checkForUpdates().catch(() => {});
@@ -491,13 +505,17 @@ function startUpdater() {
     checkNow(); setInterval(checkNow, 20 * 60 * 1000);
   } catch (e) { console.log('updater: ' + e.message); }
 }
-ipcMain.on('installUpdate', () => { if (updater) updater.quitAndInstall(false, true); });
+ipcMain.on('installUpdate', () => { if (updater && updReady) installNow(); });
+// Una sola ventana del launcher (evita que se abran dos si el instalador y el plan B lo reabren a la vez).
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) app.quit(); else app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
 app.whenReady().then(() => {
+  if (!gotLock) return;
   app.setAppUserModelId('gg.bonth.launcher');
   win = new BrowserWindow({
     width: 1180, height: 720, minWidth: 980, minHeight: 620, frame: false, backgroundColor: '#0b0d12',
     title: 'Bonth Client', icon: path.join(__dirname, 'build', 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required' }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false }
   });
   win.setMenuBarVisibility(false);
   win.on('maximize', () => send('maximized', true));

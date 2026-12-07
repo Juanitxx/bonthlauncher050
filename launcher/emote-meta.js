@@ -7,8 +7,8 @@ const CATS = [
 ];
 const BY = {
   navidad: ['tiritar', 'campanas', 'jojojo', 'regalo', 'muneco', 'villancico', 'patinaje', 'trineo'],
-  virales: ['sesenta-siete', 'scooba', 'penguin', 'dab', 'floss', 'gangnam', 'macarena', 'twerk', 'moonwalk', 'mono', 'hiphop', 'conga', 'cepillado', 'zombi', 'pollito'],
-  exclusivos: ['breakdance', 'superman', 'espadachin', 'ballet', 'estrella', 'sumo']
+  virales: ['penguin', 'dab', 'floss', 'gangnam', 'macarena', 'moonwalk', 'mono', 'hiphop', 'conga', 'cepillado', 'zombi', 'pollito'],
+  exclusivos: ['sesenta-siete', 'scooba', 'twerk']
 };
 const SOUND = ['sesenta-siete', 'scooba']; // assets/bonthclient/emotesfx/<id>.wav
 const EXCLUSIVE = new Set(BY.exclusivos);

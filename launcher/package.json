@@ -26,6 +26,8 @@
       "auth.js",
       "game.js",
       "cosmetics.js",
+      "flags.js",
+      "curate.js",
       "cloud.js",
       "server-url.js",
       "textures.json",

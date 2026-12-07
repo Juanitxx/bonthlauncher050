@@ -369,4 +369,4 @@ function build() {
   o['mascota-muneco'] = snowmanPet();
   return o;
 }
-module.exports = { earlyCape, build, featherWing, batWing, butterflyWing, cloth, santaHat, halo, crown, topHat, wizardHat, dragonPet, ghostPet, slimePet, snowmanPet, mix, shade, hash, smooth, stars: (...a) => stars(...a), starQuads: (...a) => starQuads(...a) };
+module.exports = { surf, ball, tube, quadOf, lc, earlyCape, build, featherWing, batWing, butterflyWing, cloth, santaHat, halo, crown, topHat, wizardHat, dragonPet, ghostPet, slimePet, snowmanPet, mix, shade, hash, smooth, stars: (...a) => stars(...a), starQuads: (...a) => starQuads(...a) };

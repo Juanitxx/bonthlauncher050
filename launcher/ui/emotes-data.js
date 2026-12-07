@@ -89,10 +89,11 @@
     { id: 'estrella', name: 'Salto estrella', item: 'minecraft:nether_star', dur: 3, loop: true, parts: {
       RightArm: [z, z, [95, 95, 1.5, 0, 0]], LeftArm: [z, z, [-95, 95, 1.5, 0, 0]], RightLeg: [z, z, [14, 14, 1.5, 0, 0]], LeftLeg: [z, z, [-14, 14, 1.5, 0, 0]], Head: [[-6, 6, 3, 0, 0], z, z] } },
     // ---- Troll con amigos ----
-    { id: 'twerk', name: 'Twerk parado', item: 'minecraft:honey_bottle', dur: 4, loop: true, parts: {
-      Body: [[30, 9, 4, 0, 0], [0, 8, 2, 0, 0], [0, 4, 2, PI / 2, 0]], Head: [[-26, 5, 4, PI, 0], [0, 12, 1, 0, 0], z],
-      RightArm: [[-28, 0, 0, 0, 0], z, [14, 0, 0, 0, 0]], LeftArm: [[-28, 0, 0, 0, 0], z, [-14, 0, 0, 0, 0]],
-      RightLeg: [[-14, 16, 4, 0, 0], z, [10, 0, 0, 0, 0]], LeftLeg: [[-14, 16, 4, 0, 0], z, [-10, 0, 0, 0, 0]] } },
+    { id: 'twerk', name: 'Twerk', item: 'minecraft:honey_bottle', dur: 4, loop: true, parts: {
+      // Agachado, manos en las rodillas y la cadera rebotando rapido (estilo Lunar)
+      Body: [[26, 8, 3.5, 0, 0], [0, 18, 3.5, 0, 0], [0, 6, 3.5, PI / 2, 0]], Head: [[-22, 4, 3.5, PI, 0], [0, 12, 0.5, 0, 0], z],
+      RightArm: [[-44, 5, 3.5, 0, 0], z, [12, 0, 0, 0, 0]], LeftArm: [[-44, 5, 3.5, 0, 0], z, [-12, 0, 0, 0, 0]],
+      RightLeg: [[-30, 16, 3.5, 0, 0], z, [10, 0, 0, 0, 0]], LeftLeg: [[-30, 16, 3.5, 0, 0], z, [-10, 0, 0, 0, 0]] } },
     // ---- Mas emotes ----
     { id: 'mono', name: 'Mono', item: 'minecraft:cocoa_beans', dur: 3.5, loop: true, parts: {
       RightArm: [[-30, 35, 2, 0, 0], z, [35, 12, 2, 0, 0]], LeftArm: [[-30, 35, 2, PI, 0], z, [-35, 12, 2, PI, 0]], Body: [[16, 5, 2, 0, 0], [0, 8, 1, 0, 0], z], Head: [[-10, 6, 2, 0, 0], z, z], RightLeg: [[-22, 22, 2, 0, 0], z, [10, 0, 0, 0, 0]], LeftLeg: [[-22, 22, 2, PI, 0], z, [-10, 0, 0, 0, 0]] } },

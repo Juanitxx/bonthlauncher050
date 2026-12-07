@@ -82,7 +82,7 @@
       }
     }
     set({ items, aura, emote }) { if (items) this.items = items; if (aura !== undefined) this.aura = aura; if (emote !== undefined) { this.emote = emote; this.t0 = performance.now(); } }
-    start() { clearTimeout(this.raf); const tick = () => { if (!document.hidden && this.c.isConnected && this.c.offsetParent !== null) this.draw(); this.raf = setTimeout(tick, 40); }; tick(); }
+    start() { clearTimeout(this.raf); const tick = () => { if (!document.hidden && this.c.isConnected && this.c.getClientRects().length) this.draw(); this.raf = setTimeout(tick, 40); }; tick(); }
     stop() { clearTimeout(this.raf); }
 
     draw(now = performance.now(), fixed) {
@@ -93,7 +93,11 @@
       const pose = emotePose(this.emote, t) || {};
       const boxes = [...(this.mannequin ? (SK ? SK.man : MAN) : []), ...this.items.flatMap(i => (i.cubes || []).map(q => i.slot === 'cape' ? { ...slimFit(q), cl: 1 } : slimFit(q)))];
       const k = H / this.focus.size, cam = 90, faces = [];
-      const place = (v, part) => {
+      // Las capas cuelgan inclinadas hacia atras desde los hombros (mas separadas abajo), con un vaiven suave; en un emote se levantan mas.
+      const capeA = (9 + (this.emote ? 7 : 0) + 1.6 * Math.sin(t * 1.7)) * D2R, cs = Math.cos(capeA), sn = Math.sin(capeA);
+      const capeRot = v => { const dy = v[1] - 24, dz = v[2] - 2; return [v[0], 24 + dy * cs + dz * sn, 2 + dz * cs - dy * sn]; };
+      const place = (v, part, cl) => {
+        if (cl) v = capeRot(v);
         const p = pose[part];
         if (p) { const pv = PIV[part]; v = [v[0] - pv[0], v[1] - pv[1], v[2] - pv[2]]; v = rz(ry(rx(v, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); v = [v[0] + pv[0], v[1] + pv[1], v[2] + pv[2]]; }
         return v;
@@ -103,7 +107,7 @@
       for (const b of boxes) {
         if (b.poly) { // malla lisa: cuadrilatero con degradado de color por vertice
           const ang = (b.spin || 0) * (now / 1000) * D2R, bobY = (b.bob || 0) * Math.sin(now / 1000 * 2.618);
-          const q = [0, 1, 2, 3].map(i => { let v = [b.poly[i * 3], b.poly[i * 3 + 1], b.poly[i * 3 + 2]]; if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part)); });
+          const q = [0, 1, 2, 3].map(i => { let v = [b.poly[i * 3], b.poly[i * 3 + 1], b.poly[i * 3 + 2]]; if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part, b.cl)); });
           const e1 = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]], e2 = [q[3][0] - q[0][0], q[3][1] - q[0][1], q[3][2] - q[0][2]];
           faces.push({ vs: q, z: (q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4, late: 0, light: 1, rect: null, grad: b.pc.map(hex), fill: null, e1, e2, cl: b.cl });
           continue;
@@ -117,7 +121,7 @@
         for (let fi = 0; fi < 6; fi++) {
           if (b.m && (b.m & (1 << [0, 1, 2, 3, 5, 4][fi]))) continue; // cara tapada por otra caja (modelos detallados)
           const f = FACES[fi];
-          const vs = f.v(bb).map(v => { if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part)); });
+          const vs = f.v(bb).map(v => { if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part, b.cl)); });
           const n = viewN(ang ? ry(f.n, ang) : f.n, b.part);
           const cx = (vs[0][0] + vs[2][0]) / 2, cy = (vs[0][1] + vs[2][1]) / 2, cz = (vs[0][2] + vs[2][2]) / 2;
           if (n[0] * (0 - cx) + n[1] * (0 - cy) + n[2] * (-cam - cz) <= 0) continue; // cara que mira hacia otro lado
@@ -197,6 +201,7 @@
   // Encuadre automatico: la miniatura se ajusta al tamano real del cosmetico (asi nunca sale chiquito ni cortado).
   function fit(item) {
     const base = FOCUS[item.slot] || FOCUS.aura;
+    if (item.slot === 'aura' && (item.cubes || []).some(c => (c.poly ? Math.max(c.poly[1], c.poly[4], c.poly[7], c.poly[10]) : c.to[1]) > 38)) return { cy: 28, size: 62 }; // globos que flotan sobre la cabeza
     if (!['hat', 'face', 'gloves', 'shoes'].includes(item.slot) || !(item.cubes || []).length) return base;
     let lo = Infinity, hi = -Infinity;
     for (const c of item.cubes) { if (c.poly) { for (let i = 1; i < 12; i += 3) { lo = Math.min(lo, c.poly[i]); hi = Math.max(hi, c.poly[i]); } continue; } lo = Math.min(lo, c.from[1], c.to[1]); hi = Math.max(hi, c.from[1], c.to[1]); }
