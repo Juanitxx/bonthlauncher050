@@ -32,7 +32,8 @@ public class Badge {
     public static Text add(String name, Text original) {
         String self = MinecraftClient.getInstance().getSession().getUsername();
         if (Module.NICKHIDER.on() && name.equalsIgnoreCase(self)) return Text.literal("Jugador");
-        if (!name.equalsIgnoreCase(self) && !USERS.contains(name.toLowerCase())) return original;
+        Looks.Remote rm = Looks.REMOTE.get(name.toLowerCase());
+        if (!name.equalsIgnoreCase(self) && !USERS.contains(name.toLowerCase()) && !(rm != null && rm.bonth)) return original;
         Text icon = Text.literal("\uE000").styled(s -> Compat.font(s, "bonthclient:badge").withColor(Formatting.WHITE));
         return Text.empty().append(icon).append(" ").append(original);
     }

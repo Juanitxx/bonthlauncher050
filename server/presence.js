@@ -112,13 +112,14 @@ http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     if (req.method === 'GET' && url.pathname === '/players') {
-      const names = (url.searchParams.get('names') || '').split(',').filter(n => RE.test(n)).slice(0, 80);
+      const names = (url.searchParams.get('names') || '').split(',').filter(n => RE.test(n)).slice(0, 200);
       const have = Object.fromEntries((url.searchParams.get('have') || '').split(',').map(x => x.split(':')).filter(x => x.length === 2));
       const out = {};
       for (const n of names) {
         const l = lookOf(key(n)), e = emotes.get(key(n));
-        if (!l && !e) continue;
-        out[key(n)] = { v: l ? l.v : 0, look: l && String(l.v) !== have[key(n)] ? l.look : undefined, emote: e && Date.now() - e.at < 60000 ? { id: e.id, age: Date.now() - e.at } : null };
+        const u = online.get(key(n)), isBonth = !!(l || e || (u && Date.now() - u.at < TTL * 5));
+        if (!isBonth) continue;
+        out[key(n)] = { bonth: true, v: l ? l.v : 0, look: l && String(l.v) !== have[key(n)] ? l.look : undefined, emote: e && Date.now() - e.at < 60000 ? { id: e.id, age: Date.now() - e.at } : null };
       }
       return reply(200, { players: out });
     }

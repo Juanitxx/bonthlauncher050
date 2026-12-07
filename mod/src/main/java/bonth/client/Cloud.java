@@ -36,11 +36,18 @@ public class Cloud {
         if (++reload % 200 == 0) Looks.reloadIfChanged();
         if (Looks.url.isEmpty() || mc.world == null || mc.player == null || busy || ++ticks % 40 != 0) return;
         List<String> names = new ArrayList<>(), have = new ArrayList<>();
+        // Cada ~10 s tambien se pregunta por todos los de la lista de jugadores (para ponerles la B aunque esten lejos).
+        if (ticks % 200 == 0 && mc.getNetworkHandler() != null) {
+            for (net.minecraft.client.network.PlayerListEntry e : mc.getNetworkHandler().getPlayerList()) {
+                String n = Compat.profileName(e);
+                if (n != null && n.matches("[A-Za-z0-9_]{3,16}") && !n.equalsIgnoreCase(mc.player.getName().getString()) && names.size() < 200 && !names.contains(n)) names.add(n);
+            }
+        }
         for (AbstractClientPlayerEntity p : mc.world.getPlayers()) {
             if (p == mc.player) continue;
             String n = p.getName().getString();
-            if (!n.matches("[A-Za-z0-9_]{3,16}") || names.size() >= 60) continue;
-            names.add(n);
+            if (!n.matches("[A-Za-z0-9_]{3,16}") || names.size() >= 200) continue;
+            if (!names.contains(n)) names.add(n);
             Looks.Remote r = Looks.REMOTE.get(n.toLowerCase());
             if (r != null && r.look != null) have.add(n.toLowerCase() + ":" + r.version);
         }
@@ -62,8 +69,9 @@ public class Cloud {
                 String key = n.toLowerCase(Locale.ROOT);
                 JsonElement pe = players.get(key);
                 Looks.Remote r = Looks.REMOTE.computeIfAbsent(key, k -> new Looks.Remote());
-                if (pe == null || !pe.isJsonObject()) { r.emoteId = null; continue; }
+                if (pe == null || !pe.isJsonObject()) { r.emoteId = null; r.bonth = false; continue; }
                 JsonObject p = pe.getAsJsonObject();
+                r.bonth = true;
                 if (p.has("look") && p.get("look").isJsonObject()) { r.look = Look.parse(p.getAsJsonObject("look")); r.version = p.get("v").getAsInt(); }
                 JsonElement em = p.get("emote");
                 if (em != null && em.isJsonObject()) { r.emoteId = em.getAsJsonObject().get("id").getAsString(); r.emoteStart = now - em.getAsJsonObject().get("age").getAsLong(); }

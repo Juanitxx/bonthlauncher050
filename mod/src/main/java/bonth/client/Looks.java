@@ -14,6 +14,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class Looks {
     public static class Remote {
         public volatile Look look;
+        /** Usa Bonth (lo dice el servidor): muestra la B en la lista de jugadores y sobre el nombre. */
+        public volatile boolean bonth;
         public volatile int version;
         public volatile String emoteId;
         public volatile long emoteStart;

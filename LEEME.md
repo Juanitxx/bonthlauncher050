@@ -65,3 +65,8 @@ Cada cuenta solo ve lo que le asignaste, y al cambiar de cuenta el launcher lo r
 ## Cambios recientes
 - Mod: pestañas COSMETICS y EMOTES en el menú (Shift derecho), rueda de emotes (B) con tu skin y free look al emotear, Crosshair con estilos y ejemplos, Zoom suave, cuenta con cabeza en el menú principal.
 - Launcher: sin amigos ni estrellas, idiomas es/en/pt, saludo por hora, RAM según tu PC, cosméticos y novedades desde GitHub (carpeta `content/`), boost de FPS automático (Sodium, Lithium...), GUI scale 2 y sin VSync la primera vez.
+
+## Publicar el servidor en 3 pasos (necesario para ver cosmeticos, emotes y la B de otros)
+1. En render.com: New > Blueprint > elige tu repo de GitHub (usa `render.yaml`). Cambia `OWNERS` por tu nombre de Minecraft.
+2. Copia la URL que te da (ej. `https://bonth-server.onrender.com`) y ponla en `launcher/server-url.js`: `module.exports = 'https://bonth-server.onrender.com';`
+3. Sube el cambio a GitHub y compila el launcher de nuevo. Todos los que usen esa version se veran entre si. (En el plan gratis el servidor se duerme tras 15 min sin uso: la primera peticion tarda ~30 s.)
