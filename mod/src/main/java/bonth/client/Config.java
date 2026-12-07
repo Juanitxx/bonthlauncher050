@@ -27,7 +27,7 @@ public class Config {
     /** Ver los accesorios (cosmeticos) propios y los de otros jugadores. */
     public boolean ownAcc = true, othersAcc = true;
     public float musicVolume = 0.5f;
-    /** Sonido de los emotes (67, Scooba...) de ti y de los demas. */
+    /** Sonido de los emotes (67, Scubbaaa...) de ti y de los demas. */
     public boolean emoteSound = true;
     public float emoteVolume = 0.8f;
     /** Instalar mejoras de FPS (Sodium, Lithium...). Lo aplica el launcher al iniciar. */

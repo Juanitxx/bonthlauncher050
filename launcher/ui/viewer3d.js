@@ -125,41 +125,61 @@
           faces.push({ vs, z: cz - late * 0.45 - (b.over ? 0.6 : 0), late, light, rect: b.tex && SK ? texRect(b.tex, fi) : null, fill: `rgb(${col.map(x => Math.round(x * light)).join(',')})` });
         }
       }
-      // La tela de la capa nunca se mezcla con el cuerpo al ordenar: va entera delante o entera detras segun el lado desde el que la miras (asi el brazo ya no la "atraviesa").
-      { let zc = 0, nc = 0, zb = 0, nb = 0; for (const f of faces) { if (f.cl) { zc += f.z; nc++; } else { zb += f.z; nb++; } }
-        if (nc && nb) { const bias = zc / nc < zb / nb ? -1000 : 1000; for (const f of faces) if (f.cl) f.z += bias; } }
-      faces.sort((a, b) => b.z - a.z); // los dibujos finos solo se acercan un poquito a la camara: ya no se pintan encima de todo (las capas se veian a traves del cuerpo)
-      const proj = v => { const s = cam / (cam + v[2]); return [W / 2 - v[0] * k * s, H / 2 - v[1] * k * s]; };
-      g.lineJoin = 'round'; g.lineWidth = 1;
-      for (const f of faces) {
-        const P = f.vs.map(proj);
-        if (f.grad) {
-          const e1 = f.e1, e2 = f.e2; let nn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
-          const nl = Math.hypot(nn[0], nn[1], nn[2]) || 1, lt = 0.66 + 0.34 * Math.abs((nn[0] * L[0] + nn[1] * L[1] + nn[2] * L[2]) / nl);
-          const cc = f.grad.map(c => c.map(x => Math.round(x * lt)));
-          const av = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-          const c01 = av(cc[0], cc[1]), c32 = av(cc[3], cc[2]);
-          const m01 = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2], m32 = [(P[3][0] + P[2][0]) / 2, (P[3][1] + P[2][1]) / 2];
-          const gr = g.createLinearGradient(m01[0], m01[1], m32[0], m32[1]);
-          const rgb = c => `rgb(${c.map(x => Math.max(0, Math.min(255, Math.round(x) || 0)))})`;
-          gr.addColorStop(0, rgb(c01)); gr.addColorStop(1, rgb(c32));
-          g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
-          g.fillStyle = gr; g.fill(); g.strokeStyle = gr; g.lineWidth = 0.8; g.stroke(); g.lineWidth = 1;
-          continue;
-        }
-        if (f.rect) {
-          const [sx, sy, sw, sh] = f.rect, tx = sx + sw, ty = sy + sh, dx = -sw, dy = -sh;
-          const a = (P[1][0] - P[0][0]) / dx, b2 = (P[1][1] - P[0][1]) / dx, c2 = (P[3][0] - P[0][0]) / dy, d = (P[3][1] - P[0][1]) / dy;
-          g.save(); g.setTransform(a, b2, c2, d, P[0][0] - a * tx - c2 * ty, P[0][1] - b2 * tx - d * ty);
-          g.imageSmoothingEnabled = false; g.drawImage(SK.img, sx, sy, sw, sh, sx, sy, sw, sh); g.restore();
-          g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
-          g.fillStyle = `rgba(0,0,0,${((1 - f.light) * 0.8).toFixed(3)})`; g.fill();
-          continue;
-        }
-        g.beginPath();
-        P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
-        g.closePath(); g.fillStyle = f.fill; g.fill(); g.strokeStyle = 'rgba(0,0,0,.28)'; g.stroke();
+      // ---- Dibujo con buffer de profundidad: cada pixel muestra lo que de verdad esta mas cerca, asi que las texturas
+      // no cambian ni parpadean aunque muevas o gires el personaje (antes se ordenaban las caras y fallaba segun el angulo). ----
+      const SS = W * H <= 100000 ? 2 : 1.4, bw = Math.max(1, Math.round(W * SS)), bh = Math.max(1, Math.round(H * SS));
+      if (!this.buf || this.buf.w !== bw || this.buf.h !== bh) {
+        const cv = document.createElement('canvas'); cv.width = bw; cv.height = bh;
+        const cx = cv.getContext('2d'); this.buf = { w: bw, h: bh, cv, cx, img: cx.createImageData(bw, bh), z: new Float32Array(bw * bh) };
       }
+      const B = this.buf, px = B.img.data, zb = B.z; px.fill(0); zb.fill(0);
+      const sk = SK && SK.px ? SK : null;
+      const PV = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      const tri = (f, A, Bv, Cv, ia, ib, ic) => { // A,Bv,Cv: [sx, sy, 1/w]; ia.. indices de esquina (0..3)
+        const minX = Math.max(0, Math.floor(Math.min(A[0], Bv[0], Cv[0]))), maxX = Math.min(bw - 1, Math.ceil(Math.max(A[0], Bv[0], Cv[0])));
+        const minY = Math.max(0, Math.floor(Math.min(A[1], Bv[1], Cv[1]))), maxY = Math.min(bh - 1, Math.ceil(Math.max(A[1], Bv[1], Cv[1])));
+        const den = (Bv[1] - Cv[1]) * (A[0] - Cv[0]) + (Cv[0] - Bv[0]) * (A[1] - Cv[1]);
+        if (Math.abs(den) < 1e-9) return;
+        const bias = 1 + 0.005 * f.late, EPS = -0.0006;
+        for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+          const X = x + 0.5, Y = y + 0.5;
+          const l0 = ((Bv[1] - Cv[1]) * (X - Cv[0]) + (Cv[0] - Bv[0]) * (Y - Cv[1])) / den, l1 = ((Cv[1] - A[1]) * (X - Cv[0]) + (A[0] - Cv[0]) * (Y - Cv[1])) / den, l2 = 1 - l0 - l1;
+          if (l0 < EPS || l1 < EPS || l2 < EPS) continue;
+          const iw = (l0 * A[2] + l1 * Bv[2] + l2 * Cv[2]) * bias, o = y * bw + x;
+          if (iw <= zb[o]) continue;
+          // coordenadas (u,v) de la cara con correccion de perspectiva
+          const w0 = l0 * A[2], w1 = l1 * Bv[2], w2 = l2 * Cv[2], ws = w0 + w1 + w2;
+          let r, gg, bl;
+          if (f.rect) {
+            const pu = (w0 * PV[ia][0] + w1 * PV[ib][0] + w2 * PV[ic][0]) / ws, pv = (w0 * PV[ia][1] + w1 * PV[ib][1] + w2 * PV[ic][1]) / ws;
+            const [sx, sy, sw, sh] = f.rect;
+            const tx = Math.min(sx + sw - 1, Math.max(sx, Math.floor(sx + sw - pu * sw))), ty = Math.min(sy + sh - 1, Math.max(sy, Math.floor(sy + sh - pv * sh)));
+            const q = (ty * sk.w + tx) * 4;
+            if (sk.px[q + 3] < 128) continue; // hueco de la capa exterior de la skin
+            const m = 1 - (1 - f.light) * 0.8;
+            r = sk.px[q] * m; gg = sk.px[q + 1] * m; bl = sk.px[q + 2] * m;
+          } else if (f.grad) {
+            const ca = f.grad[ia], cb = f.grad[ib], cc2 = f.grad[ic];
+            r = (w0 * ca[0] + w1 * cb[0] + w2 * cc2[0]) / ws; gg = (w0 * ca[1] + w1 * cb[1] + w2 * cc2[1]) / ws; bl = (w0 * ca[2] + w1 * cb[2] + w2 * cc2[2]) / ws;
+          } else { r = f.rgb[0]; gg = f.rgb[1]; bl = f.rgb[2]; }
+          zb[o] = iw; const p = o * 4; px[p] = r; px[p + 1] = gg; px[p + 2] = bl; px[p + 3] = 255;
+        }
+      };
+      for (const f of faces) {
+        if (f.grad) {
+          // luz segun la orientacion de la cara (igual que antes)
+          const e1 = f.e1, e2 = f.e2; const nn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+          const nl = Math.hypot(nn[0], nn[1], nn[2]) || 1, lt = 0.66 + 0.34 * Math.abs((nn[0] * L[0] + nn[1] * L[1] + nn[2] * L[2]) / nl);
+          f.grad = f.grad.map(c => c.map(x => Math.max(0, Math.min(255, Math.round(x * lt)))));
+        } else if (f.rect && !sk) { f.rect = null; f.rgb = f.fill.match(/\d+/g).map(Number); }
+        else if (!f.rect) f.rgb = f.fill.match(/\d+/g).map(Number);
+        const V = f.vs.map(v => { const s = cam / (cam + v[2]); return [(W / 2 - v[0] * k * s) * SS, (H / 2 - v[1] * k * s) * SS, 1 / (cam + v[2])]; });
+        tri(f, V[0], V[1], V[2], 0, 1, 2); tri(f, V[0], V[2], V[3], 0, 2, 3);
+      }
+      B.cx.putImageData(B.img, 0, 0);
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(B.cv, 0, 0, W, H);
+      const proj = v => { const s = cam / (cam + v[2]); return [W / 2 - v[0] * k * s, H / 2 - v[1] * k * s]; };
       if (this.aura) {
         g.fillStyle = PAL[this.aura] || '#fff';
         for (let i = 0; i < 16; i++) {
@@ -198,7 +218,7 @@
   // Carga la skin de la cuenta; los muñecos (y las miniaturas) pasan a usarla.
   Viewer.setSkin = (dataUrl, slim) => new Promise(done => {
     const img = new Image();
-    img.onload = () => { SK = { img, slim, man: skinMan(img, slim) }; cache.clear(); done(true); };
+    img.onload = () => { let px = null; try { const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0); px = cx.getImageData(0, 0, img.width, img.height).data; } catch {} SK = { img, slim, man: skinMan(img, slim), px, w: img.width }; cache.clear(); done(true); };
     img.onerror = () => done(false);
     img.src = dataUrl;
   });

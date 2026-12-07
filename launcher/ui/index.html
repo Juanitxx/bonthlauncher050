@@ -26,7 +26,7 @@
             <button id="play" class="launch"><b data-i18n="play"></b><small id="playSub"></small></button>
             <button id="changeVersion" class="soft" data-i18n="changeVersion"></button>
           </div>
-          <div id="starting" class="starting" hidden><i class="spin"></i><span data-i18n="load.hiding"></span></div>
+          <div id="starting" class="starting" hidden><b class="dlTitle" data-i18n="load.down"></b><div class="bigBar"><i id="heroBar"></i><b id="heroPct">0%</b></div><small id="startSub" class="muted"></small></div>
         </div>
         <div class="sectionHead"><h3 data-i18n="news"></h3></div>
         <div id="newsGrid" class="newsGrid"></div>
@@ -62,7 +62,7 @@
   </section>
 
   <section id="cosmetics" class="page">
-    <div class="pageHead"><div><h2 data-i18n="cos.title"></h2><p class="muted" data-i18n="cos.desc"></p></div></div>
+    <div class="pageHead"><div><h2 data-i18n="cos.title"></h2></div></div>
     <div id="unlocked" class="split">
       <div class="panel viewerPanel"><canvas id="cosCanvas" width="360" height="460"></canvas>
         <div class="row center"><button id="cosSpin" class="soft" data-i18n="cos.spin"></button><button id="cosClear" class="soft" data-i18n="cos.clear"></button></div></div>
@@ -75,7 +75,7 @@
   </section>
 
   <section id="emotes" class="page">
-    <div class="pageHead"><div><h2 data-i18n="emo.title"></h2><p class="muted" data-i18n="emo.desc"></p></div>
+    <div class="pageHead"><div><h2 data-i18n="emo.title"></h2></div>
       <div class="row"><span class="badge" id="wheelCount"></span></div></div>
     <div class="split">
       <div class="panel viewerPanel"><canvas id="emoCanvas" width="360" height="460"></canvas><div id="emoName" class="center muted" data-i18n="emo.pick"></div></div>
@@ -96,7 +96,7 @@
   <div class="loadBox">
     <img src="logo.png" alt="" class="loadLogo">
     <h2 data-i18n="load.title"></h2>
-    <div class="bar"><i id="loadBar"></i></div>
+    <div class="bigBar"><i id="loadBar"></i><b id="loadPct">0%</b></div>
     <p id="loadLabel" class="muted"></p>
     <label class="loadVol"><span data-i18n="load.volume"></span><input id="loadVol" type="range" min="0" max="1" step="0.05"></label>
     <button id="loadHide" class="soft" data-i18n="load.hide"></button>

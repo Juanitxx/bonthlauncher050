@@ -150,7 +150,7 @@
     { id: 'sesenta-siete', name: '67', item: 'minecraft:clock', dur: 3, loop: true, parts: {
       RightArm: [[-78, 26, 2.7, 0, 0], [0, -8, 0, 0, 0], [-8, 0, 0, 0, 0]], LeftArm: [[-78, 26, 2.7, PI, 0], [0, 8, 0, 0, 0], [8, 0, 0, 0, 0]],
       Body: [[3, 0, 0, 0, 0], [0, 4, 1.35, 0, 0], z], Head: [[-4, 3, 2.7, 0, 0], [0, 6, 1.35, 0, 0], z], RightLeg: [[-6, 6, 2.7, PI, 0], z, z], LeftLeg: [[-6, 6, 2.7, 0, 0], z, z] } },
-    { id: 'scooba', name: 'Scooba Scooba', item: 'minecraft:heart_of_the_sea', dur: 4, loop: true, parts: {
+    { id: 'scooba', name: 'Scubbaaa', item: 'minecraft:heart_of_the_sea', dur: 4, loop: true, parts: {
       RightArm: [[-150, 3, 3, 0, 0], [0, 0, 0, 0, 0], [-22, 0, 0, 0, 0]], LeftArm: [[-92, 4, 2, 0, 0], [0, 38, 2, 0, 0], [8, 0, 0, 0, 0]],
       Head: [[-8, 0, 0, 0, 0], [0, 4, 1, 0, 0], [-6, 0, 0, 0, 0]], Body: [[4, 2, 2, 0, 0], z, z],
       RightLeg: [[-10, 3, 2, 0, 0], z, [8, 10, 2, 0, 0]], LeftLeg: [[-10, 3, 2, 0, 0], z, [-8, -10, 2, 0, 0]] } },

@@ -49,6 +49,7 @@
     'mods.l.issues': ['Reportar un problema', 'Report an issue', 'Reportar um problema'],
     'mods.l.wiki': ['Wiki', 'Wiki', 'Wiki'],
     'mods.l.discord': ['Discord', 'Discord', 'Discord'],
+    'load.down': ['Descargando...', 'Downloading...', 'Baixando...', 'Téléchargement...', 'Wird heruntergeladen...'],
     'load.hiding': ['Iniciando Minecraft...', 'Starting Minecraft...', 'Iniciando o Minecraft...'],
     'mods.more': ['Ver más', 'Load more', 'Ver mais'],
     'mods.noWorld': ['Instalado en la carpeta de {0}.', 'Installed to the {0} folder.', 'Instalado na pasta {0}.'],

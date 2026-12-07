@@ -322,16 +322,27 @@ function showWardrobe() {
 }
 // Imagenes 3D para el juego: tu outfit girando y cada emote (animado y en pose fija) con tu skin y tus cosmeticos.
 // El launcher las dibuja y el mod las muestra, asi se ven igual en todas las versiones de Minecraft.
-let sheetTimer = 0, sheetBusy = false, sheetAgain = false;
-function queueSheets() { clearTimeout(sheetTimer); sheetTimer = setTimeout(() => sendSheets().catch(() => {}), 1200); }
+let sheetTimer = 0, sheetBusy = false, sheetAgain = false, outTimer = 0;
+function queueSheets() { clearTimeout(sheetTimer); sheetTimer = setTimeout(() => sendSheets().catch(() => {}), 1200); queueOutfit(); }
+// El outfit (lo que ves girar en el menu del juego) se vuelve a dibujar casi al instante, aparte del resto: asi el preview del juego se actualiza al equipar.
+function queueOutfit() { clearTimeout(outTimer); outTimer = setTimeout(() => sendOutfit().catch(() => {}), 120); }
+const equippedItems = c => Object.values(s.equipped || {}).map(id => c.items.find(i => i.id === id)).filter(i => i && i.cubes && i.cubes.length);
+async function sendOutfit() {
+  const c = closet || await api.wardrobe(); closet = c;
+  try { await refreshSkin(); } catch {}
+  const items = equippedItems(c);
+  // el encuadre se ajusta a lo ancho de lo que llevas (alas grandes ya no se salen del cuadro)
+  let ext = 0;
+  for (const i of items) for (const q of i.cubes) { if (q.poly) for (let k = 0; k < 12; k += 3) ext = Math.max(ext, Math.abs(q.poly[k])); else ext = Math.max(ext, Math.abs(q.from[0]), Math.abs(q.to[0])); }
+  const size = Math.max(50, (2 * ext + 8) * 190 / 128);
+  await api.thumbs({ 'sheet-outfit': viewerSheet({ items, frames: 24, cols: 6, fw: 128, fh: 190, spin: true, size, cy: 20 }) });
+}
 async function sendSheets() {
   if (sheetBusy) { sheetAgain = true; return; }
   sheetBusy = true;
   try {
-    // Primero el outfit (es lo que ves en el preview del juego al equipar), despues el resto.
     const c = closet || await api.wardrobe(); closet = c;
-    const items = Object.values(s.equipped || {}).map(id => c.items.find(i => i.id === id)).filter(i => i && i.cubes && i.cubes.length);
-    await api.thumbs({ 'sheet-outfit': viewerSheet({ items, frames: 12, cols: 4, fw: 128, fh: 190, spin: true, size: 50, cy: 20 }) });
+    const items = equippedItems(c);
     try { await refreshSkin(); } catch {}
     const list = emoteList.length ? emoteList : await api.emotes();
     for (let i = 0; i < list.length; i += 3) {
@@ -509,8 +520,10 @@ const audio = () => $('#music');
 function applyVolume() { audio().volume = Math.max(0, Math.min(1, s.volume)); }
 function applyAmbient() { applyVolume(); $('#musicBtn').className = 'ibtn' + (s.ambient && s.volume > 0 ? ' on' : ''); if (s.ambient && s.volume > 0) audio().play().catch(() => {}); else if ($('#loading').hidden) audio().pause(); save(); }
 let starting = false;
+// Barra de progreso grande (pantalla de carga y tarjeta de inicio) con el porcentaje dentro.
+function setBar(pct) { const p = Math.max(0, Math.min(100, Math.round(+pct || 0))); for (const [b, n] of [['#loadBar', '#loadPct'], ['#heroBar', '#heroPct']]) { $(b).style.width = Math.max(p, 4) + '%'; $(n).textContent = p + '%'; } }
 function setStarting(v) { starting = v; $('#starting').hidden = !v; document.querySelector('.launchRow').hidden = v; $('#verPlay').disabled = v; }
-function showLoading() { setStarting(true); $('#loading').hidden = false; $('#loadVol').value = s.volume; $('#loadBar').style.width = '2%'; $('#loadLabel').textContent = t('load.preparing'); applyVolume(); if (s.loadMusic && s.volume > 0) audio().play().catch(() => {}); clearTimeout(loadTimer); loadTimer = setTimeout(() => { hideLoading(); setStarting(false); }, 240000); }
+function showLoading() { setStarting(true); $('#loading').hidden = false; $('#loadVol').value = s.volume; setBar(0); $('#loadLabel').textContent = t('load.preparing'); $('#startSub').textContent = t('load.preparing'); applyVolume(); if (s.loadMusic && s.volume > 0) audio().play().catch(() => {}); clearTimeout(loadTimer); loadTimer = setTimeout(() => { hideLoading(); setStarting(false); }, 240000); }
 function hideLoading() { clearTimeout(loadTimer); $('#loading').hidden = true; if (!(s.ambient && s.volume > 0)) audio().pause(); }
 function applyAccent() {
   const hex = /^#[0-9a-f]{6}$/i.test(s.accent || '') ? s.accent : DEFAULTS.accent; s.accent = hex;
@@ -586,14 +599,15 @@ async function init() {
   $('#crashCopy').onclick = () => { const a = $('#crashText'); a.select(); try { navigator.clipboard.writeText(a.value); } catch { document.execCommand('copy'); } toast('OK'); };
   const PLAB = { 'Preparando...': 'p.prep', 'Preparando Java...': 'p.java', 'Java listo': 'p.javaOk', 'Preparando Fabric...': 'p.fabric', 'Preparando Forge...': 'p.forge', 'Instalando Bonth Mod...': 'p.mod', 'Instalando mejoras de FPS...': 'p.fps', 'Iniciando Minecraft...': 'p.start' };
   const trLabel = l => { if (PLAB[l]) return t(PLAB[l]); const m = /^Descargando (\w+)\.\.\.$/.exec(l); if (m) { const k = 'p.t.' + m[1]; const tt = t(k); return t('p.dl', tt === k ? m[1] : tt); } return l; };
-  api.on('progress', ({ label, pct }) => { $('#loadLabel').textContent = trLabel(label); $('#loadBar').style.width = Math.max(2, Math.min(100, pct)) + '%'; });
-  api.on('game-ready', () => { $('#loadBar').style.width = '100%'; $('#loadLabel').textContent = t('load.ready'); setTimeout(() => { hideLoading(); setStarting(false); }, 1200); });
+  api.on('progress', ({ label, pct }) => { const l = trLabel(label); $('#loadLabel').textContent = l; $('#startSub').textContent = l; setBar(pct); });
+  api.on('game-ready', () => { setBar(100); $('#loadLabel').textContent = t('load.ready'); $('#startSub').textContent = t('load.ready'); setTimeout(() => { hideLoading(); setStarting(false); }, 1200); });
   api.on('game-closed', () => { hideLoading(); setStarting(false); });
   api.on('accounts', d => paintAccounts(d));
   api.on('settings', d => {
     s.equipped = d.equipped || {}; s.emotes = d.emotes || []; s.wheelSlots = d.wheelSlots || []; s.unlocked = d.unlocked || { items: [], emotes: [] }; s.perAccount = d.perAccount;
     for (const k of ['gameMusic', 'gameVolume', 'emoteSound', 'emoteVolume', 'perfMods']) if (d[k] !== undefined) s[k] = d[k];
     closet = null; emoteList = [];
+    queueSheets(); // cambio hecho desde el juego: se regeneran las imagenes del preview
     const on = document.querySelector('.page.on');
     if (on && on.id === 'cosmetics') run(paintCosmetics)(); else if (on && on.id === 'emotes') run(paintEmotes)(); else if (on && on.id === 'settings') run(paintSettings)();
   });

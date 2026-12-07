@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Audio de los emotes (67, Scooba...): se repite en bucle mientras dura el emote y lo oyen los jugadores cercanos (mas bajo cuanto mas lejos).
+ * Audio de los emotes (67, Scubbaaa...): se repite en bucle mientras dura el emote y lo oyen los jugadores cercanos (mas bajo cuanto mas lejos).
  * Archivos: assets/bonthclient/emotesfx/<id del emote>.wav. Se puede apagar en Config (emoteSound) o con el volumen en 0.
  */
 public class EmoteSound {

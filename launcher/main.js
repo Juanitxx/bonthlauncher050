@@ -296,7 +296,7 @@ function diagnoseBonth(dir, version) {
     send('crash', text.slice(0, 12000));
   } catch {}
 }
-function watchGame(dir) { gameDir = dir; clearInterval(watcher); watcher = setInterval(() => { handleRequests().catch(() => {}); }, 1000); }
+function watchGame(dir) { gameDir = dir; clearInterval(watcher); watcher = setInterval(() => { handleRequests().catch(() => {}); }, 250); }
 function unwatchGame() { clearInterval(watcher); watcher = null; gameDir = null; }
 
 // ---- Mods e inventario ----

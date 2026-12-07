@@ -181,7 +181,7 @@ select option{background:#12141b;color:var(--t)}
 .modRow .tag.ok{background:#14532d;color:#86efac}
 .pad{padding:20px 22px}
 
-.starting{display:flex;align-items:center;justify-content:center;gap:14px;padding:22px 0;font-size:20px;font-weight:700}
+.starting{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 0;font-weight:700}.starting .dlTitle{font-size:20px}.starting .bigBar{width:min(560px,100%)}
 .starting .spin{width:26px;height:26px;border-radius:50%;border:3px solid #ffffff30;border-top-color:var(--a);animation:bspin .9s linear infinite}
 @keyframes bspin{to{transform:rotate(360deg)}}
 .mdSide a{color:var(--a);cursor:pointer}
@@ -224,3 +224,11 @@ select option{background:#12141b;color:var(--t)}
 .codeInput{flex:1;min-width:160px}.codeNum{width:80px}
 .pickList{max-height:230px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 10px;padding:6px;background:rgba(0,0,0,.2);border-radius:12px}
 .pickList label.inline{font-size:13px}.codeList{display:flex;flex-direction:column;gap:8px}
+
+/* Barra de descarga grande con el porcentaje dentro (franjas navidenas que se mueven) */
+.bigBar{position:relative;width:100%;height:30px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);overflow:hidden;box-shadow:inset 0 2px 6px rgba(0,0,0,.4)}
+.bigBar i{position:absolute;left:0;top:0;bottom:0;width:4%;border-radius:99px;transition:width .35s ease;
+  background:repeating-linear-gradient(-45deg,#e0261b 0 12px,#ff5a4a 12px 24px);background-size:34px 34px;animation:barMove 1s linear infinite;
+  box-shadow:0 0 14px #e0261b88,inset 0 6px 8px rgba(255,255,255,.3),inset 0 -5px 7px rgba(0,0,0,.25)}
+.bigBar b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;letter-spacing:.5px;color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000a}
+@keyframes barMove{to{background-position:34px 0}}

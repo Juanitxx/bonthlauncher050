@@ -16,6 +16,9 @@ public class CosmeticsScreen extends PanelScreen {
     private String search = "";
     private boolean searchFocus;
     private String hoverSlot = "";
+    // vista previa quieta: la giras arrastrando con el mouse (la imagen trae 24 posiciones alrededor del personaje)
+    private double spin = 0, lastX;
+    private boolean dragView;
 
     public CosmeticsScreen(Screen parent) { super("Cosmeticos", "COSMETICOS", parent); }
 
@@ -83,7 +86,7 @@ public class CosmeticsScreen extends PanelScreen {
         // ---- Tu personaje ----
         Draw.round(c, RX, TOP, RW, BOTTOM - TOP, 8, 0xFF141722);
         String me = Accounts.current();
-        if (!Skins.drawSheet(c, "sheet-outfit", 4, 3, (int) (System.currentTimeMillis() / 170), RX + 6, TOP + 6, RW - 12, 138)) {
+        if (!Skins.drawSheet(c, "sheet-outfit", 6, 4, (int) Math.floor(spin), RX + 6, TOP + 6, RW - 12, 138)) {
             if (!Skins.figure(c, me, RX + RW / 2 - 32, TOP + 12, 4)) Draw.center(c, "Sin skin", RX + RW / 2, TOP + 70, 0xFF6A6F80);
         }
         // espacios de lo equipado (un clic quita)
@@ -106,6 +109,28 @@ public class CosmeticsScreen extends PanelScreen {
         button(c, mx, my, RX + 8, by, RW - 16, 16, "QUITAR TODO", 0xFF3A2430, () -> { for (Closet.Slot s : Closet.SLOTS) if (Closet.EQUIPPED.containsKey(s.id())) Closet.equip(s.id(), ""); });
         if (!hoverSlot.isEmpty()) Draw.center(c, hoverSlot, RX + RW / 2, by - 12, 0xFF9AA0B8);
         end(c);
+    }
+
+    @Override
+    public boolean bClick(double mxs, double mys, int btn) {
+        double px = (mxs - ox) / sc, py = (mys - oy) / sc;
+        if (btn == 0 && Draw.in(px, py, RX, TOP, RW, 146)) { dragView = true; lastX = px; return true; }
+        return super.bClick(mxs, mys, btn);
+    }
+
+    @Override
+    public boolean bDrag(double mxs, double mys, int btn, double dx, double dy) {
+        if (!dragView || btn != 0) return false;
+        double px = (mxs - ox) / sc;
+        spin += (px - lastX) * 0.2; lastX = px;
+        return true;
+    }
+
+    @Override
+    public boolean bRelease(double mxs, double mys, int btn) {
+        if (!dragView || btn != 0) return false;
+        dragView = false;
+        return true;
     }
 
     private void category(DrawContext c, String name, String id, int n, int y, int accent) {

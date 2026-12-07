@@ -293,22 +293,34 @@ public class ModMenuScreen extends BScreen {
         pbtn(c, mx, my, CX + 250, y, 110, 16, client.textRenderer.trimToWidth(value, 104), waiting == key ? Draw.alpha(Config.color(), 0xE0) : 0xFF2C3148, () -> waiting = key);
     }
 
+    private int settingsHeight;
     private void settings(DrawContext c, int mx, int my) {
         Config d = Config.data;
-        int y = 42;
-        swatchRow(c, mx, my, "Color principal", y, d.accent, i -> d.accent = i); y += 22;
-        toggleRow(c, mx, my, "Fondo en el HUD", y, d.background, v -> d.background = v); y += 22;
-        toggleRow(c, mx, my, "Sombra del texto", y, d.shadow, v -> d.shadow = v); y += 22;
-        toggleRow(c, mx, my, "Musica del menu", y, d.music, v -> { d.music = v; if (!v) MenuMusic.stop(); }); y += 22;
-        toggleRow(c, mx, my, "Ver mis accesorios", y, d.ownAcc, v -> d.ownAcc = v); y += 22;
-        toggleRow(c, mx, my, "Ver accesorios de otros jugadores", y, d.othersAcc, v -> d.othersAcc = v); y += 22;
-        sliderRow(c, mx, my, "Volumen de la musica", y, d.musicVolume, 0, 1, 0.05, v -> { d.musicVolume = (float) v; MenuMusic.applyVolume(); }); y += 28;
-        toggleRow(c, mx, my, "Boost de FPS", y, d.perfMods, v -> d.perfMods = v); y += 22;
-        toggleRow(c, mx, my, "Sonido de los emotes", y, d.emoteSound, v -> { d.emoteSound = v; if (!v) EmoteSound.stopAll(); }); y += 22;
-        sliderRow(c, mx, my, "Volumen de los emotes", y, d.emoteVolume, 0, 1, 0.05, v -> d.emoteVolume = (float) v); y += 28;
-        t(c, "TECLAS", CX + 8, y, 0xFF8A8AA0); y += 14;
-        keyRow(c, mx, my, "Abrir este menu", y, Bonth.menuKey); y += 20;
-        keyRow(c, mx, my, "Rueda de emotes", y, Bonth.emoteKey); y += 20;
+        final int top = 40, bottom = PH - 6;
+        int y = 42 - scroll;
+        scissor(c, CX, top, CX + CW + 4, bottom);
+        // solo se dibujan (y se pueden pulsar) las filas que se ven: la lista ya no se sale del panel, se desplaza con la rueda
+        if (y >= top - 4 && y <= bottom - 16) swatchRow(c, mx, my, "Color principal", y, d.accent, i -> d.accent = i); y += 22;
+        if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Fondo en el HUD", y, d.background, v -> d.background = v); y += 22;
+        if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Sombra del texto", y, d.shadow, v -> d.shadow = v); y += 22;
+        if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Musica del menu", y, d.music, v -> { d.music = v; if (!v) MenuMusic.stop(); }); y += 22;
+        if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Ver mis accesorios", y, d.ownAcc, v -> d.ownAcc = v); y += 22;
+        if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Ver accesorios de otros jugadores", y, d.othersAcc, v -> d.othersAcc = v); y += 22;
+        if (y >= top - 4 && y <= bottom - 16) sliderRow(c, mx, my, "Volumen de la musica", y, d.musicVolume, 0, 1, 0.05, v -> { d.musicVolume = (float) v; MenuMusic.applyVolume(); }); y += 28;
+        if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Boost de FPS", y, d.perfMods, v -> d.perfMods = v); y += 22;
+        if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Sonido de los emotes", y, d.emoteSound, v -> { d.emoteSound = v; if (!v) EmoteSound.stopAll(); }); y += 22;
+        if (y >= top - 4 && y <= bottom - 16) sliderRow(c, mx, my, "Volumen de los emotes", y, d.emoteVolume, 0, 1, 0.05, v -> d.emoteVolume = (float) v); y += 28;
+        if (y >= top - 4 && y <= bottom - 14) t(c, "TECLAS", CX + 8, y, 0xFF8A8AA0); y += 14;
+        if (y >= top - 4 && y <= bottom - 16) keyRow(c, mx, my, "Abrir este menu", y, Bonth.menuKey); y += 20;
+        if (y >= top - 4 && y <= bottom - 16) keyRow(c, mx, my, "Rueda de emotes", y, Bonth.emoteKey); y += 20;
+        c.disableScissor();
+        settingsHeight = y + scroll - top + 6;
+        int view = bottom - top;
+        if (settingsHeight > view) {
+            scroll = Math.min(scroll, settingsHeight - view);
+            int bar = Math.max(16, view * view / settingsHeight), pos = top + (view - bar) * scroll / Math.max(1, settingsHeight - view);
+            c.fill(CX + CW + 1, pos, CX + CW + 3, pos + bar, 0xFF55596E);
+        } else scroll = 0;
     }
 
     // ---------- Entrada ----------
