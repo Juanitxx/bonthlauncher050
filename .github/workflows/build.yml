@@ -43,9 +43,9 @@ jobs:
       # Un reintento: a veces falla la descarga de dependencias aunque el codigo este bien.
       - name: Compilar (reintenta si Maven responde 429)
         run: |
-          for i in 1 2 3 4; do
+          for i in 1 2 3 4 5 6; do
             gradle build -Pmc=${{ matrix.mc }} -Pera=${{ matrix.era }} -Ploom=${{ matrix.loom }} -Pyarn=$YARN -Pfapi=$FAPI && exit 0
-            echo "Intento $i fallo (posible 429 de Maven); espero y reintento"; sleep $((i * 60))
+            echo "Intento $i fallo (posible 429 de Maven); espero y reintento"; sleep $((i * 45))
           done
           exit 1
         working-directory: mod
@@ -81,9 +81,9 @@ jobs:
           echo "LOADER=$LOADER" >> $GITHUB_ENV; echo "FAPI=$FAPI" >> $GITHUB_ENV
       - name: Compilar (reintenta si Maven responde 429)
         run: |
-          for i in 1 2 3 4; do
+          for i in 1 2 3 4 5 6; do
             gradle build -Pmc=${{ matrix.mc }} -Ploom=${{ matrix.loom }} -Ploader=$LOADER -Pfapi=$FAPI && exit 0
-            echo "Intento $i fallo (posible 429 de Maven); espero y reintento"; sleep $((i * 60))
+            echo "Intento $i fallo (posible 429 de Maven); espero y reintento"; sleep $((i * 45))
           done
           exit 1
         working-directory: mod26
