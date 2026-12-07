@@ -663,6 +663,10 @@ function build(instance, equipped, uploads, emotes) {
 }
 
 require('./curate').apply(ITEMS); // catalogo final: gratis sencillos + premium por codigo + capas secretas
+// Zapatos: la bota debe sobresalir de la pierna tambien por los lados (si no, de perfil la pierna la tapa y se ve z-fighting).
+for (const it of ITEMS) if (it.slot === 'shoes') (it.cubes || []).forEach((q, n) => { if (!q.poly && q.from && q.to && !q.wide) {
+  q.from = [q.from[0] - 0.3, q.from[1] - (n % 2 && q.from[1] === 0 ? 0.03 : 0), q.from[2]]; q.to = [q.to[0] + 0.3, q.to[1], q.to[2]]; q.wide = 1;
+} });
 // Capas finas como una tela (antes eran bloques de ~0.8 px): se ven mas limpias y se separan del cuerpo.
 for (const it of ITEMS) if (it.slot === 'cape') for (const q of it.cubes || []) if (!q.poly && q.from && q.to && !q.thin) {
   const z = v => Math.round((3.0 + (v - 3.05) * 0.45) * 100) / 100;

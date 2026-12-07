@@ -6,25 +6,32 @@ import net.minecraft.client.gui.DrawContext;
 public class Icons {
     private static void px(DrawContext c, int x, int y, int u, int[] rc, int col) { c.fill(x + rc[0] * u, y + rc[1] * u, x + (rc[0] + rc[2]) * u, y + (rc[1] + rc[3]) * u, col); }
 
-    /** Figura bailando (cabeza, cuerpo y brazos en alto) en un cuadro de size px. */
+    /** Dibuja rectangulos de una rejilla de 16x16 (mitad izquierda) y su reflejo, para que el icono quede centrado en su cuadro. */
+    private static void sym(DrawContext c, int x, int y, int size, int col, int[][] half) {
+        for (int[] q : half) {
+            int[][] two = {{q[0], q[1], q[2], q[3]}, {16 - q[0] - q[2], q[1], q[2], q[3]}};
+            for (int[] r : two)
+                c.fill(x + Math.round(r[0] * size / 16f), y + Math.round(r[1] * size / 16f), x + Math.round((r[0] + r[2]) * size / 16f), y + Math.round((r[1] + r[3]) * size / 16f), col);
+        }
+    }
+
+    /** Figura celebrando (brazos en V, piernas abiertas): emotes. Ocupa todo el cuadro y es simetrica. */
     public static void dance(DrawContext c, int x, int y, int size, int col) {
-        int u = Math.max(1, size / 12);
-        int[][] r = {{5, 0, 2, 2}, {5, 2, 2, 4}, {2, 0, 2, 3}, {3, 2, 2, 1}, {8, 3, 2, 1}, {9, 1, 2, 3}, {4, 6, 1, 4}, {7, 6, 1, 4}, {3, 9, 1, 1}, {8, 9, 1, 1}};
-        for (int[] q : r) px(c, x, y, u, q, col);
+        sym(c, x, y, size, col, new int[][]{{6, 0, 2, 4}, {5, 5, 3, 5}, {3, 5, 2, 1}, {2, 3, 1, 2}, {1, 1, 1, 2}, {5, 10, 2, 4}, {4, 14, 2, 2}});
     }
 
-    /** Camiseta (cosmeticos). */
+    /** Camiseta: cosmeticos. */
     public static void shirt(DrawContext c, int x, int y, int size, int col) {
-        int u = Math.max(1, size / 12);
-        int[][] r = {{0, 1, 3, 3}, {9, 1, 3, 3}, {3, 0, 6, 1}, {3, 1, 6, 9}, {0, 3, 3, 1}, {9, 3, 3, 1}};
-        for (int[] q : r) px(c, x, y, u, q, col);
-        c.fill(x + 4 * u, y, x + 8 * u, y + u, 0xFF101016); // cuello
+        sym(c, x, y, size, col, new int[][]{{3, 1, 3, 1}, {4, 2, 4, 12}, {1, 2, 3, 3}, {0, 4, 2, 4}});
     }
 
-    /** Engranaje / mods (cuatro cuadritos). */
+    /** Engranaje: opciones. */
+    public static void gear(DrawContext c, int x, int y, int size, int col) {
+        sym(c, x, y, size, col, new int[][]{{6, 0, 2, 3}, {0, 6, 3, 2}, {2, 2, 2, 2}, {2, 12, 2, 2}, {5, 3, 3, 2}, {5, 11, 3, 2}, {3, 5, 2, 6}, {4, 4, 1, 1}, {4, 11, 1, 1}});
+    }
+
+    /** Cuatro cuadritos: mods. */
     public static void grid(DrawContext c, int x, int y, int size, int col) {
-        int u = Math.max(1, size / 12);
-        int[][] r = {{0, 0, 5, 5}, {7, 0, 5, 5}, {0, 7, 5, 5}, {7, 7, 5, 5}};
-        for (int[] q : r) px(c, x, y, u, q, col);
+        sym(c, x, y, size, col, new int[][]{{1, 1, 6, 6}, {1, 9, 6, 6}});
     }
 }

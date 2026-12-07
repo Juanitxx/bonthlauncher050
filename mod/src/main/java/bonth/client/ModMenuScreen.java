@@ -135,21 +135,23 @@ public class ModMenuScreen extends BScreen {
         hits.add(new Hit(sx, 40, sw, 16, () -> searchFocus = true));
 
         List<Entry> list = entries();
-        int cw = 133, ch = 64, top = 62, bottom = PH - 8, view = bottom - top, rows = (list.size() + 2) / 3, content = rows * 72;
+        int cw = 133, ch = 88, top = 62, bottom = PH - 8, view = bottom - top, rows = (list.size() + 2) / 3, content = rows * 96;
         scroll = Math.max(0, Math.min(scroll, Math.max(0, content - view)));
         scissor(c, CX, top, CX + CW, bottom);
         for (int i = 0; i < list.size(); i++) {
             Entry e = list.get(i);
-            int cx = CX + (i % 3) * 141, cy = top + (i / 3) * 72 - scroll;
+            int cx = CX + (i % 3) * 141, cy = top + (i / 3) * 96 - scroll;
             if (cy + ch < top || cy > bottom) continue;
             boolean hover = Draw.in(mx, my, cx, Math.max(cy, top), cw, ch) && my < bottom;
             Draw.round(c, cx, cy, cw, ch, 7, hover ? 0xFF222637 : 0xFF1A1D2A);
             if (e.module != null) card(c, mx, my, e.module, cx, cy, top, bottom);
             else {
-                Draw.item(c, net.minecraft.item.Items.BARRIER, cx + 8, cy + 6, 1.5f);
-                t(c, client.textRenderer.trimToWidth(Tr.t(e.locked), 90), cx + 38, cy + 14, 0xFF8A8FA3);
-                Draw.round(c, cx + 6, cy + 48, 121, 12, 4, 0xFF5A5F70);
-                t(c, "LOCKED", cx + 6 + (121 - Draw.width("LOCKED")) / 2, cy + 50, 0xFFD0D3E0);
+                Draw.round(c, cx + 49, cy + 6, 35, 35, 10, 0xFF11141E);
+                Draw.item(c, net.minecraft.item.Items.BARRIER, cx + 49 + 5, cy + 6 + 5, 1.5f);
+                String lk = client.textRenderer.trimToWidth(Tr.t(e.locked), 121);
+                t(c, lk, cx + (133 - Draw.width(lk)) / 2, cy + 46, 0xFF8A8FA3);
+                Draw.round(c, cx + 6, cy + 74, 121, 11, 4, 0xFF5A5F70);
+                t(c, "LOCKED", cx + 6 + (121 - Draw.width("LOCKED")) / 2, cy + 76, 0xFFD0D3E0);
             }
         }
         c.disableScissor();
@@ -165,29 +167,28 @@ public class ModMenuScreen extends BScreen {
     }
 
     private void card(DrawContext c, int mx, int my, Module m, int cx, int cy, int top, int bottom) {
-        Draw.item(c, m.icon, cx + 8, cy + 6, 1.5f);
-        t(c, client.textRenderer.trimToWidth(Tr.t(m.label), 90), cx + 38, cy + 9, -1);
-        if (m.isNew) t(c, "NEW", cx + 38, cy + 21, Config.color());
-        // OPTIONS
-        boolean oh = Draw.in(mx, my, cx + 6, cy + 32, 121, 13) && my >= top && my < bottom;
-        Draw.round(c, cx + 6, cy + 32, 121, 13, 4, oh ? 0xFF3A4060 : 0xFF2C3148);
-        t(c, "OPTIONS", cx + 6 + (121 - Draw.width("OPTIONS")) / 2, cy + 35, 0xFFD0D3E0);
-        clipHit(cx + 6, cy + 32, 121, 13, top, bottom, () -> { editing = m; scroll = 0; });
-        // Estado
         boolean on = m.on();
-        Draw.round(c, cx + 6, cy + 48, 121, 13, 4, on ? 0xFF2BAA5E : 0xFFC0394D);
+        // Simbolo grande y centrado sobre una chapa redonda, con el nombre debajo (estilo Lunar).
+        Draw.round(c, cx + 49, cy + 6, 35, 35, 10, 0xFF11141E);
+        Draw.item(c, m.icon, cx + 49 + (35 - 24) / 2, cy + 6 + (35 - 24) / 2, 1.5f);
+        String nm = client.textRenderer.trimToWidth(Tr.t(m.label), 121);
+        t(c, nm, cx + (133 - Draw.width(nm)) / 2, cy + 46, -1);
+        if (m.isNew) { Draw.round(c, cx + 5, cy + 5, 24, 11, 4, Config.color()); t(c, "NEW", cx + 5 + (24 - Draw.width("NEW")) / 2, cy + 7, -1); }
+        clipHit(cx, cy, 133, 58, top, bottom, () -> m.state().enabled = !m.state().enabled);
+        // OPTIONS + engranaje
+        boolean oh = Draw.in(mx, my, cx + 6, cy + 58, 94, 13) && my >= top && my < bottom;
+        Draw.round(c, cx + 6, cy + 58, 94, 13, 4, oh ? 0xFF3A4060 : 0xFF2C3148);
+        t(c, "OPTIONS", cx + 6 + (94 - Draw.width("OPTIONS")) / 2, cy + 61, 0xFFD0D3E0);
+        clipHit(cx + 6, cy + 58, 94, 13, top, bottom, () -> { editing = m; scroll = 0; });
+        boolean gh = Draw.in(mx, my, cx + 104, cy + 58, 23, 13) && my >= top && my < bottom;
+        Draw.round(c, cx + 104, cy + 58, 23, 13, 4, gh ? 0xFF3A4060 : 0xFF2C3148);
+        Icons.gear(c, cx + 104 + (23 - 9) / 2, cy + 58 + 2, 9, 0xFFD0D3E0);
+        clipHit(cx + 104, cy + 58, 23, 13, top, bottom, () -> { editing = m; scroll = 0; });
+        // Estado
+        Draw.round(c, cx + 6, cy + 74, 121, 11, 4, on ? 0xFF2BAA5E : 0xFFC0394D);
         String s = on ? "ENABLED" : "DISABLED";
-        t(c, s, cx + 6 + (121 - Draw.width(s)) / 2, cy + 51, -1);
-        clipHit(cx + 6, cy + 48, 121, 13, top, bottom, () -> m.state().enabled = !m.state().enabled);
-        clipHit(cx, cy, cw(), 31, top, bottom, () -> m.state().enabled = !m.state().enabled);
-        // X al pasar el mouse por la tarjeta: apaga el mod directo (abajo a la derecha).
-        if (on && Draw.in(mx, my, cx, cy, cw(), 64) && my >= top && my < bottom) {
-            boolean xh = Draw.in(mx, my, cx + 112, cy + 49, 11, 11);
-            Draw.round(c, cx + 112, cy + 49, 11, 11, 5, xh ? 0xFFFFFFFF : 0x66000000);
-            int xc = xh ? 0xFFC0394D : 0xFFFFFFFF;
-            Draw.textShadow(c, "x", cx + 112 + 4, cy + 50, xc);
-            clipHit(cx + 112, cy + 49, 11, 11, top, bottom, () -> m.state().enabled = false);
-        }
+        t(c, s, cx + 6 + (121 - Draw.width(s)) / 2, cy + 76, -1);
+        clipHit(cx + 6, cy + 74, 121, 11, top, bottom, () -> m.state().enabled = !m.state().enabled);
     }
     private int cw() { return 133; }
 

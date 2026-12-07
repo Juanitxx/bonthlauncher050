@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage, Tray, Menu, Notification, nativeImage } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const auth = require('./auth');
@@ -468,6 +468,33 @@ ipcMain.on('win', (_e, action) => {
   else if (action === 'close') win.close();
 });
 
+// ---------- Segundo plano: bandeja, inicio con Windows y aviso de actualizacion (como Lunar) ----------
+let tray = null, quitting = false, bgNoticeShown = false;
+const BG_TXT = {
+  open: ['Abrir Bonth Client', 'Open Bonth Client', 'Abrir o Bonth Client'], quit: ['Salir', 'Quit', 'Sair'],
+  bg: ['Bonth Client sigue en segundo plano. Puedes cerrarlo desde el icono de la bandeja.', 'Bonth Client keeps running in the background. You can quit it from the tray icon.', 'O Bonth Client continua em segundo plano. Você pode fechá-lo pelo ícone da bandeja.'],
+  upd: ['Launcher actualizado a la versión {0}', 'Launcher updated to version {0}', 'Launcher atualizado para a versão {0}']
+};
+const bt = (k, ...a) => { const i = { es: 0, en: 1, pt: 2 }[(read().lang) || 'es'] ?? 0; return (BG_TXT[k][i] || BG_TXT[k][0]).replace(/\{(\d+)\}/g, (_m, n) => a[n]); };
+const showWin = () => { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); };
+function setupTray() {
+  if (tray || process.platform === 'darwin') return;
+  try {
+    tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png')).resize({ width: 16, height: 16 }));
+    tray.setToolTip('Bonth Client');
+    tray.on('click', showWin);
+    tray.setContextMenu(Menu.buildFromTemplate([{ label: bt('open'), click: showWin }, { type: 'separator' }, { label: bt('quit'), click: () => { quitting = true; app.quit(); } }]));
+  } catch (e) { console.log('tray: ' + e.message); }
+}
+const loginArgs = { name: 'BonthClient', path: process.execPath, args: ['--hidden'] };
+const autoStartOn = () => { try { return !!app.getLoginItemSettings(loginArgs).openAtLogin; } catch { return false; } };
+handle('autostart', v => { if (typeof v === 'boolean' && app.isPackaged) { try { app.setLoginItemSettings({ ...loginArgs, openAtLogin: v }); } catch {} } return autoStartOn(); });
+function afterUpdateNotice() {
+  const st = read(), cur = app.getVersion();
+  if (st.lastVersion && st.lastVersion !== cur && Notification.isSupported()) { try { const n = new Notification({ title: 'Bonth Client', body: bt('upd', cur), icon: path.join(__dirname, 'build', 'icon.png') }); n.on('click', showWin); n.show(); } catch {} }
+  if (st.lastVersion !== cur || st.startHidden) { st.lastVersion = cur; delete st.startHidden; writeJson('settings.json', st); }
+}
+
 // Actualizaciones automaticas (GitHub Releases). Cada cambio que se sube a GitHub y compila bien se publica solo; el launcher instalado lo descarga en segundo plano.
 // Nunca cierra el juego: la actualizacion se instala (en silencio, y el launcher vuelve a abrirse solo) cuando abres el launcher o cuando cierras el juego.
 // Si llega con el launcher ya abierto y nadie lo toco, queda lista y se instala al cerrar el juego o al cerrar el launcher.
@@ -475,6 +502,7 @@ let updater = null, updReady = false, applyNext = true, checkNow = () => {};
 function installNow() {
   if (!updater || !updReady) return;
   updReady = false; applyNext = false;
+  if (win && !win.isVisible()) { const st = read(); st.startHidden = true; writeJson('settings.json', st); }
   send('update', { state: 'installing' });
   send('log', 'Instalando la actualizacion...');
   setTimeout(() => {
@@ -519,17 +547,25 @@ if (!gotLock) app.quit(); else app.on('second-instance', () => { if (win) { if (
 app.whenReady().then(() => {
   if (!gotLock) return;
   app.setAppUserModelId('gg.bonth.launcher');
+  const startHidden = process.argv.includes('--hidden') || !!read().startHidden;
   win = new BrowserWindow({
-    width: 1180, height: 720, minWidth: 980, minHeight: 620, frame: false, backgroundColor: '#0b0d12',
+    show: !startHidden, width: 1180, height: 720, minWidth: 980, minHeight: 620, frame: false, backgroundColor: '#0b0d12',
     title: 'Bonth Client', icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false }
   });
   win.setMenuBarVisibility(false);
   win.on('maximize', () => send('maximized', true));
   win.on('unmaximize', () => send('maximized', false));
+  win.on('close', e => {
+    if (quitting) return;
+    e.preventDefault(); win.hide();
+    if (!bgNoticeShown && Notification.isSupported()) { bgNoticeShown = true; try { new Notification({ title: 'Bonth Client', body: bt('bg'), icon: path.join(__dirname, 'build', 'icon.png') }).show(); } catch {} }
+  });
+  setupTray();
   win.loadFile(path.join('ui', 'index.html'));
+  afterUpdateNotice();
   startUpdater();
 });
 // Si cierras el launcher con el juego abierto, la actualizacion NO se instala en ese momento (no se toca el juego); queda para la proxima vez.
-app.on('before-quit', () => { if (busy && updater) updater.autoInstallOnAppQuit = false; });
+app.on('before-quit', () => { quitting = true; if (busy && updater) updater.autoInstallOnAppQuit = false; });
 app.on('window-all-closed', () => { stopTitler(); app.quit(); });

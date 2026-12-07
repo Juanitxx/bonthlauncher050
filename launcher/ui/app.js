@@ -437,6 +437,11 @@ function check(label, key, after) { const c = el('input', { type: 'checkbox', ch
 async function paintSettings() {
   $('#setTabs').replaceChildren(...SET_TABS.map(id => el('button', { className: id === setTab ? 'on' : '', textContent: t('set.' + id), onclick: () => { setTab = id; paintSettings(); } })));
   const body = [];
+  if (setTab === 'game') {
+    const asOn = await api.autostart();
+    const asChk = el('input', { type: 'checkbox', checked: !!asOn }); asChk.onchange = async () => { asChk.checked = await api.autostart(asChk.checked); };
+    body.push(card(el('label', { className: 'inline' }, asChk, ' ', t('set.autostart'))));
+  }
   if (setTab === 'game') body.push(card(check(t('set.perf'), 'perfMods'), check(t('set.emoteSound'), 'emoteSound'), slider(t('set.emoteVolume'), 'emoteVolume', 0, 1, v => Math.round(v * 100) + '%'), slider(t('set.ram'), 'ram', 2, Math.max(2, Math.min(32, Math.floor(ramGb * 0.75))), v => v + ' GB'), el('p', { className: 'help', textContent: t('set.ramInfo', ramGb, Math.min(4, Math.max(2, Math.floor(ramGb / 2)))) })));
   if (setTab === 'accounts') body.push(card(el('h3', { textContent: t('set.msAccounts') }),
     ...acc.list.map(a => el('div', { className: 'friendRow' + (a.uuid === acc.active ? ' online' : '') }, headImg(a.name), el('div', { className: 'info' }, el('b', { textContent: a.name }), el('small', { textContent: a.uuid === acc.active ? t('acct.inUse') : t('acct.saved') })),

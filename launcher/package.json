@@ -65,7 +65,8 @@
       "language": "3082",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
-      "installerHeaderIcon": "build/icon.ico"
+      "installerHeaderIcon": "build/icon.ico",
+      "include": "installer.nsh"
     },
     "publish": [
       {
