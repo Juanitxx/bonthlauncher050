@@ -146,7 +146,7 @@ function headImg(name, cls = 'head') {
 
 // ---------- Cuentas ----------
 async function syncGrants() {
-  try { const g = await api.grants(); if (g && !g.error) { s.unlocked = { items: g.items || [], emotes: g.emotes || [] }; await save(); } } catch {}
+  try { const g = await api.grants(); if (g && !g.error) { s.unlocked = { items: g.items || [], emotes: g.emotes || [] }; await save(); if (g.owner || (g.items || []).length || (g.emotes || []).length) { closet = null; try { if ($('#cosmetics').classList.contains('on')) showWardrobe(); else if ($('#emotes').classList.contains('on')) run(paintEmotes)(); } catch {} } } } catch {}
 }
 function paintAccounts(data) {
   acc = data; const cur = acc.list.find(a => a.uuid === acc.active); logged = !!cur;

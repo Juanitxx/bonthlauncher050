@@ -147,7 +147,7 @@ function switchAccountData(oldU, newU) {
   if (newU && !oldU && !st.perAccount[newU] && !Object.keys(st.perAccount).length) { st.perAccount[newU] = {}; for (const k of ACC_KEYS) if (st[k] !== undefined) st.perAccount[newU][k] = st[k]; } // primera cuenta: se queda con lo que ya tenias
   const n = (newU && st.perAccount[newU]) || {};
   st.equipped = n.equipped || {}; st.emotes = n.emotes || []; st.wheelSlots = n.wheelSlots || []; st.unlocked = n.unlocked || { items: [], emotes: [] };
-  cloudInfo.owner = false; // se vuelve a comprobar con la cuenta nueva (grants)
+  cloudInfo.owner = !!(newU && st.ownerUuids && st.ownerUuids[newU]); // se vuelve a comprobar con la cuenta nueva (grants)
   normSlots(st);
   writeJson('settings.json', st); lastLookKey = JSON.stringify([st.equipped, st.emotes]);
   if (gameDir) syncGame(st).catch(() => {});
@@ -433,7 +433,11 @@ handle('claim', safe(async code => {
   const r = await cloud.call(await cloudAcc(), '/claim', { code: String(code || '') }), st = read(), u = unlockedOf(st);
   return { ok: true, items: r.items, emotes: r.emotes, unlocked: { items: [...new Set([...u.items, ...r.items])], emotes: [...new Set([...u.emotes, ...r.emotes])] } };
 }));
-handle('grants', safe(async () => { const r = await cloud.call(await cloudAcc(), '/grants', {}); cloudInfo.owner = !!r.owner; return { items: r.items, emotes: r.emotes, owner: !!r.owner }; }));
+handle('grants', safe(async () => {
+  const acc = await cloudAcc(), r = await cloud.call(acc, '/grants', {}); cloudInfo.owner = !!r.owner;
+  // Se recuerda quien es owner para que, al abrir el launcher, ya se vean sus exclusivos sin esperar al servidor.
+  if (acc && acc.uuid) { const st = read(); st.ownerUuids = { ...(st.ownerUuids || {}) }; if (r.owner) st.ownerUuids[acc.uuid] = true; else delete st.ownerUuids[acc.uuid]; writeJson('settings.json', st); }
+  return { items: r.items, emotes: r.emotes, owner: !!r.owner }; }));
 handle('codesList', safe(async () => cloud.call(await cloudAcc(), '/codes/list', {})));
 handle('codesSave', safe(async b => cloud.call(await cloudAcc(), '/codes/save', { code: b.code, items: b.items, emotes: b.emotes, max: b.max })));
 handle('codesDelete', safe(async code => cloud.call(await cloudAcc(), '/codes/delete', { code })));
@@ -476,9 +480,12 @@ function installNow() {
   setTimeout(() => {
     try {
       // Plan B por si el instalador no reabre el launcher: 20 s despues, si no hay ninguno abierto, lo abre de nuevo.
+      // Usa wscript (sin ventana de consola) para que no se vea nada.
       if (process.platform === 'win32') {
-        const exe = process.execPath, name = path.basename(exe);
-        require('child_process').spawn('cmd.exe', ['/c', `ping -n 20 127.0.0.1 >nul & tasklist /fi "imagename eq ${name}" | find /i "${name}" >nul || start "" "${exe}"`], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+        const exe = process.execPath, name = path.basename(exe), vbs = path.join(require('os').tmpdir(), 'bonth-reopen.vbs');
+        fs.writeFileSync(vbs, ['WScript.Sleep 20000', 'Set sh = CreateObject("WScript.Shell")', 'Set wmi = GetObject("winmgmts:\\\\.\\root\\cimv2")',
+          'Set c = wmi.ExecQuery("select * from Win32_Process where Name=\'' + name.replace(/'/g, "''") + '\'")', 'If c.Count = 0 Then sh.Run """' + exe + '""", 1, False'].join('\r\n'));
+        require('child_process').spawn('wscript.exe', ['//B', '//Nologo', vbs], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
       }
       updater.quitAndInstall(true, true);
     } catch (e) { console.log('updater: ' + e.message); }
