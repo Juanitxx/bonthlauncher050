@@ -2,8 +2,10 @@
 ; En las actualizaciones silenciosas no se muestra y no se toca lo que el usuario ya eligio.
 !include nsDialogs.nsh
 !include LogicLib.nsh
+!ifndef BUILD_UNINSTALLER
 Var BonthAutoCheck
 Var BonthAutoState
+!endif
 
 !macro customPageAfterChangeDir
   Page custom BonthAutoPageCreate BonthAutoPageLeave
