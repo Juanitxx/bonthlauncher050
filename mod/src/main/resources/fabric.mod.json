@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "bonthclient",
+  "version": "0.2.0",
+  "name": "Bonth Client",
+  "description": "Menu principal, mods, HUD, cuentas y amigos de Bonth Launcher",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "bonth.client.Bonth"
+    ]
+  },
+  "mixins": [
+    "bonthclient.mixins.json",
+    "bonthclient.compat.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "${mc}",
+    "java": ">=${java}",
+    "fabric-api": "*"
+  }
+}
