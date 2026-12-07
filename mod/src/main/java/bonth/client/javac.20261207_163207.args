@@ -1,0 +1,9 @@
+-d
+/tmp/jc
+-proc:none
+Capturas.java
+ChatCopyScreen.java
+Bonth.java
+Module.java
+Tr.java
+Hud.java

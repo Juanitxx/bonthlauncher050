@@ -103,6 +103,13 @@ public class ModMenuScreen extends BScreen {
     }
 
     // ---------- Mods ----------
+    /** Busca en el idioma que se ve en pantalla, en el nombre original y en la descripcion (sin acentos ni mayusculas). */
+    private static String norm(String x) { return x == null ? "" : java.text.Normalizer.normalize(x, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(); }
+    private static boolean matches(Module m, String q) {
+        String n = norm(q).trim();
+        return norm(Tr.t(m.label)).contains(n) || norm(m.label).contains(n) || norm(Tr.t(m.description)).contains(n) || norm(m.description).contains(n);
+    }
+
     private List<Entry> entries() {
         List<Entry> out = new ArrayList<>();
         String q = search.toLowerCase();
@@ -116,7 +123,7 @@ public class ModMenuScreen extends BScreen {
                 case 5 -> m.category == Module.Category.MECHANIC;
                 default -> true;
             };
-            if (ok && (q.isEmpty() || m.label.toLowerCase().contains(q))) out.add(new Entry(m, null));
+            if (ok && (q.isEmpty() || matches(m, q))) out.add(new Entry(m, null));
         }
         return out;
     }

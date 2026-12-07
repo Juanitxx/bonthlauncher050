@@ -42,7 +42,7 @@ public enum Module {
     FULLBRIGHT("Fullbright", "Ve todo iluminado", Category.VISUAL, Items.TORCH, false, false, 0, 0, false),
     HITBOX("Hitbox", "Hitbox oficial (caja, ojos y mirada) con los colores que quieras", Category.VISUAL, Items.IRON_BARS, false, false, 0, 0, false,
         Opt.color("color", "Color de la caja (jugadores)", 7), Opt.color("mobcolor", "Color de la caja (mobs)", 7), Opt.toggle("mobs", "Incluir mobs", true), Opt.toggle("fill", "Relleno", false),
-        Opt.toggle("eye", "Linea de ojos", true), Opt.color("eyecolor", "Color de la linea de ojos", 0), Opt.toggle("look", "Linea de mirada", true), Opt.color("lookcolor", "Color de la linea de mirada", 2), Opt.slider("thick", "Grosor", 1, 3, 1, 1)),
+        Opt.toggle("eye", "Linea de ojos (roja)", true), Opt.color("eyecolor", "Color de la linea de ojos", 0), Opt.toggle("look", "Linea de mirada", true), Opt.color("lookcolor", "Color de la linea de mirada", 2), Opt.slider("thick", "Grosor", 1, 3, 1, 1), Opt.toggle("walls", "Ocultar tras paredes", true)),
     SHIELDSIZE("Tamano del escudo", "Escudo mas grande o pequeno en primera persona", Category.VISUAL, Items.SHIELD, false, false, 0, 0, true, Opt.slider("size", "Tamano", 0.3, 2.0, 0.1, 1.0)),
     TIMECHANGER("Time Changer", "Fija la hora del dia", Category.VISUAL, Items.CLOCK, false, false, 0, 0, true, Opt.slider("time", "Hora (ticks)", 0, 24000, 500, 6000)),
     WEATHER("Weather Changer", "Fija el clima", Category.VISUAL, Items.WATER_BUCKET, false, false, 0, 0, true, Opt.choice("type", "Clima", 0, "Despejado", "Lluvia", "Tormenta")),
@@ -53,7 +53,11 @@ public enum Module {
         Opt.key("zoom", "Tecla de zoom"), Opt.slider("factor", "Aumento", 1.5, 12, 0.5, 4), Opt.slider("smooth", "Suavidad (0 = instantaneo)", 0, 10, 1, 5)),
     FREELOOK("Free Look", "Gira la camara sin girarte", Category.MECHANIC, Items.ENDER_EYE, true, false, 0, 0, false, Opt.key("look", "Tecla de free look")),
     SPRINT("Toggle Sprint", "Siempre corriendo", Category.MECHANIC, Items.LEATHER_BOOTS, false, false, 0, 0, false),
-    SNEAK("Toggle Sneak", "Siempre agachado", Category.MECHANIC, Items.IRON_BOOTS, false, false, 0, 0, false);
+    SNEAK("Toggle Sneak", "Siempre agachado", Category.MECHANIC, Items.IRON_BOOTS, false, false, 0, 0, false),
+    SCREENSHOTS("Screenshots", "Tras una captura (F2) muestra un cuadro para abrirla, copiarla o borrarla", Category.MECHANIC, Items.PAINTING, true, false, 0, 0, true,
+        Opt.key("shotopen", "Tecla: abrir captura"), Opt.key("shotcopy", "Tecla: copiar captura"), Opt.key("shotdel", "Tecla: borrar captura"), Opt.slider("secs", "Segundos visible", 3, 15, 1, 8)),
+    CHATCOPY("Copiar chat", "Abre una lista de los ultimos mensajes del chat para copiar el que quieras", Category.MECHANIC, Items.WRITABLE_BOOK, true, false, 0, 0, true,
+        Opt.key("chatcopy", "Tecla: abrir lista del chat"));
 
     public enum Category {
         HUD("HUD"), SERVER("SERVER"), VISUAL("VISUAL"), MECHANIC("MECHANIC");

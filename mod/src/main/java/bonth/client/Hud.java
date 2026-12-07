@@ -45,6 +45,7 @@ public class Hud {
         if (Module.SATURATION.on()) saturationBar(c, mc);
         Waypoints.render(c);
         Hitboxes.render(c);
+        Capturas.render(c);
     }
 
     /** Dibuja un modulo con su tamano y devuelve {ancho, alto} ya escalados. */

@@ -82,7 +82,7 @@
       }
     }
     set({ items, aura, emote }) { if (items) this.items = items; if (aura !== undefined) this.aura = aura; if (emote !== undefined) { this.emote = emote; this.t0 = performance.now(); } }
-    start() { clearTimeout(this.raf); const tick = () => { if (!document.hidden && this.c.isConnected && this.c.getClientRects().length) this.draw(); this.raf = setTimeout(tick, 40); }; tick(); }
+    start() { clearTimeout(this.raf); const tick = () => { if (!document.hidden && this.c.isConnected && this.c.getClientRects().length) this.draw(); this.raf = setTimeout(tick, document.hidden ? 1000 : 40); }; tick(); }
     stop() { clearTimeout(this.raf); }
 
     draw(now = performance.now(), fixed) {

@@ -38,8 +38,8 @@ function startFx() {
   const flakes = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.2, v: 0.02 + Math.random() * 0.05, d: Math.random() * 6 }));
   let last = performance.now();
   (function frame(now) {
+    if (document.hidden) { setTimeout(() => requestAnimationFrame(frame), 1000); return; }
     setTimeout(() => requestAnimationFrame(frame), 33);
-    if (document.hidden) return;
     const w = cv.clientWidth, h = cv.clientHeight, dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     g.fillStyle = '#05080c'; g.fillRect(0, 0, w, h);

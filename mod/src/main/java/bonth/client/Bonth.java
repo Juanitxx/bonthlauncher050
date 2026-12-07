@@ -17,7 +17,7 @@ public class Bonth implements ClientModInitializer {
     public static final String NAME = "Bonth Client";
     /** Si el menu de Bonth falla al dibujarse, se vuelve al menu de Minecraft en vez de dejar la pantalla en negro. */
     public static volatile boolean titleFailed, splashFailed;
-    public static KeyBinding menuKey, zoomKey, lookKey, stopwatchKey, emoteKey, wpMenuKey, wpAddKey, wpModKey;
+    public static KeyBinding shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey, menuKey, zoomKey, lookKey, stopwatchKey, emoteKey, wpMenuKey, wpAddKey, wpModKey;
     private boolean sprinting, sneaking, bright, boxes, shiftDown;
     private int lastHurt;
     private float lastHp;
@@ -34,6 +34,12 @@ public class Bonth implements ClientModInitializer {
         wpMenuKey = KeyBindingHelper.registerKeyBinding(Compat.key("Waypoints (menu)", GLFW.GLFW_KEY_M));
         wpAddKey = KeyBindingHelper.registerKeyBinding(Compat.key("Marcar waypoint (tecla 1)", GLFW.GLFW_KEY_UNKNOWN));
         wpModKey = KeyBindingHelper.registerKeyBinding(Compat.key("Marcar waypoint (tecla 2)", GLFW.GLFW_KEY_UNKNOWN));
+        shotOpenKey = KeyBindingHelper.registerKeyBinding(Compat.key("Captura: abrir", GLFW.GLFW_KEY_F6));
+        shotCopyKey = KeyBindingHelper.registerKeyBinding(Compat.key("Captura: copiar", GLFW.GLFW_KEY_F7));
+        shotDelKey = KeyBindingHelper.registerKeyBinding(Compat.key("Captura: borrar", GLFW.GLFW_KEY_F8));
+        chatCopyKey = KeyBindingHelper.registerKeyBinding(Compat.key("Copiar chat", GLFW.GLFW_KEY_END));
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> { if (!overlay) Capturas.addChat(message.getString()); });
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, ts) -> Capturas.addChat(message.getString()));
         Looks.loadMine();
         Compat.registerCosmetics();
         Badge.load();
@@ -63,6 +69,10 @@ public class Bonth implements ClientModInitializer {
             case "wpmenu" -> wpMenuKey;
             case "wpadd" -> wpAddKey;
             case "wpmod" -> wpModKey;
+            case "shotopen" -> shotOpenKey;
+            case "shotcopy" -> shotCopyKey;
+            case "shotdel" -> shotDelKey;
+            case "chatcopy" -> chatCopyKey;
             default -> null;
         };
     }
@@ -108,6 +118,7 @@ public class Bonth implements ClientModInitializer {
         }
         shiftDown = shift;
         while (stopwatchKey.wasPressed()) Stats.stopwatchPress();
+        Capturas.tick(mc);
         if (mc.player == null) { bright = false; Stats.joinedAt = 0; Stats.combo = 0; FreeLook.stop(mc); return; }
         if (Stats.joinedAt == 0) Stats.joinedAt = System.currentTimeMillis();
         Stats.speed = Math.hypot(mc.player.getX() - lastX, mc.player.getZ() - lastZ) * 20;

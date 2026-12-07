@@ -287,6 +287,14 @@ function earlyCape(NU = 30, NV = 40) {
       col = mix(col, gold, 1 - smooth(-0.12, 0.2, g));
       return g < 0.1 ? shade(gold, 0.85 + 0.15 * lit(n)) : lc(col, n, 0.1);
     }, { flip: false }));
+  // Grosor de capa real (~1 px): dorso y cantos, para que de lado no sea una tela de grosor cero.
+  const T = 1.0, back = '#4a0810';
+  out.push(...surf('Body', NU, NV, (u, v) => { const x = lerp(X0, X1, u), yb = ybot(x), y = lerp(23.9, yb, v); return [x, y, zf(x, y) - T]; },
+    (u, v, p, n) => lc(mix(back, shade(back, 0.7), v), n, 0.1), { flip: false }));
+  for (const side of [0, 1]) out.push(...surf('Body', 2, NV, (u, v) => { const x = side ? X1 : X0, yb = ybot(x), y = lerp(23.9, yb, v); return [x, y, zf(x, y) - T * u]; },
+    (u, v, p, n) => lc(shade(back, 0.85), n, 0.1), { flip: !!side }));
+  out.push(...surf('Body', NU, 2, (u, v) => { const x = lerp(X0, X1, u), y = 23.9; return [x, y, zf(x, y) - T * v]; },
+    (u, v, p, n) => lc('#d99a14', n, 0.1), { flip: false }));
   return out;
 }
 const stars = (n, seed, cols) => Array.from({ length: n }, (_, i) => { const x = -4.6 + 9.2 * hash(i, seed, 1), y = 9 + 14 * hash(i, seed, 2), q = 0.18 + 0.3 * hash(i, seed, 3); return { x, y, q, c: cols[i % cols.length] }; });

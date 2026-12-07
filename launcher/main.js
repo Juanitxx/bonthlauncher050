@@ -296,8 +296,9 @@ function diagnoseBonth(dir, version) {
     send('crash', text.slice(0, 12000));
   } catch {}
 }
-function watchGame(dir) { gameDir = dir; clearInterval(watcher); watcher = setInterval(() => { handleRequests().catch(() => {}); }, 250); }
-function unwatchGame() { clearInterval(watcher); watcher = null; gameDir = null; }
+function applyThrottle() { try { if (win && !win.isDestroyed()) win.webContents.setBackgroundThrottling(!watcher); } catch {} }
+function watchGame(dir) { gameDir = dir; setTimeout(applyThrottle, 0); clearInterval(watcher); watcher = setInterval(() => { handleRequests().catch(() => {}); }, 250); }
+function unwatchGame() { clearInterval(watcher); watcher = null; gameDir = null; applyThrottle(); }
 
 // ---- Mods e inventario ----
 const remoteItems = () => content.items(app.getPath('userData'), activeName()).catch(() => []);
@@ -548,10 +549,13 @@ app.whenReady().then(() => {
   if (!gotLock) return;
   app.setAppUserModelId('gg.bonth.launcher');
   const startHidden = process.argv.includes('--hidden') || !!read().startHidden;
+  // Abre grande como Lunar: ~88% del area util de la pantalla (entre 1180x720 y 1560x940).
+  const wa = require('electron').screen.getPrimaryDisplay().workAreaSize;
+  const WIN_W = Math.max(1180, Math.min(1560, Math.round(wa.width * 0.88))), WIN_H = Math.max(720, Math.min(940, Math.round(wa.height * 0.88)));
   win = new BrowserWindow({
-    show: !startHidden, width: 1180, height: 720, minWidth: 980, minHeight: 620, frame: false, backgroundColor: '#0b0d12',
+    show: !startHidden, width: WIN_W, height: WIN_H, minWidth: 980, minHeight: 620, frame: false, backgroundColor: '#0b0d12',
     title: 'Bonth Client', icon: path.join(__dirname, 'build', 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), autoplayPolicy: 'no-user-gesture-required', backgroundThrottling: true }
   });
   win.setMenuBarVisibility(false);
   win.on('maximize', () => send('maximized', true));
@@ -561,6 +565,9 @@ app.whenReady().then(() => {
     e.preventDefault(); win.hide();
     if (!bgNoticeShown && Notification.isSupported()) { bgNoticeShown = true; try { new Notification({ title: 'Bonth Client', body: bt('bg'), icon: path.join(__dirname, 'build', 'icon.png') }).show(); } catch {} }
   });
+  // Oculta o minimizada: sin juego abierto el renderizador se duerme (sin ventiladores); con juego abierto sigue vivo para las vistas previas.
+  for (const ev of ['hide', 'minimize', 'show', 'restore']) win.on(ev, applyThrottle);
+  applyThrottle();
   setupTray();
   win.loadFile(path.join('ui', 'index.html'));
   afterUpdateNotice();

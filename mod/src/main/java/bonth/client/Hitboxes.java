@@ -35,6 +35,15 @@ public class Hitboxes {
         Draw.line(c, a[0], a[1], b[0], b[1], t, col);
     }
 
+    /** Segmento 3D recortado contra el plano cercano de la camara (asi las lineas cerca de ti no se estiran por toda la pantalla). */
+    private static void seg3(DrawContext c, double x1, double y1, double z1, double x2, double y2, double z2, int t, int col) {
+        double d1 = (x1 - ex) * fx + (y1 - ey) * fy + (z1 - ez) * fz, d2 = (x2 - ex) * fx + (y2 - ey) * fy + (z2 - ez) * fz, n = 0.08;
+        if (d1 < n && d2 < n) return;
+        if (d1 < n) { double k = (n - d1) / (d2 - d1); x1 += (x2 - x1) * k; y1 += (y2 - y1) * k; z1 += (z2 - z1) * k; }
+        else if (d2 < n) { double k = (n - d2) / (d1 - d2); x2 += (x1 - x2) * k; y2 += (y1 - y2) * k; z2 += (z1 - z2) * k; }
+        seg(c, project(x1, y1, z1), project(x2, y2, z2), t, col);
+    }
+
     public static void render(DrawContext c) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || mc.world == null || !Module.HITBOX.on()) return;
@@ -53,7 +62,7 @@ public class Hitboxes {
         int colM = Config.COLORS[Math.floorMod((int) m.num("mobcolor"), Config.COLORS.length)];
         int colEye = Config.COLORS[Math.floorMod((int) m.num("eyecolor"), Config.COLORS.length)];
         int colLook = Config.COLORS[Math.floorMod((int) m.num("lookcolor"), Config.COLORS.length)];
-        boolean mobs = m.flag("mobs"), fill = m.flag("fill"), eye = m.flag("eye"), look = m.flag("look");
+        boolean mobs = m.flag("mobs"), fill = m.flag("fill"), eye = m.flag("eye"), look = m.flag("look"), walls = m.flag("walls");
         int t = Math.max(1, Math.min(3, (int) m.num("thick")));
         boolean first = mc.options.getPerspective().isFirstPerson();
         int shown = 0;
@@ -63,29 +72,39 @@ public class Hitboxes {
             boolean pl = e instanceof PlayerEntity;
             if (!pl && !(mobs && e instanceof LivingEntity)) continue;
             if (e.squaredDistanceTo(mc.player) > 40 * 40) continue;
+            if (walls && e != mc.player && !mc.player.canSee(e)) continue; // como la oficial: no se ve a traves de bloques
             Box b = e.getBoundingBox();
             double[] xs = {b.minX, b.maxX}, ys = {b.minY, b.maxY}, zs = {b.minZ, b.maxZ};
-            int[][] pt = new int[8][];
-            int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, ok = 0;
-            for (int i = 0; i < 8; i++) {
-                pt[i] = project(xs[i & 1], ys[(i >> 1) & 1], zs[(i >> 2) & 1]);
-                if (pt[i] == null) continue;
-                ok++;
-                minX = Math.min(minX, pt[i][0]); maxX = Math.max(maxX, pt[i][0]); minY = Math.min(minY, pt[i][1]); maxY = Math.max(maxY, pt[i][1]);
-            }
-            if (ok < 8 || maxX < 0 || minX > W || maxY < 0 || minY > H) continue;
             int col = pl ? colP : colM;
-            if (fill) c.fill(minX, minY, maxX, maxY, Draw.alpha(col, 0x28));
-            for (int[] ed : EDGES) seg(c, pt[ed[0]], pt[ed[1]], t, col);
+            if (fill) {
+                int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, ok = 0;
+                for (int i = 0; i < 8; i++) {
+                    int[] p = project(xs[i & 1], ys[(i >> 1) & 1], zs[(i >> 2) & 1]);
+                    if (p == null) continue;
+                    ok++; minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]);
+                }
+                if (ok == 8) c.fill(Math.max(0, minX), Math.max(0, minY), Math.min(W, maxX), Math.min(H, maxY), Draw.alpha(col, 0x28));
+            }
+            for (int[] ed : EDGES) {
+                int p = ed[0], q = ed[1];
+                seg3(c, xs[p & 1], ys[(p >> 1) & 1], zs[(p >> 2) & 1], xs[q & 1], ys[(q >> 1) & 1], zs[(q >> 2) & 1], t, col);
+            }
             if (eye) {
                 double y = e.getEyeY();
-                int[] a = project(b.minX, y, b.minZ), bb = project(b.maxX, y, b.minZ), cc = project(b.maxX, y, b.maxZ), d = project(b.minX, y, b.maxZ);
-                seg(c, a, bb, t, colEye); seg(c, bb, cc, t, colEye); seg(c, cc, d, t, colEye); seg(c, d, a, t, colEye);
+                seg3(c, b.minX, y, b.minZ, b.maxX, y, b.minZ, t, colEye); seg3(c, b.maxX, y, b.minZ, b.maxX, y, b.maxZ, t, colEye);
+                seg3(c, b.maxX, y, b.maxZ, b.minX, y, b.maxZ, t, colEye); seg3(c, b.minX, y, b.maxZ, b.minX, y, b.minZ, t, colEye);
             }
             if (look) {
-                Vec3d eyePos = new Vec3d(e.getX(), e.getEyeY(), e.getZ());
+                double x0 = e.getX(), y0 = e.getEyeY(), z0 = e.getZ();
                 Vec3d dir = e.getRotationVec(1.0f).multiply(2.0);
-                seg(c, project(eyePos.x, eyePos.y, eyePos.z), project(eyePos.x + dir.x, eyePos.y + dir.y, eyePos.z + dir.z), t, colLook);
+                double x1 = x0 + dir.x, y1 = y0 + dir.y, z1 = z0 + dir.z;
+                seg3(c, x0, y0, z0, x1, y1, z1, t, colLook);
+                // punta de flecha, como en las versiones nuevas
+                double hl = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
+                double px = hl > 1e-4 ? -dir.z / hl : 1, pz = hl > 1e-4 ? dir.x / hl : 0;
+                double bx = x1 - dir.x * 0.13, by = y1 - dir.y * 0.13, bz = z1 - dir.z * 0.13;
+                seg3(c, x1, y1, z1, bx + px * 0.1, by, bz + pz * 0.1, t, colLook); seg3(c, x1, y1, z1, bx - px * 0.1, by, bz - pz * 0.1, t, colLook);
+                seg3(c, x1, y1, z1, bx, by + 0.1, bz, t, colLook); seg3(c, x1, y1, z1, bx, by - 0.1, bz, t, colLook);
             }
             shown++;
         }

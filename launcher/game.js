@@ -183,12 +183,20 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
   const javaPath = await java(root, version, log);
   progress('Java listo', 12);
   fs.mkdirSync(path.join(dir, 'logs'), { recursive: true });
+  // El juego abre grande (como Lunar): ~80% de la pantalla, entre 1100x650 y 1920x1080.
+  function bigWindow() {
+    try {
+      const { screen } = require('electron'); const wa = screen.getPrimaryDisplay().workAreaSize, sf = 1;
+      return { width: Math.max(1100, Math.min(1920, Math.round(wa.width * 0.8 * sf))), height: Math.max(650, Math.min(1080, Math.round(wa.height * 0.8 * sf))) };
+    } catch { return { width: 1280, height: 720 }; }
+  }
   const opts = {
     root, authorization: auth, javaPath,
     version: { number: version, type: 'release' },
     memory: { max: `${ram}G`, min: '1G' },
     customArgs: [`-XX:ErrorFile=${path.join(dir, 'logs', 'hs_err_%p.log')}`, '-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC', '-XX:G1NewSizePercent=20', '-XX:G1ReservePercent=20', '-XX:MaxGCPauseMillis=50'],
-    overrides: { gameDirectory: dir }
+    overrides: { gameDirectory: dir },
+    window: bigWindow()
   };
   if (runLoader === 'fabric') {
     log('Preparando Fabric...'); progress('Preparando Fabric...', 16);
