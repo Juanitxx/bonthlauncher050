@@ -1,0 +1,50 @@
+; Pagina extra del instalador: "Iniciar Bonth Client con Windows" (marcada por defecto).
+; En las actualizaciones silenciosas no se muestra y no se toca lo que el usuario ya eligio.
+!include nsDialogs.nsh
+!include LogicLib.nsh
+!ifndef BUILD_UNINSTALLER
+Var BonthAutoCheck
+Var BonthAutoState
+!endif
+
+!macro customPageAfterChangeDir
+  Page custom BonthAutoPageCreate BonthAutoPageLeave
+!macroend
+
+!ifndef BUILD_UNINSTALLER
+Function BonthAutoPageCreate
+  GetDlgItem $R0 $HWNDPARENT 1037
+  SendMessage $R0 ${WM_SETTEXT} 0 "STR:Bonth Client"
+  GetDlgItem $R0 $HWNDPARENT 1038
+  SendMessage $R0 ${WM_SETTEXT} 0 "STR:Opciones de inicio"
+  nsDialogs::Create 1018
+  Pop $0
+  ${If} $0 == error
+    Abort
+  ${EndIf}
+  ${NSD_CreateCheckbox} 0 10u 100% 12u "Iniciar Bonth Client con Windows (en segundo plano)"
+  Pop $BonthAutoCheck
+  ${NSD_Check} $BonthAutoCheck
+  ${NSD_CreateLabel} 0 28u 100% 24u "Asi el launcher se actualiza solo y siempre esta listo. Puedes cambiarlo despues en Ajustes."
+  Pop $0
+  nsDialogs::Show
+FunctionEnd
+
+Function BonthAutoPageLeave
+  ${NSD_GetState} $BonthAutoCheck $BonthAutoState
+FunctionEnd
+!endif
+
+!macro customInstall
+  ${If} $BonthAutoState == "1"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "BonthClient" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --hidden'
+  ${ElseIf} $BonthAutoState == "0"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "BonthClient"
+  ${EndIf}
+!macroend
+
+!macro customUnInstall
+  ${IfNot} ${isUpdated}
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "BonthClient"
+  ${EndIf}
+!macroend

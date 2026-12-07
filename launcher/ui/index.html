@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.modrinth.com https://minotar.net https://raw.githubusercontent.com https://user-images.githubusercontent.com; media-src 'self'; style-src 'self'; script-src 'self'">
+<title>Bonth Client</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="bgfx"></canvas>
+
+<header id="top">
+  <div class="brand drag"><img src="logo.png" alt=""><b>Bonth Client</b><span id="appVer" class="muted"></span><button id="updBtn" class="updBtn" hidden></button></div>
+  <div class="grow drag"></div>
+  <button id="musicBtn" class="ibtn" data-i18n-title="music"></button>
+  <div id="account"><button id="acctBtn" class="chip"></button><div id="acctMenu" class="pop" hidden></div></div>
+  <div class="winctl"><button data-win="min" data-i18n-title="win.min"></button><button data-win="max" data-i18n-title="win.max"></button><button data-win="close" class="close" data-i18n-title="win.close"></button></div>
+</header>
+
+<aside id="rail"></aside>
+
+<main>
+  <section id="launchpad" class="page on">
+    <div class="cols">
+      <div class="colMain">
+        <h2 id="greet" class="greet"></h2>
+        <div class="hero"><i class="xmasLights"></i><i class="xmasHills"></i>
+          <div class="heroText"><span class="tag">BONTH CLIENT</span><h1 data-i18n="hero.title"></h1><p class="muted" id="heroSub"></p></div>
+          <div class="launchRow">
+            <button id="play" class="launch"><b data-i18n="play"></b><small id="playSub"></small></button>
+            <button id="changeVersion" class="soft" data-i18n="changeVersion"></button>
+          </div>
+          <div id="starting" class="starting" hidden><b class="dlTitle" data-i18n="load.down"></b><div class="bigBar"><i id="heroBar"></i><b id="heroPct">0%</b></div><small id="startSub" class="muted"></small></div>
+        </div>
+        <div class="sectionHead"><h3 data-i18n="news"></h3></div>
+        <div id="newsGrid" class="newsGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="versions" class="page">
+    <div class="verMain">
+      <div class="verBar">
+        <input id="verSearch" data-i18n-ph="ver.search">
+        <div id="loaderFilter" class="chips"></div>
+      </div>
+      <div id="verGrid" class="verGrid"></div>
+    </div>
+    <aside class="verSide panel">
+      <div id="verCover" class="cover"></div>
+      <h3 id="verName"></h3>
+      <p id="verInfo" class="muted"></p>
+      <div class="kv"><span data-i18n="ver.version"></span><select id="verSel"></select></div>
+      <div class="kv"><span data-i18n="ver.loader"></span><div id="loaders" class="chips"></div></div>
+      <button id="verPlay" class="launch small"><b data-i18n="play"></b></button>
+    </aside>
+  </section>
+
+  <section id="mods" class="page">
+    <div class="pageHead"><div><h2 data-i18n="mods.title"></h2><p class="muted" id="modsFor"></p></div>
+      <div class="chips"><button id="tabExplore" class="chipBtn on" data-i18n="mods.explore"></button><button id="tabInstalled" class="chipBtn" data-i18n="mods.installed"></button></div></div>
+    <div class="row"><select id="modType"></select><span class="muted" id="modVerLbl" hidden></span><select id="modVer" hidden></select>
+      <input id="query" data-i18n-ph="mods.query"><select id="modSort"></select><button id="search" class="primary" data-i18n="mods.search"></button><button id="add" class="soft" data-i18n="mods.addJar"></button><button id="folder" class="soft" data-i18n="mods.folder"></button></div>
+    <div class="exploreWrap"><div id="modList" class="modList"></div>
+      <aside id="modFilters" class="filters panel" hidden><h4 data-i18n="mods.categories"></h4><div id="catChips" class="chips"></div><div id="verChips" class="chips" hidden></div></aside></div>
+  </section>
+
+  <section id="cosmetics" class="page">
+    <div class="pageHead"><div><h2 data-i18n="cos.title"></h2></div></div>
+    <div id="unlocked" class="split">
+      <div class="panel viewerPanel"><canvas id="cosCanvas" width="360" height="460"></canvas>
+        <div class="row center"><button id="cosSpin" class="soft" data-i18n="cos.spin"></button><button id="cosClear" class="soft" data-i18n="cos.clear"></button></div></div>
+      <div class="splitMain">
+        <div id="slots" class="chips catTabs"></div>
+        <div class="row"><input id="cosSearch" class="codeInput" data-i18n-ph="cos.search"><button id="unequip" class="soft" data-i18n="cos.unequip"></button></div>
+        <div id="items" class="itemGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="emotes" class="page">
+    <div class="pageHead"><div><h2 data-i18n="emo.title"></h2></div>
+      <div class="row"><span class="badge" id="wheelCount"></span></div></div>
+    <div class="split">
+      <div class="panel viewerPanel"><canvas id="emoCanvas" width="360" height="460"></canvas><div id="emoName" class="center muted" data-i18n="emo.pick"></div></div>
+      <div class="splitMain"><div id="wheelStrip" class="wheelStrip"></div><div id="emoCats" class="chips catTabs"></div><div id="emoGrid" class="itemGrid"></div></div>
+    </div>
+  </section>
+
+  <section id="settings" class="page">
+    <div class="pageHead"><h2 data-i18n="tab.settings"></h2></div>
+    <div class="split settingsSplit">
+      <nav id="setTabs" class="setTabs"></nav>
+      <div id="setBody" class="setBody"></div>
+    </div>
+  </section>
+</main>
+
+<div id="updOverlay" class="updOverlay" hidden><div class="updBox"><img src="logo.png" alt=""><h2 data-i18n="upd.title"></h2><div class="bigBar"><i id="updBar"></i><b id="updPct">0%</b></div><p id="updMsg" class="muted"></p><small class="muted" data-i18n="upd.note"></small></div></div>
+<div id="loading" class="loading" hidden>
+  <div class="loadBox">
+    <img src="logo.png" alt="" class="loadLogo">
+    <h2 data-i18n="load.title"></h2>
+    <div class="bigBar"><i id="loadBar"></i><b id="loadPct">0%</b></div>
+    <p id="loadLabel" class="muted"></p>
+    <label class="loadVol"><span data-i18n="load.volume"></span><input id="loadVol" type="range" min="0" max="1" step="0.05"></label>
+    <button id="loadHide" class="soft" data-i18n="load.hide"></button>
+  </div>
+</div>
+
+
+<dialog id="verPick"><h3 id="vpTitle"></h3><p class="muted" data-i18n="mods.pickInfo"></p>
+  <div id="vpChips" class="chips vpChips"></div>
+  <div class="row end"><button id="vpCancel" class="soft" data-i18n="cancel"></button><button id="vpOk" class="primary" data-i18n="mods.install"></button></div>
+</dialog>
+
+<dialog id="modDetail"><div id="mdBody"></div></dialog>
+<dialog id="crashBox"><h3 data-i18n="crash.title"></h3><p class="muted" data-i18n="crash.desc"></p>
+  <textarea id="crashText" readonly rows="14"></textarea>
+  <div class="row end"><button id="crashCopy" class="soft" data-i18n="crash.copy"></button><button id="crashClose" class="primary" data-i18n="crash.close"></button></div>
+</dialog>
+
+<audio id="music" src="menu.ogg" loop preload="auto"></audio>
+<div id="toast"></div>
+<script src="i18n.js"></script>
+<script src="names.js"></script>
+<script src="emotes-data.js"></script>
+<script src="viewer3d.js"></script>
+<script src="app.js"></script>
+</body></html>

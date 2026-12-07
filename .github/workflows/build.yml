@@ -1,0 +1,157 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  mod:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mc: '1.19.4', era: e, loom: '1.7-SNAPSHOT', gradle: '8.10' }
+          - { mc: '1.20.1', era: a0, loom: '1.7-SNAPSHOT', gradle: '8.10' }
+          - { mc: '1.20.4', era: a1, loom: '1.7-SNAPSHOT', gradle: '8.10' }
+          - { mc: '1.20.2', era: a1, loom: '1.7-SNAPSHOT', gradle: '8.10' }
+          - { mc: '1.20.3', era: a1, loom: '1.7-SNAPSHOT', gradle: '8.10' }
+          - { mc: '1.20.5', era: a2b, loom: '1.7-SNAPSHOT', gradle: '8.10' }
+          - { mc: '1.20.6', era: a2b, loom: '1.7-SNAPSHOT', gradle: '8.10' }
+          - { mc: '1.21', era: a2, loom: '1.7-SNAPSHOT', gradle: '8.10' }
+          - { mc: '1.21.1', era: a2, loom: '1.7-SNAPSHOT', gradle: '8.10' }
+          - { mc: '1.21.2', era: b, loom: '1.9-SNAPSHOT', gradle: '8.12' }
+          - { mc: '1.21.3', era: b, loom: '1.9-SNAPSHOT', gradle: '8.12' }
+          - { mc: '1.21.4', era: b, loom: '1.9-SNAPSHOT', gradle: '8.12' }
+          - { mc: '1.21.5', era: b5, loom: '1.10-SNAPSHOT', gradle: '8.12' }
+          - { mc: '1.21.6', era: d, loom: '1.11-SNAPSHOT', gradle: '8.14' }
+          - { mc: '1.21.7', era: d, loom: '1.11-SNAPSHOT', gradle: '8.14' }
+          - { mc: '1.21.8', era: d, loom: '1.11-SNAPSHOT', gradle: '8.14' }
+          - { mc: '1.21.9', era: c9, loom: '1.14-SNAPSHOT', gradle: '9.2.1' }
+          - { mc: '1.21.10', era: c9, loom: '1.14-SNAPSHOT', gradle: '9.2.1' }
+          - { mc: '1.21.11', era: c, loom: '1.14-SNAPSHOT', gradle: '9.2.1' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '${{ matrix.gradle }}'
+      - name: Usar espejo de Maven Central (evita 429)
+        run: |
+          mkdir -p $HOME/.gradle/init.d
+          cat > $HOME/.gradle/init.d/mirror.gradle <<'EOF'
+          def MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def fix = { repo ->
+            if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo.maven.apache.org')) { repo.url = MIRROR }
+            if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo1.maven.org')) { repo.url = MIRROR }
+          }
+          beforeSettings { it.pluginManagement.repositories.configureEach(fix) }
+          allprojects {
+            buildscript.repositories.configureEach(fix)
+            repositories.configureEach(fix)
+          }
+          EOF
+      - name: Buscar mappings y Fabric API para ${{ matrix.mc }}
+        run: |
+          MC=${{ matrix.mc }}
+          YARN=$(curl -s "https://meta.fabricmc.net/v2/versions/yarn/$MC" | jq -r '.[0].version')
+          FAPI=$(curl -s "https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%22$MC%22%5D&loaders=%5B%22fabric%22%5D" | jq -r '.[0].version_number')
+          [ "$YARN" != "null" ] && [ "$FAPI" != "null" ] || { echo "No hay mappings/Fabric API para $MC: se omite"; exit 1; }
+          echo "YARN=$YARN" >> $GITHUB_ENV; echo "FAPI=$FAPI" >> $GITHUB_ENV
+      # Un reintento: a veces falla la descarga de dependencias aunque el codigo este bien.
+      - name: Compilar (reintenta si Maven responde 429)
+        run: |
+          for i in 1 2 3 4 5 6; do
+            gradle build -Pmc=${{ matrix.mc }} -Pera=${{ matrix.era }} -Ploom=${{ matrix.loom }} -Pyarn=$YARN -Pfapi=$FAPI && exit 0
+            echo "Intento $i fallo (posible 429 de Maven); espero y reintento"; sleep $((i * 45))
+          done
+          exit 1
+        working-directory: mod
+      - run: cp mod/build/libs/bonth-client-0.2.0.jar bonth-client-${{ matrix.mc }}.jar
+      - uses: actions/upload-artifact@v6
+        with:
+          name: mod-${{ matrix.mc }}
+          path: bonth-client-${{ matrix.mc }}.jar
+  mod26:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mc: '26.1', loom: '1.17-SNAPSHOT', gradle: '9.6.0' }
+          - { mc: '26.1.1', loom: '1.17-SNAPSHOT', gradle: '9.6.0' }
+          - { mc: '26.1.2', loom: '1.17-SNAPSHOT', gradle: '9.6.0' }
+          - { mc: '26.2', loom: '1.17-SNAPSHOT', gradle: '9.6.0' }
+          - { mc: '26.3', loom: '1.17-SNAPSHOT', gradle: '9.6.0' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '${{ matrix.gradle }}'
+      - name: Usar espejo de Maven Central (evita 429)
+        run: |
+          mkdir -p $HOME/.gradle/init.d
+          cat > $HOME/.gradle/init.d/mirror.gradle <<'EOF'
+          def MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def fix = { repo ->
+            if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo.maven.apache.org')) { repo.url = MIRROR }
+            if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo1.maven.org')) { repo.url = MIRROR }
+          }
+          beforeSettings { it.pluginManagement.repositories.configureEach(fix) }
+          allprojects {
+            buildscript.repositories.configureEach(fix)
+            repositories.configureEach(fix)
+          }
+          EOF
+      - name: Buscar Fabric Loader y Fabric API para ${{ matrix.mc }}
+        run: |
+          MC=${{ matrix.mc }}
+          LOADER=$(curl -s "https://meta.fabricmc.net/v2/versions/loader/$MC" | jq -r '.[0].loader.version')
+          FAPI=$(curl -s "https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%22$MC%22%5D&loaders=%5B%22fabric%22%5D" | jq -r '.[0].version_number')
+          [ "$LOADER" != "null" ] && [ "$FAPI" != "null" ] || { echo "No hay Fabric para $MC: se omite"; exit 1; }
+          echo "LOADER=$LOADER" >> $GITHUB_ENV; echo "FAPI=$FAPI" >> $GITHUB_ENV
+      - name: Compilar (reintenta si Maven responde 429)
+        run: |
+          for i in 1 2 3 4 5 6; do
+            gradle build -Pmc=${{ matrix.mc }} -Ploom=${{ matrix.loom }} -Ploader=$LOADER -Pfapi=$FAPI && exit 0
+            echo "Intento $i fallo (posible 429 de Maven); espero y reintento"; sleep $((i * 45))
+          done
+          exit 1
+        working-directory: mod26
+      - run: cp mod26/build/libs/bonth-client-0.2.0.jar bonth-client-${{ matrix.mc }}.jar
+      - uses: actions/upload-artifact@v6
+        with:
+          name: mod-${{ matrix.mc }}
+          path: bonth-client-${{ matrix.mc }}.jar
+  exe:
+    needs: [mod, mod26]
+    if: ${{ !cancelled() }}
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: mod-*
+          merge-multiple: true
+          path: launcher/bundled
+      - run: npm install
+        working-directory: launcher
+      # Cada compilacion lleva su propio numero de version: el launcher instalado compara con la ultima publicada.
+      - run: npm version 0.5.${{ github.run_number }} --no-git-tag-version
+        working-directory: launcher
+      # Solo se publica (y por tanto se actualiza solo en los PCs) si todos los mods compilaron bien.
+      - if: ${{ needs.mod.result == 'success' && needs.mod26.result == 'success' && github.event_name == 'push' }}
+        run: npx electron-builder --win --publish always
+        working-directory: launcher
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - if: ${{ !(needs.mod.result == 'success' && needs.mod26.result == 'success' && github.event_name == 'push') }}
+        run: npx electron-builder --win --publish never
+        working-directory: launcher
+      - uses: actions/upload-artifact@v6
+        with:
+          name: BonthClient-Windows
+          path: launcher/dist/*.exe
