@@ -9,6 +9,7 @@ Var BonthAutoState
   Page custom BonthAutoPageCreate BonthAutoPageLeave
 !macroend
 
+!ifndef BUILD_UNINSTALLER
 Function BonthAutoPageCreate
   GetDlgItem $R0 $HWNDPARENT 1037
   SendMessage $R0 ${WM_SETTEXT} 0 "STR:Bonth Client"
@@ -30,6 +31,7 @@ FunctionEnd
 Function BonthAutoPageLeave
   ${NSD_GetState} $BonthAutoCheck $BonthAutoState
 FunctionEnd
+!endif
 
 !macro customInstall
   ${If} $BonthAutoState == "1"
