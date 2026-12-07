@@ -1,1 +1,0 @@
-{ "name": "bonth-server", "version": "1.0.0", "private": true, "main": "presence.js", "scripts": { "start": "node presence.js" }, "engines": { "node": ">=18" } }
