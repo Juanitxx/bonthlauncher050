@@ -160,9 +160,9 @@ const lockedEmote = (e, st) => !!e.excl && !cloudInfo.owner && !unlockedOf(st).e
 async function writeCloset(dir, settings) {
   try {
     const lang = (settings && settings.lang) || 'es', TN = require('./names-node');
-    const items = (await closet()).items.filter(i => !(i.secret && lockedItem(i, settings))).map(i => ({ id: i.id, slot: i.slot, name: TN(i.name, lang, i.tr), cat: i.cat || cosmetics.catOf(i), locked: lockedItem(i, settings) }));
+    const items = (await closet()).items.filter(i => !lockedItem(i, settings)).map(i => ({ id: i.id, slot: i.slot, name: TN(i.name, lang, i.tr), cat: i.cat || cosmetics.catOf(i), locked: lockedItem(i, settings) }));
     const cats = cosmetics.CATS.map(c => ({ id: c.id, name: TN(c.name, lang), slot: c.slot }));
-    const emotes = (await emoteList()).map(e => ({ id: e.id, name: TN(e.name, lang, e.tr), cat: e.cat || 'gratis', locked: lockedEmote(e, settings), dur: e.dur, loop: !!e.loop, parts: e.parts }));
+    const emotes = (await emoteList()).filter(e => !lockedEmote(e, settings)).map(e => ({ id: e.id, name: TN(e.name, lang, e.tr), cat: e.cat || 'gratis', locked: lockedEmote(e, settings), dur: e.dur, loop: !!e.loop, parts: e.parts }));
     const emoteCats = cosmetics.EMOTE_CATS.map(c => ({ id: c.id, name: TN(c.name, lang) }));
     const eq = {}; for (const [slot, id] of Object.entries(settings.equipped || {})) if (id) eq[slot] = id;
     fs.writeFileSync(path.join(dir, 'bonth-closet.json'), JSON.stringify({ slots: Object.entries(cosmetics.SLOTS).map(([id, name]) => ({ id, name: TN(name, lang) })), cats, emoteCats, items, emotes, equipped: eq, wheel: (settings.emotes || []).filter(id => emotes.some(e => e.id === id)), slots8: normSlots(settings) }));
@@ -424,8 +424,8 @@ handle('optifine', async v => {
 handle('openMods', (v, l) => shell.openPath(modsDir(v, l)));
 handle('optifineWeb', () => shell.openExternal('https://optifine.net/downloads'));
 handle('openExternal', url => { if (/^https?:\/\//i.test(url)) return shell.openExternal(url); });
-handle('wardrobe', async () => { const c = await closet(), st = read(); return { ...c, items: c.items.filter(i => !(i.secret && lockedItem(i, st))).map(i => ({ ...i, locked: lockedItem(i, st) })) }; });
-handle('emotes', async () => { const st = read(); return (await emoteList()).map(e => ({ ...e, cat: e.cat || 'gratis', locked: lockedEmote(e, st) })); });
+handle('wardrobe', async () => { const c = await closet(), st = read(); return { ...c, items: c.items.filter(i => !lockedItem(i, st)).map(i => ({ ...i, locked: lockedItem(i, st) })) }; });
+handle('emotes', async () => { const st = read(); return (await emoteList()).filter(e => !lockedEmote(e, st)).map(e => ({ ...e, cat: e.cat || 'gratis', locked: lockedEmote(e, st) })); });
 handle('cloudStatus', () => cloudInfo);
 // ---- Codigos: reclamar (todos) y crear/borrar (solo el owner, el servidor lo comprueba) ----
 const safe = fn => async (...a) => { try { return await fn(...a); } catch (e) { return { error: String((e && e.message) || e) }; } };

@@ -302,7 +302,7 @@ let cosCat = '', cosQ = '';
 function showWardrobe() {
   const cats = (closet.cats || []).filter(c => closet.items.some(i => i.cat === c.id));
   const inTab = (i, id) => !id || (id === '@free' ? i.tier === 'free' : id === '@code' ? i.tier !== 'free' : i.cat === id);
-  const tabs = [{ id: '', name: 'Todo' }, { id: '@free', name: 'Gratis' }, { id: '@code', name: 'Por codigo' }, ...cats].filter(c => !c.id || closet.items.some(i => inTab(i, c.id)));
+  const tabs = [{ id: '', name: 'Todo' }, ...cats].filter(c => !c.id || closet.items.some(i => inTab(i, c.id)));
   $('#slots').replaceChildren(...tabs.map(c => el('button', { className: 'chipBtn' + (c.id === cosCat ? ' on' : ''), onclick: () => { cosCat = c.id; showWardrobe(); } },
     TN(c.name), el('small', { textContent: ' ' + closet.items.filter(i => inTab(i, c.id)).length }))));
   const q = cosQ.trim().toLowerCase();
@@ -403,7 +403,7 @@ async function paintEmotes() {
     return sl;
   }));
   // Categorias
-  $('#emoCats').replaceChildren(...EMO_CATS.map(([id, name]) => el('button', { className: 'chipBtn' + (id === emoCat ? ' on' : ''), onclick: () => { emoCat = id; run(paintEmotes)(); } },
+  $('#emoCats').replaceChildren(...EMO_CATS.filter(([id]) => !id || emoteList.some(e => e.cat === id)).map(([id, name]) => el('button', { className: 'chipBtn' + (id === emoCat ? ' on' : ''), onclick: () => { emoCat = id; run(paintEmotes)(); } },
     TN(name), el('small', { textContent: ' ' + emoteList.filter(e => !id || e.cat === id).length }))));
   $('#emoGrid').replaceChildren(...emoteList.filter(e => !emoCat || e.cat === emoCat).map(e => {
     const on = s.emotes.includes(e.id);
