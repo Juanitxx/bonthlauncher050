@@ -2,6 +2,8 @@
 pluginManagement {
     repositories {
         maven { url = 'https://maven.fabricmc.net/' }
+        // Espejo de Maven Central en Google: GitHub a veces recibe 429 (Too Many Requests) de repo.maven.apache.org.
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         gradlePluginPortal()
     }
     plugins {
