@@ -1,0 +1,31 @@
+{
+ "music.menu": {
+  "sounds": [
+   {
+    "name": "bonthclient:music/menu",
+    "stream": true
+   }
+  ]
+ },
+ "emote.jamal": {
+  "sounds": [
+   {
+    "name": "bonthclient:emotesfx/jamal"
+   }
+  ]
+ },
+ "emote.scooba": {
+  "sounds": [
+   {
+    "name": "bonthclient:emotesfx/scooba"
+   }
+  ]
+ },
+ "emote.sesenta-siete": {
+  "sounds": [
+   {
+    "name": "bonthclient:emotesfx/sesenta-siete"
+   }
+  ]
+ }
+}

@@ -244,7 +244,7 @@ async function handleRequests() {
           if (r.type === 'equip') {
             if (!cosmetics.SLOTS[r.slot]) continue;
             st.equipped = st.equipped || {};
-            if (!r.id) delete st.equipped[r.slot]; else if (ok.has(String(r.id))) st.equipped[r.slot] = String(r.id);
+            if (!r.id) delete st.equipped[r.slot]; else if (ok.has(String(r.id))) st.equipped = cosmetics.equipWith(st.equipped, { slot: r.slot, id: String(r.id) });
           } else {
             const em = (await emoteList()).filter(e => !lockedEmote(e, st)).map(e => e.id), id = String(r.id || '');
             st.emotes = (st.emotes || []).filter(x => em.includes(x));

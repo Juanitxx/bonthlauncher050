@@ -21,7 +21,7 @@ public class Looks {
         public volatile long emoteStart;
     }
 
-    public static Look mine = new Look();
+    public static volatile Look mine = new Look();
     public static String myName = "";
     public static String url = "";
     public static String token = "";
@@ -39,7 +39,9 @@ public class Looks {
             String u = o.has("url") && !o.get("url").isJsonNull() ? o.get("url").getAsString().trim() : "";
             url = u.startsWith("http://") || u.startsWith("https://") ? u.replaceAll("/+$", "") : "";
             token = o.has("token") && !o.get("token").isJsonNull() ? o.get("token").getAsString() : "";
-            mine = Look.parse(o.getAsJsonObject("look"));
+            Look l = Look.parse(o.getAsJsonObject("look"));
+            l.parts(); // separa las piezas aqui y no en el primer cuadro que se dibuja
+            mine = l;
         } catch (Exception e) { System.err.println("[Bonth] No se pudo leer bonth-look.json: " + e); }
     }
 
@@ -47,9 +49,16 @@ public class Looks {
     public static void reloadIfChanged() {
         try {
             Path f = FabricLoader.getInstance().getGameDir().resolve("bonth-look.json");
-            if (Files.exists(f) && Files.getLastModifiedTime(f).toMillis() != loadedAt) loadMine();
+            if (Files.exists(f) && Files.getLastModifiedTime(f).toMillis() != loadedAt && !loading) {
+                // Se lee en otro hilo: un look con alas o mascotas tiene miles de piezas y leerlo en el hilo del juego daba un tiron al equiparlo.
+                loading = true;
+                Thread t = new Thread(() -> { try { loadMine(); } finally { loading = false; } }, "Bonth-look");
+                t.setDaemon(true);
+                t.start();
+            }
         } catch (Exception ignored) {}
     }
+    private static volatile boolean loading;
 
     /** Lo que se dibuja en este jugador, respetando las opciones de Ajustes (accesorios propios / de otros). */
     public static Look accessories(AbstractClientPlayerEntity p) {

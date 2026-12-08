@@ -216,7 +216,7 @@
     'upd.m3': ['Afilando las capas y calentando motores…', 'Sharpening the capes and warming up the engines…', 'Afiando as capas e aquecendo os motores…', 'Affûtage des capes et échauffement des moteurs…', 'Capes werden geschärft, Motoren aufgewärmt…'],
     'upd.restart': ['¡Listo! Reiniciando Bonth Client…', 'Done! Restarting Bonth Client…', 'Pronto! Reiniciando o Bonth Client…', 'Terminé ! Redémarrage de Bonth Client…', 'Fertig! Bonth Client wird neu gestartet…'],
     'upd.note': ['Se volverá a abrir solo. No cierres nada.', 'It will reopen by itself. Don’t close anything.', 'Vai abrir de novo sozinho. Não feche nada.', 'Il se rouvrira tout seul. Ne fermez rien.', 'Es öffnet sich von selbst wieder. Nichts schließen.'],
-    'set.autostart': ['Iniciar con Windows (en segundo plano)', 'Start with Windows (in the background)', 'Iniciar com o Windows (em segundo plano)', 'Démarrer avec Windows (en arrière-plan)', 'Mit Windows starten (im Hintergrund)'],
+    'set.autostart': ['Iniciar con Windows', 'Start with Windows', 'Iniciar com o Windows', 'Démarrer avec Windows', 'Mit Windows starten'],
     'set.background': ['Seguir en segundo plano al cerrar', 'Keep running in the background when closed', 'Continuar em segundo plano ao fechar', 'Rester en arrière-plan à la fermeture', 'Beim Schließen im Hintergrund weiterlaufen'],
     'upd.ready': ['Reiniciar para actualizar (v{0})', 'Restart to update (v{0})', 'Reiniciar para atualizar (v{0})'],
     'upd.downloading': ['Descargando actualización… {0}%', 'Downloading update… {0}%', 'Baixando atualização… {0}%'],

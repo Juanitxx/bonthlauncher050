@@ -26,7 +26,13 @@ public class EmoteSound {
     private static final double RANGE = 32;
 
     /** Pide que el jugador suene con ese emote a esa distancia (se llama cada tick mientras dure el emote). */
+    // 26.3+ (SDL): con el motor de sonido de Minecraft
+    private static final class McVoice { McSound.Loop loop; String id; long start; volatile double dist; volatile boolean on = true; }
+    private static final Map<UUID, McVoice> MC = new HashMap<>();
+    private static final Set<String> MC_IDS = Set.of("jamal", "scooba", "sesenta-siete"); // los que estan en sounds.json
+
     public static void play(UUID who, String emoteId, long start, double dist) {
+        if (R26.sdl()) { playMc(who, emoteId, start, dist); return; }
         if (MISSING.contains(emoteId)) return;
         Voice v = VOICES.get(who);
         if (v != null && (!v.id.equals(emoteId) || v.start != start)) { close(v); VOICES.remove(who); v = null; }
@@ -43,6 +49,20 @@ public class EmoteSound {
             } catch (Throwable e) { MISSING.add(emoteId); return; }
         }
         setGain(v.clip, dist);
+    }
+
+    private static void playMc(UUID who, String emoteId, long start, double dist) {
+        if (!MC_IDS.contains(emoteId)) return;
+        McVoice v = MC.get(who);
+        if (v != null && (!v.id.equals(emoteId) || v.start != start)) { v.on = false; McSound.stop(v.loop); MC.remove(who); v = null; }
+        if (v == null) {
+            McVoice nv = new McVoice(); nv.id = emoteId; nv.start = start; nv.dist = dist;
+            nv.loop = McSound.play("emote." + emoteId, () -> { if (!nv.on) return -1; double k = Math.max(0, 1 - nv.dist / RANGE); return Config.data.emoteVolume * k * k; });
+            if (nv.loop == null) return;
+            MC.put(who, nv);
+            v = nv;
+        }
+        v.dist = dist;
     }
 
     private static void setGain(Clip c, double dist) {
@@ -70,6 +90,8 @@ public class EmoteSound {
 
     /** Silencia a quien ya no esta haciendo el emote. */
     public static void retain(Set<UUID> keep) {
+        Iterator<Map.Entry<UUID, McVoice>> im = MC.entrySet().iterator();
+        while (im.hasNext()) { Map.Entry<UUID, McVoice> e = im.next(); if (!keep.contains(e.getKey())) { e.getValue().on = false; McSound.stop(e.getValue().loop); im.remove(); } }
         Iterator<Map.Entry<UUID, Voice>> it = VOICES.entrySet().iterator();
         while (it.hasNext()) { Map.Entry<UUID, Voice> e = it.next(); if (!keep.contains(e.getKey())) { close(e.getValue()); it.remove(); } }
     }

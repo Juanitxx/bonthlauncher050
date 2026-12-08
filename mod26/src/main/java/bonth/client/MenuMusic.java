@@ -14,12 +14,18 @@ public class MenuMusic {
     private static volatile boolean starting, failed;
     private static int ticks;
 
-    public static boolean playing() { return clip != null; }
+    private static volatile McSound.Loop mc;
+    public static boolean playing() { return clip != null || mc != null; }
 
     public static void start() {
         if (clip != null || starting || failed || !Config.data.music || Config.data.musicVolume <= 0f) return;
         // 26.3+ (SDL): el audio de Java (DirectSound) arrancando a la vez que SDL carga el juego puede tumbarlo de forma nativa; ahi la musica empieza al terminar la carga.
         if (R26.sdl() && BonthSplash.loading(net.minecraft.client.Minecraft.getInstance())) return;
+        if (R26.sdl()) { // 26.3+: con el motor de sonido de Minecraft (javax.sound puede tumbar el juego con SDL)
+            if (mc == null) mc = McSound.play("music.menu", () -> Minecraft.getInstance().level == null && Config.data.music ? Config.data.musicVolume : -1);
+            if (mc == null) failed = true;
+            return;
+        }
         starting = true;
         Thread t = new Thread(() -> {
             try (InputStream raw = MenuMusic.class.getResourceAsStream("/assets/bonthclient/music/menu.wav")) {
@@ -38,6 +44,7 @@ public class MenuMusic {
     }
 
     public static void stop() {
+        McSound.Loop m = mc; mc = null; McSound.stop(m);
         Clip c = clip;
         clip = null;
         if (c != null) { try { c.stop(); c.close(); } catch (Throwable ignored) {} }
@@ -61,6 +68,6 @@ public class MenuMusic {
         if (want) {
             start();
             ticks++;
-        } else if (clip != null) stop();
+        } else if (clip != null || mc != null) stop();
     }
 }

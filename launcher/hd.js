@@ -270,7 +270,7 @@ function bearHelmet() {
   const RED = ['#7d0c14', '#a8141e', '#cf2230', '#e9474f'];
   // superelipsoide (esquinas redondeadas pero cubre toda la cabeza 8x8x8)
   const sup = (c, r, n = 4) => (x, y, z) => { const d = Math.pow(Math.abs((x - c[0]) / r[0]) ** n + Math.abs((y - c[1]) / r[1]) ** n + Math.abs((z - c[2]) / r[2]) ** n, 1 / n); return d < 1 ? 1 - d : 0; };
-  const head = sculpt('Head', [-6.6, 22.6, -6.8, 6.6, 35.6, 6.0], 0.55, solid([
+  const head = sculpt('Head', [-6.8, 22.4, -6.8, 6.8, 35.6, 6.2], 0.55, solid([
     // ojos (negros con brillo)
     { s: ELL([-1.75, 29.55, -5.62], [0.22, 0.22, 0.2]), pal: ['#ffffff'], fixed: 0 },
     { s: ELL([2.25, 29.55, -5.62], [0.22, 0.22, 0.2]), pal: ['#ffffff'], fixed: 0 },
@@ -298,7 +298,7 @@ function bearHelmet() {
     // borde de pelo blanco en la base (cuello)
     { s: (x, y, z) => (y < 23.9 ? sup([0, 23.4, -0.1], [5.85, 0.75, 5.85], 3)(x, y, z) : 0), pal: WHITE, c: [0, 24.4, 0] },
     // cabeza
-    { s: sup([0, 28.1, -0.1], [5.45, 5.15, 5.45]), pal: FUR, c: [0.4, 29.4, -2.2] }
+    { s: sup([0, 28.0, -0.1], [5.55, 5.35, 5.55], 6), pal: FUR, c: [0.4, 29.4, -2.2] } // cubre tambien la segunda capa de la skin
   ]));
   // Gorro de Papa Noel encima de la cabeza del oso, un poco mas grande y alto que el normal
   const Y0 = 33.2, axis = t => [3.8 * t * t * t + 0.4 * t, Y0 + 0.4 + 7.6 * t - 5.2 * t * t, 1.0 + 1.4 * t * t];
@@ -318,6 +318,8 @@ function bearHelmet() {
     const a = A[bi];
     return ramp(REDS, lit([x - a[0], y - a[1] + 0.3, z - a[2]]));
   });
+  // centrado sobre la cabeza (el hocico sobresale delante, asi que todo va un poco hacia atras)
+  for (const q of [...head, ...hat]) { q.from = [q.from[0], q.from[1], q.from[2] + 0.45]; q.to = [q.to[0], q.to[1], q.to[2] + 0.45]; }
   return [...head, ...hat];
 }
 

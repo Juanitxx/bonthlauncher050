@@ -72,7 +72,7 @@ public class Cloud {
                 if (pe == null || !pe.isJsonObject()) { r.emoteId = null; r.bonth = false; continue; }
                 JsonObject p = pe.getAsJsonObject();
                 r.bonth = true;
-                if (p.has("look") && p.get("look").isJsonObject()) { r.look = Look.parse(p.getAsJsonObject("look")); r.version = p.get("v").getAsInt(); }
+                if (p.has("look") && p.get("look").isJsonObject()) { Look nl = Look.parse(p.getAsJsonObject("look")); nl.parts(); r.look = nl; r.version = p.get("v").getAsInt(); }
                 JsonElement em = p.get("emote");
                 if (em != null && em.isJsonObject()) { r.emoteId = em.getAsJsonObject().get("id").getAsString(); r.emoteStart = now - em.getAsJsonObject().get("age").getAsLong(); }
                 else r.emoteId = null;

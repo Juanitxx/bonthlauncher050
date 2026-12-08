@@ -684,4 +684,14 @@ for (const it of ITEMS) if (it.slot === 'cape') for (const q of it.cubes || []) 
   q.from = [q.from[0], q.from[1], z(q.from[2])]; q.to = [q.to[0], q.to[1], z(q.to[2])]; q.thin = 1;
 }
 for (const it of ITEMS) it.cat = require('./more').catOf(it);
-module.exports = { EMOTE_CATS: EM.CATS, CATS: require('./more').CATS, catOf: require('./more').catOf, CAT_NAMES: require('./more').NAMES, hexOf, PARTS, HEX, PARTICLES, lookData, ITEMS, SLOTS, EMOTES, allEmotes, setCustomEmotes, cleanEmote, bbCubes, TEX, build, script };
+// Zonas que chocan: espalda y capa no se ponen juntas, y un casco que tapa la cara quita lo de la cara (y al reves).
+function equipWith(equipped, item) {
+  const eq = { ...(equipped || {}) }, cat = id => { const it = ITEMS.find(i => i.id === id); return it ? (it.cat || require('./more').catOf(it)) : ''; };
+  eq[item.slot] = item.id;
+  if (item.slot === 'back') delete eq.cape;
+  if (item.slot === 'cape') delete eq.back;
+  if (item.slot === 'hat' && cat(item.id) === 'cascos') delete eq.face;
+  if (item.slot === 'face' && eq.hat && cat(eq.hat) === 'cascos') delete eq.hat;
+  return eq;
+}
+module.exports = { equipWith, EMOTE_CATS: EM.CATS, CATS: require('./more').CATS, catOf: require('./more').catOf, CAT_NAMES: require('./more').NAMES, hexOf, PARTS, HEX, PARTICLES, lookData, ITEMS, SLOTS, EMOTES, allEmotes, setCustomEmotes, cleanEmote, bbCubes, TEX, build, script };

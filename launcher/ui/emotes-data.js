@@ -156,11 +156,12 @@
       Head: [[-8, 0, 0, 0, 0], [0, 4, 1, 0, 0], [-6, 0, 0, 0, 0]], Body: [[4, 2, 2, 0, 0], z, z],
       RightLeg: [[-10, 3, 2, 0, 0], z, [8, 10, 2, 0, 0]], LeftLeg: [[-10, 3, 2, 0, 0], z, [-8, -10, 2, 0, 0]] } },
     { id: 'jamal', name: 'Jamal Dance', item: 'minecraft:music_disc_chirp', dur: 4.4444, loop: true, parts: {
-      // Passinho do Jamal (como el video): un brazo cruza por delante del pecho hacia el hombro contrario mientras el otro cae al costado,
-      // alternando; el torso gira hacia el brazo que cruza; pies que tocan el piso con la rodilla hacia dentro (tap-tap-paso) con rebote.
-      RightArm: [[-58, -36, 0.9, 0, 0], [0, -14, 0.9, 0, 0], [6, -32, 0.9, 0, 0]], LeftArm: [[-58, 36, 0.9, 0, 0], [0, -14, 0.9, 0, 0], [-6, -32, 0.9, 0, 0]],
-      Body: [[5, 3, 1.8, 0, 0], [0, 18, 0.9, 0, 0], [0, 3, 0.9, PI / 2, 0]], Head: [[2, 6, 1.8, 0, 0], [0, -10, 0.9, 0, 0], [0, 4, 0.9, PI, 0]],
-      RightLeg: [[-4, 10, 1.8, 0, 0], [0, 18, 0.9, 0, 0], [3, 6, 1.8, 0, 0]], LeftLeg: [[-4, 10, 1.8, PI, 0], [0, 18, 0.9, PI, 0], [-3, 6, 1.8, PI, 0]] } },
+      // Passinho do Jamal: el brazo que sube queda doblado con el antebrazo cruzando el pecho hasta el hombro contrario
+      // (el modelo de Minecraft no dobla codos: se imita subiendo el brazo y girandolo hacia dentro), el otro baja pegado al costado;
+      // el torso gira hacia el brazo que cruza y los pies hacen tap-tap-paso con la rodilla hacia dentro y rebote.
+      RightArm: [[-62, -40, 0.9, 0, 0], [0, -24, 0.9, 0, 0], [0, -40, 0.9, 0, 0]], LeftArm: [[-62, 40, 0.9, 0, 0], [0, -24, 0.9, 0, 0], [0, -40, 0.9, 0, 0]],
+      Body: [[6, 3, 2.7, 0, 0], [0, 22, 0.9, 0, 0], [0, 3, 0.9, PI / 2, 0]], Head: [[3, 6, 1.8, 0, 0], [0, -12, 0.9, 0, 0], [0, 4, 0.9, PI, 0]],
+      RightLeg: [[-4, 12, 1.8, 0, 0], [0, 20, 0.9, 0, 0], [3, 7, 2.7, 0, 0]], LeftLeg: [[-4, 12, 1.8, PI, 0], [0, 20, 0.9, PI, 0], [-3, 7, 2.7, PI, 0]] } },
     { id: 'penguin', name: 'Baile de Club Penguin', item: 'minecraft:packed_ice', dur: 2.4, loop: true, parts: {
       RightArm: [z, z, [78, 14, 2.5, 0, 0]], LeftArm: [z, z, [-78, 14, 2.5, PI, 0]],
       Body: [[0, 0, 0, 0, 0], [0, 7, 1.25, 0, 0], [0, 5, 1.25, 0, 0]], Head: [[8, 4, 2.5, 0, 0], [0, -9, 1.25, 0, 0], [0, -6, 1.25, 0, 0]],

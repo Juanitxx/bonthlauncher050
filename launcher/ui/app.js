@@ -38,8 +38,9 @@ function startFx() {
   const flakes = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.2, v: 0.02 + Math.random() * 0.05, d: Math.random() * 6 }));
   let last = performance.now();
   (function frame(now) {
-    if (document.hidden) { setTimeout(() => requestAnimationFrame(frame), 1000); return; }
-    setTimeout(() => requestAnimationFrame(frame), 33);
+    // con el juego abierto y el launcher sin foco (o minimizado) el fondo no se dibuja: asi no gasta CPU ni GPU mientras juegas
+    if (document.hidden || (window.BONTH_GAME && !document.hasFocus())) { setTimeout(() => requestAnimationFrame(frame), 1500); return; }
+    setTimeout(() => requestAnimationFrame(frame), 40);
     const w = cv.clientWidth, h = cv.clientHeight, dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     g.fillStyle = '#05080c'; g.fillRect(0, 0, w, h);
@@ -314,7 +315,16 @@ function showWardrobe() {
       on ? el('i', { className: 'tick', textContent: '✓' }) : null, i.locked ? el('i', { className: 'lockBadge', textContent: '🔒' }) : null);
     c.onclick = () => {
       if (i.locked) { toast(t('cos.locked')); return; }
-      if (on) delete s.equipped[i.slot]; else s.equipped[i.slot] = i.id;
+      if (on) delete s.equipped[i.slot];
+      else {
+        // espalda y capa no van juntas; un casco que tapa la cara quita lo de la cara (y al reves)
+        const catOf = id => (closet.items.find(x => x.id === id) || {}).cat;
+        s.equipped[i.slot] = i.id;
+        if (i.slot === 'back') delete s.equipped.cape;
+        if (i.slot === 'cape') delete s.equipped.back;
+        if (i.slot === 'hat' && i.cat === 'cascos') delete s.equipped.face;
+        if (i.slot === 'face' && s.equipped.hat && catOf(s.equipped.hat) === 'cascos') delete s.equipped.hat;
+      }
       slot = i.slot; save(); showWardrobe(); refreshLook();
     };
     return c;
@@ -324,7 +334,7 @@ function showWardrobe() {
 // Imagenes 3D para el juego: tu outfit girando y cada emote (animado y en pose fija) con tu skin y tus cosmeticos.
 // El launcher las dibuja y el mod las muestra, asi se ven igual en todas las versiones de Minecraft.
 let sheetTimer = 0, sheetBusy = false, sheetAgain = false, outTimer = 0;
-function queueSheets() { clearTimeout(sheetTimer); sheetTimer = setTimeout(() => sendSheets().catch(() => {}), 1200); queueOutfit(); }
+function queueSheets() { clearTimeout(sheetTimer); sheetTimer = setTimeout(() => sendSheets().catch(() => {}), 2500); queueOutfit(); }
 // El outfit (lo que ves girar en el menu del juego) se vuelve a dibujar casi al instante, aparte del resto: asi el preview del juego se actualiza al equipar.
 function queueOutfit() { clearTimeout(outTimer); outTimer = setTimeout(() => sendOutfit().catch(e => { try { console.error('outfit', e); api.log && api.log('preview: ' + e.message); } catch {} }), 60); }
 const equippedItems = c => Object.values(s.equipped || {}).map(id => c.items.find(i => i.id === id)).filter(i => i && i.cubes && i.cubes.length);
@@ -354,7 +364,7 @@ async function sendSheets() {
         if ((s.emotes || []).includes(e.id)) o['sheet-emo-' + e.id] = viewerSheet({ items, emote: e, frames: 12, cols: 4, fw: 128, fh: 170 });
       }
       await api.thumbs(o);
-      await new Promise(r => setTimeout(r, 40)); // deja respirar a la interfaz entre tandas
+      await new Promise(r => setTimeout(r, window.BONTH_GAME ? 150 : 40)); // deja respirar a la interfaz (y al juego) entre tandas
     }
   } finally { sheetBusy = false; if (sheetAgain) { sheetAgain = false; queueSheets(); } }
 }
@@ -637,8 +647,10 @@ async function init() {
   const PLAB = { 'Preparando...': 'p.prep', 'Preparando Java...': 'p.java', 'Java listo': 'p.javaOk', 'Preparando Fabric...': 'p.fabric', 'Preparando Forge...': 'p.forge', 'Instalando Bonth Mod...': 'p.mod', 'Instalando mejoras de FPS...': 'p.fps', 'Iniciando Minecraft...': 'p.start' };
   const trLabel = l => { if (PLAB[l]) return t(PLAB[l]); const m = /^Descargando (\w+)\.\.\.$/.exec(l); if (m) { const k = 'p.t.' + m[1]; const tt = t(k); return t('p.dl', tt === k ? m[1] : tt); } return l; };
   api.on('progress', ({ label, pct }) => { const l = trLabel(label); $('#loadLabel').textContent = l; $('#startSub').textContent = l; setBar(pct); });
-  api.on('game-ready', () => { setBar(100); $('#loadLabel').textContent = t('load.ready'); $('#startSub').textContent = t('load.ready'); setTimeout(() => { hideLoading(); setStarting(false); }, 1200); });
-  api.on('game-closed', () => { hideLoading(); setStarting(false); });
+  // En segundo plano (minimizado o en la bandeja) o con el juego abierto la musica del launcher se pausa: asi no consume nada.
+  document.addEventListener('visibilitychange', () => { try { if (document.hidden || window.BONTH_GAME) audio().pause(); else applyAmbient(); } catch {} });
+  api.on('game-ready', () => { window.BONTH_GAME = true; try { audio().pause(); } catch {} setBar(100); $('#loadLabel').textContent = t('load.ready'); $('#startSub').textContent = t('load.ready'); setTimeout(() => { hideLoading(); setStarting(false); }, 1200); });
+  api.on('game-closed', () => { window.BONTH_GAME = false; hideLoading(); setStarting(false); if (!document.hidden) try { applyAmbient(); } catch {} });
   api.on('accounts', d => paintAccounts(d));
   api.on('settings', d => {
     s.equipped = d.equipped || {}; s.emotes = d.emotes || []; s.wheelSlots = d.wheelSlots || []; s.unlocked = d.unlocked || { items: [], emotes: [] }; s.perAccount = d.perAccount;

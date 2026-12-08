@@ -41,6 +41,7 @@ public class ModMenuScreen extends BScreen {
 
     @Override
     protected void bRender(GuiGraphicsExtractor c, int mxs, int mys, float delta) {
+        flushPending();
         hits.clear();
         sc = Math.min(1f, Math.min((width - 8) / (float) PW, (height - 8) / (float) PH));
         ox = (width - PW * sc) / 2f; oy = (height - PH * sc) / 2f;
@@ -376,7 +377,28 @@ public class ModMenuScreen extends BScreen {
         return true;
     }
 
+    // En 26.3 (SDL) la ventana no siempre manda letras escritas a una pantalla sin caja de texto de Minecraft: si llega la tecla
+    // pero no la letra, se escribe a partir de la tecla (si la letra si llega, se usa esa y no se duplica).
+    private char pendingChar; private long pendingAt;
+    private static char keyChar(int k, int mods) {
+        boolean shift = (mods & 1) != 0;
+        if (k >= InputConstants.KEY_A && k <= InputConstants.KEY_Z) { char c = (char) ('a' + (k - InputConstants.KEY_A)); return shift ? Character.toUpperCase(c) : c; }
+        if (k >= InputConstants.KEY_0 && k <= InputConstants.KEY_9) return (char) ('0' + (k - InputConstants.KEY_0));
+        if (k == InputConstants.KEY_SPACE) return ' ';
+        if (k == InputConstants.KEY_MINUS) return shift ? '_' : '-';
+        return 0;
+    }
+    private void flushPending() {
+        if (pendingChar != 0 && System.currentTimeMillis() - pendingAt > 80) { char c = pendingChar; pendingChar = 0; typeChar(c); }
+    }
+    private boolean typeChar(char chr) {
+        if (nickFocus) { if (Config.data.nick.length() < 16 && chr > 32 && chr != 127) Config.data.nick += chr; return true; }
+        if (searchFocus && search.length() < 20 && chr >= 32) { search += chr; scroll = 0; return true; }
+        return false;
+    }
+
     public boolean bChar(char chr, int mods) {
+        pendingChar = 0;
         if (nickFocus) { if (Config.data.nick.length() < 16 && chr > 32 && chr != 127) Config.data.nick += chr; return true; }
         if (searchFocus && search.length() < 20 && chr >= 32) { search += chr; scroll = 0; return true; }
         return false;
@@ -395,6 +417,7 @@ public class ModMenuScreen extends BScreen {
             else if (keyCode == InputConstants.KEY_ESCAPE || keyCode == InputConstants.KEY_RETURN) { nickFocus = false; Config.save(); }
             return true;
         }
+        if ((searchFocus || nickFocus) && keyChar(keyCode, modifiers) != 0) { flushPending(); pendingChar = keyChar(keyCode, modifiers); pendingAt = System.currentTimeMillis(); return true; }
         if (searchFocus) {
             if (keyCode == InputConstants.KEY_BACKSPACE && !search.isEmpty()) { search = search.substring(0, search.length() - 1); scroll = 0; }
             else if (keyCode == InputConstants.KEY_ESCAPE || keyCode == InputConstants.KEY_RETURN) searchFocus = false;

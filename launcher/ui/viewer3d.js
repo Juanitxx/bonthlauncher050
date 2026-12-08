@@ -72,7 +72,7 @@
     constructor(canvas, opt = {}) {
       this.c = canvas; this.g = canvas.getContext('2d');
       this.items = []; this.aura = null; this.emote = null; this.yaw = opt.yaw ?? 0.5; this.pitch = 0.12; this.auto = opt.auto !== false;
-      this.focus = opt.focus || { cy: 17, size: 50 }; this.mannequin = opt.mannequin !== false; this.t0 = performance.now(); this.drag = null; this.raf = 0;
+      this.ss = opt.ss || 0; this.focus = opt.focus || { cy: 17, size: 50 }; this.mannequin = opt.mannequin !== false; this.t0 = performance.now(); this.drag = null; this.raf = 0;
       if (opt.interactive) {
         canvas.style.cursor = 'grab';
         canvas.addEventListener('pointerdown', e => { this.drag = { x: e.clientX, yaw: this.yaw }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
@@ -82,7 +82,7 @@
       }
     }
     set({ items, aura, emote }) { if (items) this.items = items; if (aura !== undefined) this.aura = aura; if (emote !== undefined) { this.emote = emote; this.t0 = performance.now(); } }
-    start() { clearTimeout(this.raf); const tick = () => { if (!document.hidden && this.c.isConnected && this.c.getClientRects().length) this.draw(); this.raf = setTimeout(tick, document.hidden ? 1000 : 40); }; tick(); }
+    start() { clearTimeout(this.raf); const tick = () => { const idle = document.hidden || (window.BONTH_GAME && !document.hasFocus()); if (!idle && this.c.isConnected && this.c.getClientRects().length) this.draw(); this.raf = setTimeout(tick, idle ? 1500 : 50); }; tick(); }
     stop() { clearTimeout(this.raf); }
 
     draw(now = performance.now(), fixed) {
@@ -135,7 +135,7 @@
       }
       // ---- Dibujo con buffer de profundidad: cada pixel muestra lo que de verdad esta mas cerca, asi que las texturas
       // no cambian ni parpadean aunque muevas o gires el personaje (antes se ordenaban las caras y fallaba segun el angulo). ----
-      const SS = W * H <= 100000 ? 2 : 1.4, bw = Math.max(1, Math.round(W * SS)), bh = Math.max(1, Math.round(H * SS));
+      const SS = this.ss || (W * H <= 100000 ? 2 : 1.4), bw = Math.max(1, Math.round(W * SS)), bh = Math.max(1, Math.round(H * SS));
       if (!this.buf || this.buf.w !== bw || this.buf.h !== bh) {
         const cv = document.createElement('canvas'); cv.width = bw; cv.height = bh;
         const cx = cv.getContext('2d'); this.buf = { w: bw, h: bh, cv, cx, img: cx.createImageData(bw, bh), z: new Float32Array(bw * bh) };
@@ -218,7 +218,7 @@
     const key = item.id + size;
     if (cache.has(key)) return cache.get(key);
     const cv = document.createElement('canvas'); cv.width = cv.height = size;
-    const v = new Viewer(cv, { auto: false, yaw: item.slot === 'back' || item.slot === 'cape' ? 3.14 + 0.5 : 0.6, focus: fit(item) });
+    const v = new Viewer(cv, { auto: false, ss: 1.4, yaw: item.slot === 'back' || item.slot === 'cape' ? 3.14 + 0.5 : 0.6, focus: fit(item) });
     v.set({ items: [item], aura: item.particle ? item.color : null });
     v.draw(performance.now() + 700, 0);
     const url = cv.toDataURL(); cache.set(key, url); return url;
@@ -247,7 +247,7 @@
     const key = 'emo:' + e.id + w;
     if (cache.has(key)) return cache.get(key);
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-    const vw = new Viewer(cv, { auto: false, yaw: 0.6, focus: { cy: 20, size: 47 } });
+    const vw = new Viewer(cv, { auto: false, ss: 1, yaw: 0.6, focus: { cy: 20, size: 47 } });
     vw.set({ emote: e });
     vw.draw(performance.now() + bestTime(e) * 1000, 0);
     const url = cv.toDataURL(); cache.set(key, url); return url;
@@ -258,7 +258,7 @@
     const out = document.createElement('canvas'); out.width = fw * cols; out.height = fh * rows;
     const og = out.getContext('2d');
     const tmp = document.createElement('canvas'); tmp.width = fw; tmp.height = fh;
-    const vw = new Viewer(tmp, { auto: false, yaw: yawStart, focus: { cy, size } });
+    const vw = new Viewer(tmp, { auto: false, ss: 1, yaw: yawStart, focus: { cy, size } });
     vw.set({ items, emote });
     const dur = emote ? (emote.dur || 3) : 0;
     for (let k = 0; k < frames; k++) {
@@ -271,7 +271,7 @@
   // Una sola imagen con el emote en su pose mas clara, usando tu outfit.
   function emoteStill(e, items, fw = 128, fh = 170) {
     const cv = document.createElement('canvas'); cv.width = fw; cv.height = fh;
-    const vw = new Viewer(cv, { auto: false, yaw: 0.6, focus: { cy: 19, size: 46 } });
+    const vw = new Viewer(cv, { auto: false, ss: 1, yaw: 0.6, focus: { cy: 19, size: 46 } });
     vw.set({ items, emote: e });
     vw.draw(performance.now() + bestTime(e) * 1000, 0);
     return cv.toDataURL('image/png');
