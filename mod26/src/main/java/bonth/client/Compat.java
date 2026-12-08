@@ -31,7 +31,7 @@ public final class Compat {
     public static void copy(net.minecraft.client.model.geom.ModelPart dst, net.minecraft.client.model.geom.ModelPart src) { dst.loadPose(src.storePose()); }
 
     /** Registra una imagen como textura dinamica (el constructor de DynamicTexture cambia entre versiones). */
-    public static void registerImage(Identifier id, com.mojang.blaze3d.platform.NativeImage img) {
+    public static boolean registerImage(Identifier id, com.mojang.blaze3d.platform.NativeImage img) {
         Minecraft mc = Minecraft.getInstance();
         Object tex = null;
         try {
@@ -44,7 +44,9 @@ public final class Compat {
                 } catch (Throwable ignored) { }
             }
         } catch (Throwable ignored) { }
-        if (tex != null) R26.call(mc.getTextureManager(), "register", id, tex);
+        if (tex == null) return false;
+        R26.call(mc.getTextureManager(), "register", id, tex);
+        return true;
     }
 
     /** Cambia la cuenta en uso (Minecraft.user es un campo final: se reemplaza por reflexion). */

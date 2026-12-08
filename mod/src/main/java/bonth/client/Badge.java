@@ -32,12 +32,27 @@ public class Badge {
     /** Nombre falso que se muestra en vez del tuyo (Nick Hider). */
     public static String nick() { String n = Config.data.nick; return n == null || n.isBlank() ? "Jugador" : n.trim(); }
 
+    /** Busca sin crear textos nuevos (antes se pasaban a minusculas los dos en cada llamada). */
+    private static boolean containsIgnoreCase(String s, String what) {
+        int n = what.length();
+        for (int i = 0, last = s.length() - n; i <= last; i++) if (s.regionMatches(true, i, what, 0, n)) return true;
+        return false;
+    }
+
+    private static String patFor;
+    private static java.util.regex.Pattern pat;
+    /** El patron del nombre propio se compila una sola vez (hide se llama por cada mensaje y cada jugador de la lista, en cada cuadro). */
+    private static java.util.regex.Pattern pattern(String self) {
+        if (!self.equals(patFor)) { pat = java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(self), java.util.regex.Pattern.CASE_INSENSITIVE); patFor = self; }
+        return pat;
+    }
+
     /** Cambia tu nombre real por el falso dentro de cualquier texto (chat, tab, mensajes), conservando colores y clics. */
     public static Text hide(Text t) {
         if (t == null || !Module.NICKHIDER.on()) return t;
         String self = MinecraftClient.getInstance().getSession().getUsername();
-        if (self == null || self.isEmpty() || !t.getString().toLowerCase().contains(self.toLowerCase())) return t;
-        java.util.regex.Pattern p = java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(self), java.util.regex.Pattern.CASE_INSENSITIVE);
+        if (self == null || self.isEmpty() || !containsIgnoreCase(t.getString(), self)) return t;
+        java.util.regex.Pattern p = pattern(self);
         String fake = java.util.regex.Matcher.quoteReplacement(nick());
         net.minecraft.text.MutableText out = Text.literal("");
         t.visit((style, s) -> { out.append(Text.literal(p.matcher(s).replaceAll(fake)).setStyle(style)); return java.util.Optional.empty(); }, net.minecraft.text.Style.EMPTY);

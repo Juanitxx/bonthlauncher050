@@ -33,10 +33,20 @@ public class Accounts {
     public static String current() { return user(); }
 
     /** Nombre de la cuenta en uso (Minecraft.getUser().getName()). */
-    public static String user() { Object u = R26.call(Minecraft.getInstance(), "getUser"); Object n = R26.call(u, "getName"); return n == null ? "" : n.toString(); }
+    private static String userCache = "";
+    private static long userAt;
+    /** Se consulta por reflexion como mucho una vez cada 2 s (Badge lo pide por cada jugador y cuadro). */
+    public static String user() {
+        long now = System.currentTimeMillis();
+        if (now - userAt < 2000 && !userCache.isEmpty()) return userCache;
+        Object u = R26.call(Minecraft.getInstance(), "getUser"); Object n = R26.call(u, "getName");
+        userAt = now; userCache = n == null ? "" : n.toString();
+        return userCache;
+    }
 
     public static void switchTo(Acc a) {
         UUID id = UUID.fromString(a.uuid.replaceFirst("(\\w{8})(\\w{4})(\\w{4})(\\w{4})(\\w{12})", "$1-$2-$3-$4-$5"));
         Compat.setSession(a.name, id, a.token);
+        userAt = 0;
     }
 }

@@ -84,7 +84,7 @@ public class Bonth26 implements ClientModInitializer {
             });
     }
     private static boolean logged, failed;
-    private static int layerTick;
+    private static int layerTick, fileTick;
 
 
 
@@ -103,12 +103,10 @@ public class Bonth26 implements ClientModInitializer {
         Config.syncLauncher();
         MenuMusic.tick(mc);
         try { Capturas26.tick(mc); } catch (Throwable t) { }
-        if (mc.level != null && ++layerTick % 20 == 1) CosmeticsLayer.attach(mc);
-        Fx.tick(mc);
+        if (mc.level != null && ++layerTick % 100 == 1) CosmeticsLayer.attach(mc);
+        Fx.tick(mc); // ya llama a Emotes.tick
         Extras26.tick(mc);
-        Emotes.tick(mc);
-        Looks.reloadIfChanged();
-        Closet.reloadIfChanged();
+        if ((++fileTick & 31) == 0) { Looks.reloadIfChanged(); Closet.reloadIfChanged(); } // archivos del launcher: cada ~1.6 s
         // Menu principal de Bonth en lugar del de Minecraft.
         if (!Bonth.titleFailed && screen(mc) instanceof net.minecraft.client.gui.screens.TitleScreen) open(mc, new BonthTitleScreen());
         boolean free = screen(mc) == null && mc.player != null;
@@ -146,17 +144,17 @@ public class Bonth26 implements ClientModInitializer {
     }
 
     // 26.2 movio screen/setScreen/hideGui a Gui y Hud; se resuelve por reflexion para compilar en 26.1 y 26.2+.
-    private static Object field(Object o, String n) {
-        try { for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) { try { java.lang.reflect.Field f = c.getDeclaredField(n); f.setAccessible(true); return f.get(o); } catch (NoSuchFieldException e) { } } } catch (Throwable t) { }
-        return null;
-    }
-    private static Object call(Object o, String n) {
-        try { java.lang.reflect.Method m = o.getClass().getMethod(n); m.setAccessible(true); return m.invoke(o); } catch (Throwable t) { return null; }
-    }
+    // 26.2 movio screen/setScreen/hideGui a Gui y Hud; se resuelve por reflexion (con cache en R26) para compilar en 26.1 y 26.2+.
+    private static Boolean guiHasScreen;
     static Object screen(Minecraft mc) {
-        Object gui = field(mc, "gui");
-        if (gui != null) { Object r = call(gui, "screen"); if (r != null) return r; Object f = field(gui, "screen"); if (f != null) return f; if (hasMethod(gui, "screen")) return null; }
-        return field(mc, "screen");
+        Object gui = R26.field(mc, "gui");
+        if (gui != null) {
+            Object r = R26.call(gui, "screen"); if (r != null) return r;
+            Object f = R26.field(gui, "screen"); if (f != null) return f;
+            if (guiHasScreen == null) guiHasScreen = hasMethod(gui, "screen");
+            if (guiHasScreen) return null;
+        }
+        return R26.field(mc, "screen");
     }
     private static boolean hasMethod(Object o, String n) {
         for (java.lang.reflect.Method m : o.getClass().getMethods()) if (m.getName().equals(n)) return true;
@@ -164,7 +162,7 @@ public class Bonth26 implements ClientModInitializer {
     }
     static void open(Minecraft mc, net.minecraft.client.gui.screens.Screen s) {
         try {
-            Object gui = field(mc, "gui");
+            Object gui = R26.field(mc, "gui");
             if (gui != null) for (java.lang.reflect.Method m : gui.getClass().getMethods())
                 if (m.getName().equals("setScreen") && m.getParameterCount() == 1) { m.invoke(gui, s); return; }
             for (java.lang.reflect.Method m : Minecraft.class.getMethods())

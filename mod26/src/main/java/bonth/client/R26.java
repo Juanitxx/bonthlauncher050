@@ -7,26 +7,50 @@ import java.lang.reflect.Method;
 final class R26 {
     private R26() { }
 
+    // Cache de busquedas: antes cada llamada recorria todos los metodos/campos de la clase (Options tiene cientos) y se hacia varias veces por cuadro en el HUD.
+    private static final java.util.concurrent.ConcurrentHashMap<Class<?>, java.util.concurrent.ConcurrentHashMap<String, Object>> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Object MISSING = new Object();
+
+    private static java.util.concurrent.ConcurrentHashMap<String, Object> cache(Class<?> c) { return CACHE.computeIfAbsent(c, k -> new java.util.concurrent.ConcurrentHashMap<>()); }
+
     static Object field(Object o, String n) {
         if (o == null) return null;
+        var cc = cache(o.getClass());
+        Object hit = cc.get("f#" + n);
+        if (hit == MISSING) return null;
+        if (hit instanceof Field f) { try { return f.get(o); } catch (Throwable t) { return null; } }
         for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) {
-            try { Field f = c.getDeclaredField(n); f.setAccessible(true); return f.get(o); } catch (NoSuchFieldException e) { } catch (Throwable t) { return null; }
+            try { Field f = c.getDeclaredField(n); f.setAccessible(true); cc.put("f#" + n, f); return f.get(o); } catch (NoSuchFieldException e) { } catch (Throwable t) { return null; }
         }
+        cc.put("f#" + n, MISSING);
         return null;
     }
 
     static Object call(Object o, String n, Object... a) {
         if (o == null) return null;
+        var cc = cache(o.getClass());
+        String key = "m#" + n + "#" + a.length;
+        Object hit = cc.get(key);
+        if (hit == MISSING) return null;
+        if (hit instanceof Method m) {
+            try { return m.invoke(o, a); }
+            catch (java.lang.reflect.InvocationTargetException e) { return null; } // el metodo si se ejecuto y fallo por dentro: no repetirlo
+            catch (Throwable t) { /* argumentos de otra sobrecarga: se busca de nuevo */ }
+        }
+        boolean any = false;
         for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) {
             for (Method m : c.getDeclaredMethods()) {
                 if (!m.getName().equals(n) || m.getParameterCount() != a.length) continue;
-                try { m.setAccessible(true); return m.invoke(o, a); } catch (Throwable t) { }
+                any = true;
+                try { m.setAccessible(true); Object r = m.invoke(o, a); cc.put(key, m); return r; } catch (Throwable t) { }
             }
         }
         for (Method m : o.getClass().getMethods()) {
             if (!m.getName().equals(n) || m.getParameterCount() != a.length) continue;
-            try { return m.invoke(o, a); } catch (Throwable t) { }
+            any = true;
+            try { Object r = m.invoke(o, a); cc.put(key, m); return r; } catch (Throwable t) { }
         }
+        if (!any) cc.put(key, MISSING);
         return null;
     }
 

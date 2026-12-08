@@ -83,7 +83,7 @@ public class Bonth implements ClientModInitializer {
         return original.contains(NAME) ? original : original.replaceFirst("^Minecraft\\*?", "Minecraft") + " - " + NAME;
     }
 
-    private static int diagTick, flTick;
+    private static int diagTick, flTick, fileTick;
 
     private static boolean maximized;
 
@@ -97,11 +97,11 @@ public class Bonth implements ClientModInitializer {
         }
         Config.syncLauncher();
         MenuMusic.tick(mc);
-        Fx.tick(mc);
-        Emotes.tick(mc);
-        Looks.reloadIfChanged();
+        Fx.tick(mc); // ya llama a Emotes.tick (antes se llamaba dos veces por tick)
+        boolean files = (++fileTick & 31) == 0; // los archivos del launcher se miran cada ~1.6 s, no en cada tick
+        if (files) Looks.reloadIfChanged();
         if (mc.player != null && ++diagTick % 600 == 1) System.out.println("[Bonth] diag: look cubos=" + Looks.mine.cubeCount + " emotes=" + Looks.mine.emotes.size() + " dibujados=" + CosmeticsRender.drawn + " emotesAplicados=" + Emotes.applied + " freelook=" + FreeLook.swaps + " prevOk=" + FreeLook.prevOk + " nombre=" + Looks.myName);
-        Closet.reloadIfChanged();
+        if (files) Closet.reloadIfChanged();
         while (emoteKey.wasPressed()) if (mc.currentScreen == null && mc.player != null) mc.setScreen(new EmoteScreen());
         while (menuKey.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new HudEditorScreen());
         boolean wp = mc.currentScreen == null && mc.player != null;

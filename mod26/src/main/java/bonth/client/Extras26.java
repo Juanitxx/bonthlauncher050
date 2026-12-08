@@ -15,6 +15,9 @@ final class Extras26 {
     private Extras26() { }
 
     static void register() {
+        Looks.loadMine();
+        Badge.load();
+        Accounts.load();
         crosshair();
         systemChat();
     }
@@ -72,15 +75,63 @@ final class Extras26 {
     private static boolean rainSet;
     private static int pruneTick;
 
+    private static boolean maximized, shiftDown, hurtHookKnown, hurtHookMissing;
+    private static int lastHurt;
+    private static float lastHp;
+
     static void tick(Minecraft mc) {
         Hooks.tick(mc.level != null);
+        maximize(mc);
+        titleShift(mc);
         if (++pruneTick % 1200 == 0) CosmeticsRender.prune(mc);
         if (mc.level == null || mc.player == null) { fovRestore(mc); return; }
+        // Recibir un golpe corta el combo: sube hurtTime (aunque no haya llegado a 0) o baja la vida.
+        var p = mc.player;
+        float hp = p.getHealth() + p.getAbsorptionAmount();
+        if (p.hurtTime > lastHurt || (lastHp > 0 && hp < lastHp - 0.01f)) Stats.combo = 0;
+        lastHurt = p.hurtTime; lastHp = hp;
         weather(mc);
         zoomFallback(mc);
-        if (Module.HURTCAM.on() && !Hooks.has("net.minecraft.client.renderer.GameRenderer", "bobHurt")) {
-            try { Field f = net.minecraft.world.entity.LivingEntity.class.getField("hurtTime"); f.setInt(mc.player, 0); } catch (Throwable t) { }
+        if (Module.HURTCAM.on()) {
+            if (!hurtHookKnown) { hurtHookKnown = true; hurtHookMissing = !Hooks.has("net.minecraft.client.renderer.GameRenderer", "bobHurt"); }
+            if (hurtHookMissing) {
+                try { Field f = net.minecraft.world.entity.LivingEntity.class.getField("hurtTime"); f.setInt(mc.player, 0); } catch (Throwable t) { }
+            }
         }
+    }
+
+    /** Al abrir el juego la ventana se maximiza (con su barra de arriba, no pantalla completa), como en 1.21.11. Solo donde existe GLFW (26.1 y 26.2). */
+    private static void maximize(Minecraft mc) {
+        if (maximized || R26.call(mc, "getWindow") == null) return;
+        maximized = true;
+        try {
+            Class<?> g = Class.forName("org.lwjgl.glfw.GLFW");
+            long w = (Long) g.getMethod("glfwGetCurrentContext").invoke(null);
+            if (w == 0L) return;
+            int maxed = (Integer) g.getMethod("glfwGetWindowAttrib", long.class, int.class).invoke(null, w, 0x00020008);
+            long monitor = (Long) g.getMethod("glfwGetWindowMonitor", long.class).invoke(null, w);
+            if (maxed == 0 && monitor == 0L) g.getMethod("glfwMaximizeWindow", long.class).invoke(null, w);
+        } catch (Throwable t) { }
+    }
+
+    /** Shift derecho en el menu principal abre el menu de mods (se lee directo del teclado, funciona aunque la tecla este tapada). */
+    private static void titleShift(Minecraft mc) {
+        Object scr = Bonth26.screen(mc);
+        if (!(scr instanceof BonthTitleScreen)) { shiftDown = false; return; }
+        boolean shift = rawKey(mc, com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT);
+        if (shift && !shiftDown) Bonth26.open(mc, new ModMenuScreen((net.minecraft.client.gui.screens.Screen) scr));
+        shiftDown = shift;
+    }
+
+    private static boolean rawKey(Minecraft mc, int key) {
+        for (Method m : com.mojang.blaze3d.platform.InputConstants.class.getMethods()) {
+            if (!m.getName().equals("isKeyDown") || m.getParameterCount() != 2) continue;
+            try {
+                Object win = m.getParameterTypes()[0] == long.class ? (Object) R26.window(mc) : R26.call(mc, "getWindow");
+                return (Boolean) m.invoke(null, win, key);
+            } catch (Throwable t) { }
+        }
+        return false;
     }
 
     private static void weather(Minecraft mc) {
@@ -98,6 +149,7 @@ final class Extras26 {
 
     private static void zoomFallback(Minecraft mc) {
         if (Hooks.hits("fov") > 0) { fovRestore(mc); return; }
+        if (base < 0 && !Module.ZOOM.on()) return; // nada que hacer (evita la reflexion en cada tick)
         boolean pressed = Module.ZOOM.on() && Bonth.zoomKey != null && R26.down(Bonth.zoomKey) && Hooks.tickedLongEnough();
         double z = Module.ZOOM.on() ? Zoom.factor(pressed) : 1;
         try {

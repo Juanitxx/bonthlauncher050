@@ -11,15 +11,29 @@ public class Draw {
     public static final Identifier LOGO = Identifier.tryParse("bonthclient" + ":" + "textures/gui/logo.png");
     public static final Identifier BG = Identifier.tryParse("bonthclient" + ":" + "textures/gui/background.png");
 
+    private static final java.util.HashMap<Integer, int[]> INSETS = new java.util.HashMap<>();
+    /** Recorte de cada fila de la esquina para un radio dado (se calcula una vez; antes se hacia una raiz cuadrada por fila y por cuadro). */
+    private static int[] insets(int r) {
+        return INSETS.computeIfAbsent(r, k -> {
+            int[] a = new int[k];
+            for (int i = 0; i < k; i++) { double d = k - i - 0.5; a[i] = k - (int) Math.round(Math.sqrt(k * k - d * d)); }
+            return a;
+        });
+    }
+
     /** Rectangulo con esquinas redondeadas. */
     public static void round(GuiGraphicsExtractor c, int x, int y, int w, int h, int r, int color) {
         r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
         c.fill(x, y + r, x + w, y + h - r, color);
-        for (int i = 0; i < r; i++) {
-            double d = r - i - 0.5;
-            int in = r - (int) Math.round(Math.sqrt(r * r - d * d));
-            c.fill(x + in, y + i, x + w - in, y + i + 1, color);
-            c.fill(x + in, y + h - i - 1, x + w - in, y + h - i, color);
+        if (r == 0) return;
+        int[] in = insets(r);
+        // Las filas contiguas con el mismo recorte se dibujan juntas: mismos pixeles, bastantes menos llamadas a fill.
+        for (int i = 0; i < r; ) {
+            int j = i;
+            while (j + 1 < r && in[j + 1] == in[i]) j++;
+            c.fill(x + in[i], y + i, x + w - in[i], y + j + 1, color);
+            c.fill(x + in[i], y + h - j - 1, x + w - in[i], y + h - i, color);
+            i = j + 1;
         }
     }
 
@@ -71,7 +85,7 @@ public class Draw {
         Compat.push(c, x, y, scale);
         try {
             if (stacksReady()) Compat.item(c, new ItemStack(item), 0, 0);
-            else placeholder(c, item);
+            else if (!ItemIcons.draw(c, item)) placeholder(c, item);
         } catch (Throwable t) { placeholder(c, item); }
         Compat.pop(c);
     }
