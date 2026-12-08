@@ -103,7 +103,7 @@ public class Hud {
             if (row == 0 && editing) { // simulacion para poder colocarlo sin llevar armadura puesta
                 Item[] demo = {Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS};
                 int[] dv = {363, 528, 495, 429};
-                for (int i = 0; i < 4; i++) { Compat.item(c, new ItemStack(demo[i]), 0, i * 18); if (dur) { String d = String.valueOf(dv[i]); Draw.text(c, d, 20, i * 18 + 5, col); w = Math.max(w, 22 + Draw.width(d)); } }
+                for (int i = 0; i < 4; i++) { Compat.item(c, Draw.stack(demo[i]), 0, i * 18); if (dur) { String d = String.valueOf(dv[i]); Draw.text(c, d, 20, i * 18 + 5, col); w = Math.max(w, 22 + Draw.width(d)); } }
                 return new int[]{w, 72};
             }
             return new int[]{w, Math.max(1, row) * 18};
@@ -283,7 +283,7 @@ public class Hud {
     private static int[] cooldowns(GuiGraphicsExtractor c, Minecraft mc, LocalPlayer p, Module m, boolean editing, boolean bg, int col) {
         List<ItemStack> stacks = new ArrayList<>();
         java.util.HashSet<Item> seen = new java.util.HashSet<>();
-        for (Item it : COOLDOWN_ITEMS) if (seen.add(it)) stacks.add(new ItemStack(it));
+        for (Item it : COOLDOWN_ITEMS) if (seen.add(it)) stacks.add(Draw.stack(it));
         for (int i = 0; i < 9; i++) { ItemStack s = p.getInventory().getItem(i); if (!s.isEmpty() && seen.add(s.getItem())) stacks.add(s); }
         ItemStack off = p.getOffhandItem();
         if (!off.isEmpty() && seen.add(off.getItem())) stacks.add(off);
@@ -295,8 +295,8 @@ public class Hud {
             rows.add(new Object[]{s, left >= 0 ? String.format("%.1fs", left) : (int) (pr * 100) + "%", left >= 0 && left < 1 ? 0xFF55FF55 : col});
         }
         if (rows.isEmpty() && editing) {
-            rows.add(new Object[]{new ItemStack(Items.ENDER_PEARL), "4.2s", col});
-            rows.add(new Object[]{new ItemStack(Items.GOLDEN_APPLE), "0.8s", 0xFF55FF55});
+            rows.add(new Object[]{Draw.stack(Items.ENDER_PEARL), "4.2s", col});
+            rows.add(new Object[]{Draw.stack(Items.GOLDEN_APPLE), "0.8s", 0xFF55FF55});
         }
         if (rows.isEmpty()) return new int[]{0, 0};
         int w = 0, rowH = 22;

@@ -165,7 +165,7 @@ public final class Compat {
     }
     public static boolean cooling(net.minecraft.world.entity.player.Player p, net.minecraft.world.item.Item it) {
         Object cd = R26.call(p, "getCooldowns");
-        Object r = R26.call(cd, "isOnCooldown", new ItemStack(it));
+        Object r = R26.call(cd, "isOnCooldown", Draw.stack(it));
         return Boolean.TRUE.equals(r);
     }
     public static float cooldownProgress(net.minecraft.world.entity.player.Player p, ItemStack st) {

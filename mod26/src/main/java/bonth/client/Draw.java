@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.resources.Identifier;
 
 public class Draw {
@@ -48,10 +49,42 @@ public class Draw {
         Compat.pop(c);
     }
 
+    private static boolean stacksOk;
+    private static long nextCheck;
+    /** En 26.x los items solo se pueden crear cuando el juego ya cargo sus datos (al entrar a un mundo); en el menu principal falla con "Components not bound yet". Se reintenta cada segundo. */
+    public static boolean stacksReady() {
+        if (stacksOk) return true;
+        long n = System.currentTimeMillis();
+        if (n < nextCheck) return false;
+        nextCheck = n + 1000;
+        try { new ItemStack(Items.STONE); stacksOk = true; } catch (Throwable t) { }
+        return stacksOk;
+    }
+
+    /** ItemStack seguro: vacio si todavia no se pueden crear. */
+    public static ItemStack stack(Item item) {
+        if (!stacksReady()) return ItemStack.EMPTY;
+        try { return new ItemStack(item); } catch (Throwable t) { return ItemStack.EMPTY; }
+    }
+
     public static void item(GuiGraphicsExtractor c, Item item, int x, int y, float scale) {
         Compat.push(c, x, y, scale);
-        Compat.item(c, new ItemStack(item), 0, 0);
+        try {
+            if (stacksReady()) Compat.item(c, new ItemStack(item), 0, 0);
+            else placeholder(c, item);
+        } catch (Throwable t) { placeholder(c, item); }
         Compat.pop(c);
+    }
+
+    /** Icono de reemplazo (cuadro de color con la inicial) mientras los items reales no estan disponibles. */
+    private static void placeholder(GuiGraphicsExtractor c, Item item) {
+        String id = String.valueOf(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item));
+        String name = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
+        int h = Math.abs(name.hashCode());
+        int col = 0xFF000000 | ((70 + h % 130) << 16) | ((70 + (h / 7) % 130) << 8) | (70 + (h / 49) % 130);
+        round(c, 1, 1, 14, 14, 4, col);
+        String letter = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase();
+        textShadow(c, letter, 8 - width(letter) / 2, 4, -1);
     }
 
     /** Linea de grosor t pixeles. Agrupa los pixeles en tramos rectos para usar pocos fill (rapido incluso con muchas lineas). */
