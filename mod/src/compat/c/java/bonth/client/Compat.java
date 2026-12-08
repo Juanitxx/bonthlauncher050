@@ -41,7 +41,12 @@ import java.util.UUID;
 public class Compat {
     public static net.minecraft.util.math.Vec3d camPos(net.minecraft.client.render.Camera c) { return c.getCameraPos(); }
     /** Enciende o apaga la hitbox oficial del juego (F3+B). false = esta version no lo permite y se dibuja la propia. */
-    public static boolean vanillaHitbox(boolean on) { return false; }
+    public static boolean vanillaHitbox(boolean on) {
+        net.minecraft.client.gui.hud.debug.DebugHudProfile list = ((bonth.client.mixin.MinecraftClientAccessor) net.minecraft.client.MinecraftClient.getInstance()).bonth$debugList();
+        net.minecraft.util.Identifier id = net.minecraft.client.gui.hud.debug.DebugHudEntries.ENTITY_HITBOXES;
+        if (list.isEntryVisible(id) != on) list.toggleVisibility(id);
+        return true;
+    }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerCosmetics() {

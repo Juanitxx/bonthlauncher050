@@ -97,7 +97,8 @@ public class Hud26 {
 
     private static void project(GuiGraphicsExtractor g, Minecraft mc) {
         boolean hb = Bonth26.on("hitbox"), wp = Bonth26.on("waypoints") && !Bonth26.WAYPOINTS.isEmpty();
-        if (!hb && !wp) return;
+        Hitbox26.set(mc, hb);
+        if (!wp) return;
         int W = mc.getWindow().getGuiScaledWidth(), H = mc.getWindow().getGuiScaledHeight();
         double tv = Math.tan(Math.toRadians(mc.options.fov().get()) / 2), th = tv * W / (double) H;
         double yaw = Math.toRadians(mc.player.getYRot()), pitch = Math.toRadians(mc.player.getXRot());
@@ -105,7 +106,6 @@ public class Hud26 {
         double rx = -Math.cos(yaw), rz = -Math.sin(yaw);
         double ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
         Vec3 eye = mc.player.getEyePosition();
-        if (hb) Hitbox26.render(g, mc, W, H, mc.options.fov().get());
         if (wp) {
             String dim = Bonth26.dim(mc);
             for (Bonth26.Wp w : Bonth26.WAYPOINTS) {

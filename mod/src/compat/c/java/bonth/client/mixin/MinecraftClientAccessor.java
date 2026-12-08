@@ -11,4 +11,7 @@ public interface MinecraftClientAccessor {
     @Mutable
     @Accessor("session")
     void bonth$setSession(Session session);
+
+    @Accessor("debugHudEntryList")
+    net.minecraft.client.gui.hud.debug.DebugHudProfile bonth$debugList();
 }
