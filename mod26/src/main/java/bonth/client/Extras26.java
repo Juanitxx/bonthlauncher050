@@ -66,7 +66,8 @@ final class Extras26 {
                 try { if (msg instanceof Component c) { Hooks.hit("system"); return Badge.hide(c); } } catch (Throwable t) { }
                 return msg;
             });
-            for (Method m : event.getClass().getMethods())
+            // Event es la clase publica; ArrayBackedEvent (la real) no lo es y da IllegalAccessException.
+            for (Method m : net.fabricmc.fabric.api.event.Event.class.getMethods())
                 if (m.getName().equals("register") && m.getParameterCount() == 1) { m.invoke(event, listener); return; }
         } catch (Throwable t) { System.err.println("[Bonth] chat de sistema: " + t); }
     }
@@ -91,6 +92,7 @@ final class Extras26 {
         if (p.hurtTime > lastHurt || (lastHp > 0 && hp < lastHp - 0.01f)) Stats.combo = 0;
         lastHurt = p.hurtTime; lastHp = hp;
         weather(mc);
+        clockProbe(mc);
         zoomFallback(mc);
         if (Module.HURTCAM.on()) {
             if (!hurtHookKnown) { hurtHookKnown = true; hurtHookMissing = !Hooks.has("net.minecraft.client.renderer.GameRenderer", "bobHurt"); }
@@ -132,6 +134,31 @@ final class Extras26 {
             } catch (Throwable t) { }
         }
         return false;
+    }
+
+    private static boolean clockProbed;
+
+    /** Diagnostico para Time Changer en 26.x: escribe una vez en el log que metodos tiene el reloj del cliente, para poder fijar la hora con los nombres reales. */
+    private static void clockProbe(Minecraft mc) {
+        if (clockProbed || mc.getConnection() == null) return;
+        clockProbed = true;
+        try {
+            Object cm = R26.call(mc.getConnection(), "clockManager");
+            if (cm == null) { System.err.println("[Bonth] reloj: clockManager() no existe"); return; }
+            StringBuilder sb = new StringBuilder("[Bonth] reloj: ").append(cm.getClass().getName());
+            java.util.Set<Class<?>> seen = new java.util.LinkedHashSet<>();
+            java.util.ArrayDeque<Class<?>> q = new java.util.ArrayDeque<>();
+            q.add(cm.getClass());
+            while (!q.isEmpty()) {
+                Class<?> c = q.poll();
+                if (c == null || c == Object.class || !seen.add(c)) continue;
+                for (Field f : c.getDeclaredFields()) sb.append("\n  campo ").append(c.getSimpleName()).append('.').append(f.getName()).append(": ").append(f.getType().getSimpleName());
+                for (Method m : c.getDeclaredMethods()) sb.append("\n  ").append(c.getSimpleName()).append('.').append(m.getName()).append(java.util.Arrays.toString(m.getParameterTypes())).append(" -> ").append(m.getReturnType().getSimpleName());
+                q.add(c.getSuperclass());
+                for (Class<?> i : c.getInterfaces()) q.add(i);
+            }
+            System.err.println(sb);
+        } catch (Throwable t) { System.err.println("[Bonth] reloj: " + t); }
     }
 
     private static void weather(Minecraft mc) {

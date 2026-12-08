@@ -22,11 +22,19 @@ public class BonthSplash {
         Draw.snow(c, w, h);
         int size = 64, bob = (int) Math.round(Math.sin(t * 2) * 2);
         Draw.logo(c, w / 2 - size / 2, h / 2 - 54 + bob, size);
-        Draw.center(c, "Iniciando Bonth Client", w / 2, h / 2 + 22, -1);
+        if (fontReady(mc)) Draw.center(c, "Iniciando Bonth Client", w / 2, h / 2 + 22, -1); // mientras la fuente no carga, el juego dibuja cuadritos
         int bw = 150, bx = w / 2 - bw / 2, by = h / 2 + 38;
         Draw.round(c, bx, by, bw, 5, 2, 0x55FFFFFF);
         double p = 1 - Math.exp(-t / 3.5);
         Draw.round(c, bx, by, Math.max(4, (int) (bw * p)), 5, 2, Config.color());
+    }
+
+    private static boolean fontOk;
+    /** La fuente esta cargada cuando una "i" y una "W" miden distinto (si no, todas las letras son el mismo cuadrito). */
+    private static boolean fontReady(Minecraft mc) {
+        if (fontOk) return true;
+        try { fontOk = mc.font != null && mc.font.width("i") != mc.font.width("W"); } catch (Throwable t) { }
+        return fontOk;
     }
 
     /** La pantalla de carga activa de Minecraft; en 26.2+ se movio a Gui, por eso se busca por reflexion. */
