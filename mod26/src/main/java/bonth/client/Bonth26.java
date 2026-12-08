@@ -44,11 +44,11 @@ public class Bonth26 implements ClientModInitializer {
         Bonth.menuKey = menuKey = reg("Abrir menu", InputConstants.KEY_RSHIFT);
         Bonth.zoomKey = reg("Zoom", InputConstants.KEY_C);
         Bonth.lookKey = reg("Free look", InputConstants.KEY_V);
-        Bonth.stopwatchKey = reg("Cronometro", -1);
+        Bonth.stopwatchKey = reg("Cronometro", InputConstants.UNKNOWN.getValue());
         Bonth.emoteKey = reg("Emotes", InputConstants.KEY_B);
         Bonth.wpMenuKey = reg("Waypoints (menu)", InputConstants.KEY_M);
-        Bonth.wpAddKey = reg("Marcar waypoint (tecla 1)", -1);
-        Bonth.wpModKey = reg("Marcar waypoint (tecla 2)", -1);
+        Bonth.wpAddKey = reg("Marcar waypoint (tecla 1)", InputConstants.UNKNOWN.getValue());
+        Bonth.wpModKey = reg("Marcar waypoint (tecla 2)", InputConstants.UNKNOWN.getValue());
         Bonth.shotOpenKey = Capturas26.kOpen = reg("Captura: abrir", InputConstants.KEY_F6);
         Bonth.shotCopyKey = Capturas26.kCopy = reg("Captura: copiar", InputConstants.KEY_F7);
         Bonth.shotDelKey = Capturas26.kDel = reg("Captura: borrar", InputConstants.KEY_F8);
