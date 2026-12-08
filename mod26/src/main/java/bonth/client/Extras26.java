@@ -70,9 +70,11 @@ final class Extras26 {
 
     // ---------- tick: clima, zoom y hurt cam de respaldo ----------
     private static boolean rainSet;
+    private static int pruneTick;
 
     static void tick(Minecraft mc) {
         Hooks.tick(mc.level != null);
+        if (++pruneTick % 1200 == 0) CosmeticsRender.prune(mc);
         if (mc.level == null || mc.player == null) { fovRestore(mc); return; }
         weather(mc);
         zoomFallback(mc);

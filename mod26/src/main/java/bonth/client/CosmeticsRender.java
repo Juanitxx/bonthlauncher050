@@ -41,6 +41,8 @@ public class CosmeticsRender {
     // Estado por jugador: [0]=swing, [1]=lean, [2]=alas abiertas, [3..5]=ultima posicion, [6]=edad (tick) de esa posicion, [7..9]=velocidad por tick
     /** Se suma una vez por fotograma desde el HUD; sirve para repartir el presupuesto de jugadores dibujados. */
     public static int frame;
+    /** En 26.x no hay un contador por fotograma desde el HUD (se oculta con F1): se usa el reloj en tramos de 5 ms, que equivale a un fotograma. */
+    private static int nowFrame() { return (int) (System.nanoTime() / 5_000_000L); }
     private static int seenFrame = -1, used;
 
     /** Olvida a los jugadores que ya se fueron para que el mapa no crezca. */
@@ -58,7 +60,8 @@ public class CosmeticsRender {
         if (mc.player != null && p != mc.player) {
             double d2 = p.distanceToSqr(mc.player);
             if (d2 > 36 * 36) return false;
-            if (seenFrame != frame) { seenFrame = frame; used = 0; }
+            int fr = nowFrame();
+            if (seenFrame != fr) { seenFrame = fr; used = 0; }
             used++;
             if (used > 24 || (used > 12 && d2 > 10 * 10)) return false;
         }
@@ -127,7 +130,8 @@ public class CosmeticsRender {
 
     public static void boxes(PoseStack.Pose en, VertexConsumer vc, int light, List<Look.Cube> cubes, float px, float py) {
         // Presupuesto por fotograma: con muchos jugadores muy detallados juntos, los ultimos se dibujan mas sencillos en vez de bajar los FPS.
-        if (budgetFrame != frame) { budgetFrame = frame; budget = 10000; }
+        int fr = nowFrame();
+        if (budgetFrame != fr) { budgetFrame = fr; budget = 10000; }
         if (cubes.size() > budget) return;
         budget -= cubes.size();
         for (Look.Cube c : cubes) box(en, vc, light, c, px, py);

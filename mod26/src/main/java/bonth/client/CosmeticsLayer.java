@@ -30,30 +30,39 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         if (al == null || al.cubeCount == 0 || !CosmeticsRender.motion(p, al)) return;
         final RenderType rt = type();
         if (rt == null) return;
+        Hooks.hit("cosmeticsDraw");
         CosmeticsRender.draw(getParentModel(), al, poseStack,
             (m, cubes, px, py) -> collector.submitCustomGeometry(m, rt, (entry, vc) -> CosmeticsRender.boxes(entry, vc, light, cubes, px, py)));
     }
 
     private static RenderType cached;
+    private static boolean typeLogged;
 
-    /** RenderType de entidad con recorte sin culling para la textura blanca (la fabrica cambia de nombre entre versiones, se busca por reflexion). */
+    /** RenderType de entidad para la textura blanca. El nombre de la fabrica cambia entre versiones: se prueban los conocidos y, si no sirve ninguno, cualquiera que parezca de entidad con una textura. */
     private static RenderType type() {
         if (cached != null) return cached;
         Identifier tex = CosmeticsRender.texture();
+        java.util.List<String> seen = new java.util.ArrayList<>();
         try {
             Class<?> c = Class.forName("net.minecraft.client.renderer.rendertype.RenderTypes");
-            String[] names = { "entityCutoutNoCull", "entityCutoutNoCullZOffset", "entityCutout", "entitySolid" };
-            for (String n : names) {
-                for (java.lang.reflect.Method m : c.getMethods()) {
-                    if (!m.getName().equals(n) || !java.lang.reflect.Modifier.isStatic(m.getModifiers()) || !RenderType.class.isAssignableFrom(m.getReturnType())) continue;
+            String[] names = { "entityCutoutNoCull", "entityCutoutNoCullZOffset", "entityCutout", "entitySolid", "entityCutoutCull", "entityTranslucent" };
+            java.util.List<java.lang.reflect.Method> all = new java.util.ArrayList<>();
+            for (java.lang.reflect.Method m : c.getMethods())
+                if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) && RenderType.class.isAssignableFrom(m.getReturnType())) {
                     Class<?>[] p = m.getParameterTypes();
-                    try {
-                        if (p.length == 1 && p[0] == Identifier.class) return cached = (RenderType) m.invoke(null, tex);
-                        if (p.length == 2 && p[0] == Identifier.class && p[1] == boolean.class) return cached = (RenderType) m.invoke(null, tex, true);
-                    } catch (Throwable ignored) { }
+                    if ((p.length == 1 && p[0] == Identifier.class) || (p.length == 2 && p[0] == Identifier.class && p[1] == boolean.class)) { all.add(m); seen.add(m.getName() + "/" + p.length); }
                 }
+            java.util.List<java.lang.reflect.Method> order = new java.util.ArrayList<>();
+            for (String n : names) for (java.lang.reflect.Method m : all) if (m.getName().equals(n)) order.add(m);
+            for (java.lang.reflect.Method m : all) if (m.getName().toLowerCase().contains("entity") && !order.contains(m)) order.add(m);
+            for (java.lang.reflect.Method m : order) {
+                try {
+                    RenderType r = (RenderType) (m.getParameterCount() == 1 ? m.invoke(null, tex) : m.invoke(null, tex, true));
+                    if (r != null) { System.err.println("[Bonth] cosmeticos: RenderType = RenderTypes." + m.getName()); return cached = r; }
+                } catch (Throwable ignored) { }
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable t) { seen.add("error: " + t); }
+        if (!typeLogged) { typeLogged = true; System.err.println("[Bonth] cosmeticos: no se encontro RenderType. Fabricas con Identifier: " + seen); }
         return null;
     }
 
@@ -76,6 +85,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
                         Object model = R26.call(r, "getModel");
                         if (!(model instanceof PlayerModel)) continue;
                         DONE.add(r);
+                        Hooks.hit("cosmeticsAttach");
                         R26.call(r, "addLayer", new CosmeticsLayer((RenderLayerParent<AvatarRenderState, PlayerModel>) parent));
                     }
                 }
