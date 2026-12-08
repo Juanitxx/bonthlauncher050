@@ -12,7 +12,8 @@
     "ScreenBackgroundMixin",
     "SplashOverlayMixin",
     "WindowMixin",
-    "TimeLevelMixin"
+    "TimeLevelMixin",
+    "KeyMappingMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -1,0 +1,83 @@
+package bonth.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Version segura de KeyMapping.setAll() (se llama al cerrar pantallas / capturar el raton).
+ * En 26.3 (SDL) InputConstants.isKeyDown revienta con IndexOutOfBounds si alguna tecla tiene un codigo que SDL no conoce;
+ * aqui cada tecla se lee por separado y la que falla se cuenta como "no presionada" (se escribe una vez en el log cual fue).
+ */
+public final class KeySafe {
+    private KeySafe() { }
+    private static Field all, keyField;
+    private static Method isDown;
+    private static boolean broken;
+    private static final Set<String> logged = new HashSet<>();
+
+    /** true = ya se hizo el trabajo (no correr el original). false = no se pudo preparar, que corra el de Minecraft. */
+    public static boolean setAll() {
+        if (broken) return false;
+        try {
+            if (all == null) prepare();
+            Object map = all.get(null);
+            if (!(map instanceof Map<?, ?> m)) { broken = true; return false; }
+            Minecraft mc = Minecraft.getInstance();
+            Object win = isDown.getParameterTypes()[0] == long.class ? (Object) R26.window(mc) : mc.getWindow();
+            int unknown = InputConstants.UNKNOWN.getValue();
+            for (Object o : m.values()) {
+                if (!(o instanceof KeyMapping k)) continue;
+                InputConstants.Key key = (InputConstants.Key) keyField.get(k);
+                if (key == null || key.getType() != InputConstants.Type.KEYSYM || key.getValue() == unknown) continue;
+                boolean down = false;
+                try {
+                    down = Boolean.TRUE.equals(isDown.invoke(null, win, key.getValue()));
+                } catch (Throwable t) {
+                    String id = R26.call(k, "getName") + "=" + key.getValue();
+                    if (logged.add(id)) System.err.println("[Bonth] tecla invalida para este Minecraft (se ignora): " + id + " -> " + cause(t));
+                }
+                k.setDown(down);
+            }
+            Hooks.hit("keySafe");
+            return true;
+        } catch (Throwable t) {
+            broken = true;
+            System.err.println("[Bonth] KeySafe desactivado: " + cause(t));
+            return false;
+        }
+    }
+
+    private static String cause(Throwable t) {
+        while (t.getCause() != null && t.getCause() != t) t = t.getCause();
+        return t.toString();
+    }
+
+    private static void prepare() throws Exception {
+        for (Field f : KeyMapping.class.getDeclaredFields()) {
+            if (Modifier.isStatic(f.getModifiers()) && Map.class.isAssignableFrom(f.getType())) {
+                f.setAccessible(true);
+                Object v = f.get(null);
+                if (v instanceof Map<?, ?> m && !m.isEmpty() && m.values().iterator().next() instanceof KeyMapping) { all = f; break; }
+            }
+        }
+        for (Field f : KeyMapping.class.getDeclaredFields()) {
+            if (!Modifier.isStatic(f.getModifiers()) && f.getType() == InputConstants.Key.class && f.getName().equals("key")) { keyField = f; break; }
+        }
+        if (keyField == null) for (Field f : KeyMapping.class.getDeclaredFields()) {
+            if (!Modifier.isStatic(f.getModifiers()) && f.getType() == InputConstants.Key.class) { keyField = f; break; }
+        }
+        for (Method m : InputConstants.class.getMethods()) {
+            if (m.getName().equals("isKeyDown") && m.getParameterCount() == 2 && m.getParameterTypes()[1] == int.class) { isDown = m; break; }
+        }
+        if (all == null || keyField == null || isDown == null) throw new IllegalStateException("map=" + all + " key=" + keyField + " isKeyDown=" + isDown);
+        keyField.setAccessible(true);
+    }
+}
