@@ -23,13 +23,13 @@ public final class KeySafe {
     private static boolean broken;
     private static final Set<String> logged = new HashSet<>();
 
-    /** true = ya se hizo el trabajo (no correr el original). false = no se pudo preparar, que corra el de Minecraft. */
+    /** Siempre true: el metodo original de Minecraft no se corre nunca (es el que revienta en 26.3). */
     public static boolean setAll() {
-        if (broken) return false;
+        if (broken) return true; // sin el metodo de Minecraft (que en 26.3 revienta): las teclas se marcan al volver a pulsarlas
         try {
             if (all == null) prepare();
             Object map = all.get(null);
-            if (!(map instanceof Map<?, ?> m)) { broken = true; return false; }
+            if (!(map instanceof Map<?, ?> m)) { broken = true; System.err.println("[Bonth] KeySafe: lista de teclas no encontrada"); return true; }
             Minecraft mc = Minecraft.getInstance();
             Object win = isDown.getParameterTypes()[0] == long.class ? (Object) R26.window(mc) : mc.getWindow();
             int unknown = InputConstants.UNKNOWN.getValue();
@@ -48,12 +48,13 @@ public final class KeySafe {
                 }
                 k.setDown(down);
             }
+            if (Hooks.hits("keySafe") == 0) System.err.println("[Bonth] KeySafe activo (reemplaza KeyMapping.setAll)");
             Hooks.hit("keySafe");
             return true;
         } catch (Throwable t) {
             broken = true;
-            System.err.println("[Bonth] KeySafe desactivado: " + cause(t));
-            return false;
+            System.err.println("[Bonth] KeySafe sin lectura de teclas: " + cause(t));
+            return true;
         }
     }
 

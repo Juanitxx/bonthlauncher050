@@ -149,14 +149,33 @@ function switchAccountData(oldU, newU) {
   const n = (newU && st.perAccount[newU]) || {};
   st.equipped = n.equipped || {}; st.emotes = n.emotes || []; st.wheelSlots = n.wheelSlots || []; st.unlocked = n.unlocked || { items: [], emotes: [] };
   cloudInfo.owner = !!(newU && st.ownerUuids && st.ownerUuids[newU]); // se vuelve a comprobar con la cuenta nueva (grants)
+  grantsP = null;
   normSlots(st);
   writeJson('settings.json', st); lastLookKey = JSON.stringify([st.equipped, st.emotes]);
   if (gameDir) syncGame(st).catch(() => {});
   send('settings', st);
 }
 const unlockedOf = st => ({ items: (st && st.unlocked && st.unlocked.items) || [], emotes: (st && st.unlocked && st.unlocked.emotes) || [] });
-const lockedItem = (it, st) => !!it.excl && !cloudInfo.owner && !unlockedOf(st).items.includes(it.id);
-const lockedEmote = (e, st) => !!e.excl && !cloudInfo.owner && !unlockedOf(st).emotes.includes(e.id);
+// Owner: lo que dijo el servidor o, mientras responde, lo que se recordo de la ultima vez (asi los exclusivos salen desde el primer momento).
+const isOwnerNow = st => cloudInfo.owner || !!(st && st.ownerUuids && store.active && st.ownerUuids[store.active]);
+const lockedItem = (it, st) => !!it.excl && !isOwnerNow(st) && !unlockedOf(st).items.includes(it.id);
+const lockedEmote = (e, st) => !!e.excl && !isOwnerNow(st) && !unlockedOf(st).emotes.includes(e.id);
+// Exclusivos de la cuenta (owner y codigos canjeados): se piden al abrir el launcher y antes de abrir Minecraft,
+// para que no aparezcan primero los gratis y despues los de pago.
+let grantsP = null;
+async function refreshGrants() {
+  const acc = await cloudAcc(); if (!acc) { grantsP = null; return null; }
+  const r = await cloud.call(acc, '/grants', {}); cloudInfo.owner = !!r.owner;
+  const st = read(); st.ownerUuids = { ...(st.ownerUuids || {}) };
+  if (r.owner) st.ownerUuids[acc.uuid] = true; else delete st.ownerUuids[acc.uuid];
+  st.unlocked = { items: r.items || [], emotes: r.emotes || [] }; // el servidor manda la lista completa de la cuenta
+  writeJson('settings.json', st);
+  return { items: r.items, emotes: r.emotes, owner: !!r.owner };
+}
+const grantsReady = (ms = 4000) => {
+  if (!grantsP) grantsP = refreshGrants().catch(() => { grantsP = null; return null; });
+  return Promise.race([grantsP, new Promise(r => setTimeout(() => r(null), ms))]);
+};
 // Lo que tiene la cuenta, para elegir cosmeticos y emotes desde dentro del juego (bonth-closet.json).
 async function writeCloset(dir, settings) {
   try {
@@ -314,6 +333,7 @@ async function pickFiles(filters, many) {
 
 // Solo se ofrecen las versiones que traen el Bonth Mod (las demas se quitan). Sin ningun jar (modo desarrollo) se muestran todas.
 handle('load', async () => {
+  await Promise.all([grantsReady(4000), emoteList().catch(() => {}), closet().catch(() => {})]); // la primera pantalla ya trae todo
   const all = (await game.versions()).map(v => ({ ...v, bonth: !!game.modJar(bundled(), v.id) }));
   const withMod = all.filter(v => v.bonth);
   return { settings: read(), versions: withMod.length ? withMod : all, bonthVersion: game.BONTH_VERSION, appVersion: app.getVersion(), ramGb: Math.max(2, Math.floor(require('os').totalmem() / 2 ** 30)) };
@@ -378,7 +398,7 @@ handle('removeAccount', uuid => {
   saveStore(); return publicAccounts();
 });
 handle('play', async settings => {
-  await emoteList(); // deja cargados los emotes de esta cuenta
+  await Promise.all([emoteList(), closet(), grantsReady(5000)]); // todo cargado (gratis y exclusivos) antes de abrir el juego
   if (!store.active) throw new Error('Primero agrega una cuenta (arriba a la derecha)');
   if (busy) throw new Error('El juego ya esta abierto o iniciando');
   busy = true;
@@ -425,8 +445,8 @@ handle('optifine', async v => {
 handle('openMods', (v, l) => shell.openPath(modsDir(v, l)));
 handle('optifineWeb', () => shell.openExternal('https://optifine.net/downloads'));
 handle('openExternal', url => { if (/^https?:\/\//i.test(url)) return shell.openExternal(url); });
-handle('wardrobe', async () => { const c = await closet(), st = read(); return { ...c, items: c.items.filter(i => !lockedItem(i, st)).map(i => ({ ...i, locked: lockedItem(i, st) })) }; });
-handle('emotes', async () => { const st = read(); return (await emoteList()).filter(e => !lockedEmote(e, st)).map(e => ({ ...e, cat: e.cat || 'gratis', locked: lockedEmote(e, st) })); });
+handle('wardrobe', async () => { await grantsReady(3000); const c = await closet(), st = read(); return { ...c, items: c.items.filter(i => !lockedItem(i, st)).map(i => ({ ...i, locked: lockedItem(i, st) })) }; });
+handle('emotes', async () => { await grantsReady(3000); const st = read(); return (await emoteList()).filter(e => !lockedEmote(e, st)).map(e => ({ ...e, cat: e.cat || 'gratis', locked: lockedEmote(e, st) })); });
 handle('cloudStatus', () => cloudInfo);
 // ---- Codigos: reclamar (todos) y crear/borrar (solo el owner, el servidor lo comprueba) ----
 const safe = fn => async (...a) => { try { return await fn(...a); } catch (e) { return { error: String((e && e.message) || e) }; } };
@@ -434,11 +454,7 @@ handle('claim', safe(async code => {
   const r = await cloud.call(await cloudAcc(), '/claim', { code: String(code || '') }), st = read(), u = unlockedOf(st);
   return { ok: true, items: r.items, emotes: r.emotes, unlocked: { items: [...new Set([...u.items, ...r.items])], emotes: [...new Set([...u.emotes, ...r.emotes])] } };
 }));
-handle('grants', safe(async () => {
-  const acc = await cloudAcc(), r = await cloud.call(acc, '/grants', {}); cloudInfo.owner = !!r.owner;
-  // Se recuerda quien es owner para que, al abrir el launcher, ya se vean sus exclusivos sin esperar al servidor.
-  if (acc && acc.uuid) { const st = read(); st.ownerUuids = { ...(st.ownerUuids || {}) }; if (r.owner) st.ownerUuids[acc.uuid] = true; else delete st.ownerUuids[acc.uuid]; writeJson('settings.json', st); }
-  return { items: r.items, emotes: r.emotes, owner: !!r.owner }; }));
+handle('grants', safe(async () => { grantsP = null; const r = await grantsReady(15000); if (!r) throw new Error('sin respuesta del servidor'); return r; }));
 handle('codesList', safe(async () => cloud.call(await cloudAcc(), '/codes/list', {})));
 handle('codesSave', safe(async b => cloud.call(await cloudAcc(), '/codes/save', { code: b.code, items: b.items, emotes: b.emotes, max: b.max })));
 handle('codesDelete', safe(async code => cloud.call(await cloudAcc(), '/codes/delete', { code })));
