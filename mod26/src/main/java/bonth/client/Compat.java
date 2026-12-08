@@ -133,7 +133,7 @@ public final class Compat {
         return v instanceof net.minecraft.world.phys.Vec3 p ? p : net.minecraft.world.phys.Vec3.ZERO;
     }
     public static boolean vanillaHitbox(boolean on) { Hitbox26.set(Minecraft.getInstance(), on); return true; }
-    public static final boolean TIME_OK = false, SHIELD_OK = false;
+    public static final boolean TIME_OK = true, SHIELD_OK = false;
 
     // ---------- ayudas para el HUD y los menus (todo lo dudoso por reflexion) ----------
     public static String dimId(net.minecraft.world.level.Level lv) {
@@ -213,7 +213,11 @@ public final class Compat {
         return s instanceof Number n ? n.floatValue() : 0f;
     }
     public static long dayTime(Minecraft mc) {
-        Object v = R26.call(mc.level, "getDayTime");
-        return v instanceof Number n ? n.longValue() : 0L;
+        // 26.1 cambio getDayTime por el sistema de relojes del mundo.
+        for (String n : new String[]{"getOverworldClockTime", "getDefaultClockTime", "getDayTime"}) {
+            Object v = R26.call(mc.level, n);
+            if (v instanceof Number num) return num.longValue();
+        }
+        return 0L;
     }
 }

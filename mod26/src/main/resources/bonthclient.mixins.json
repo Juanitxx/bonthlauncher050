@@ -11,7 +11,9 @@
     "ChatDecorateMixin",
     "ScreenBackgroundMixin",
     "SplashOverlayMixin",
-    "WindowMixin"
+    "WindowMixin",
+    "TimeLevelMixin",
+    "TimeClockMixin"
   ],
   "injectors": {
     "defaultRequire": 0

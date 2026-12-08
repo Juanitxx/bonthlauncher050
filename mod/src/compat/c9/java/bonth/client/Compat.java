@@ -136,10 +136,11 @@ public class Compat {
         ((bonth.client.mixin.MinecraftClientAccessor) net.minecraft.client.MinecraftClient.getInstance()).bonth$setSession(new Session(name, id, token, Optional.empty(), Optional.empty()));
     }
 
-    public static final boolean TIME_OK = false;
+    public static final boolean TIME_OK = true;
     public static final boolean SHIELD_OK = false;
     public static final boolean HITBOX_OK = false;
-    public static void setTime(net.minecraft.client.world.ClientWorld w, long t) { }
+    /** Desde 1.21.2 la hora se fija con setTime(tiempo, horaDelDia, avanzar): con avanzar = false se queda quieta aunque pase el tiempo. */
+    public static void setTime(net.minecraft.client.world.ClientWorld w, long t) { w.setTime(w.getTime(), t, false); }
     public static void hitboxes(MinecraftClient mc, boolean on) { }
     public static String packId(ResourcePackProfile p) { return p.getId(); }
     public static void stackOverlay(DrawContext c, TextRenderer tr, ItemStack s, int x, int y) { c.drawStackOverlay(tr, s, x, y); }
