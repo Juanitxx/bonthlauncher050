@@ -36,7 +36,9 @@ public final class KeySafe {
             for (Object o : m.values()) {
                 if (!(o instanceof KeyMapping k)) continue;
                 InputConstants.Key key = (InputConstants.Key) keyField.get(k);
-                if (key == null || key.getType() != InputConstants.Type.KEYSYM || key.getValue() == unknown) continue;
+                if (key == null || key.getValue() == unknown) continue;
+                Object focus = R26.call(k, "shouldSetOnIngameFocus");
+                if (focus instanceof Boolean b ? !b : !keyboard(key)) continue;
                 boolean down = false;
                 try {
                     down = Boolean.TRUE.equals(isDown.invoke(null, win, key.getValue()));
@@ -53,6 +55,12 @@ public final class KeySafe {
             System.err.println("[Bonth] KeySafe desactivado: " + cause(t));
             return false;
         }
+    }
+
+    /** Tecla de teclado (no raton). El nombre del tipo cambia entre versiones (KEYSYM en 26.1/26.2, otro en 26.3). */
+    private static boolean keyboard(InputConstants.Key key) {
+        String t = String.valueOf(key.getType()).toUpperCase(java.util.Locale.ROOT);
+        return !t.contains("MOUSE");
     }
 
     private static String cause(Throwable t) {
