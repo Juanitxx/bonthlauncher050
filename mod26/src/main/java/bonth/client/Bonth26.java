@@ -59,7 +59,8 @@ public class Bonth26 implements ClientModInitializer {
             if (world.isClientSide() && player == Minecraft.getInstance().player) { Stats.combo++; Stats.reach = player.distanceTo(entity); }
             return InteractionResult.PASS;
         });
-        ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { Config.save(); MenuMusic.stop(); });
+        ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { Extras26.fovRestore(mc); Config.save(); MenuMusic.stop(); });
+        Extras26.register();
         ClientTickEvents.START_CLIENT_TICK.register(FreeLook::beforeTick);
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         ClientTickEvents.END_CLIENT_TICK.register(FreeLook::afterTick);
@@ -104,6 +105,7 @@ public class Bonth26 implements ClientModInitializer {
         try { Capturas26.tick(mc); } catch (Throwable t) { }
         if (mc.level != null && ++layerTick % 20 == 1) CosmeticsLayer.attach(mc);
         Fx.tick(mc);
+        Extras26.tick(mc);
         Emotes.tick(mc);
         Looks.reloadIfChanged();
         Closet.reloadIfChanged();
