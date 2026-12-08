@@ -17,6 +17,34 @@ import java.util.List;
 /** Dibujo del HUD de 26.x: lineas de texto, hitboxes y waypoints proyectados a la pantalla. */
 public class Hud26 {
     private static double lx, lz, speed;
+    private static long joined;
+    private static final java.util.ArrayDeque<Long> LEFT = new java.util.ArrayDeque<>(), RIGHT = new java.util.ArrayDeque<>();
+    private static boolean wasL, wasR;
+
+    /** Clics por segundo {izquierdo, derecho}. */
+    private static int[] cps(Minecraft mc) {
+        long now = System.currentTimeMillis();
+        boolean l = R26.down(R26.field(mc.options, "keyAttack")), r = R26.down(R26.field(mc.options, "keyUse"));
+        if (l && !wasL) LEFT.addLast(now);
+        if (r && !wasR) RIGHT.addLast(now);
+        wasL = l; wasR = r;
+        while (!LEFT.isEmpty() && now - LEFT.peekFirst() > 1000) LEFT.pollFirst();
+        while (!RIGHT.isEmpty() && now - RIGHT.peekFirst() > 1000) RIGHT.pollFirst();
+        return new int[]{LEFT.size(), RIGHT.size()};
+    }
+
+    /** Teclas W A S D y espacio, iluminadas al pulsarlas. */
+    private static void keys(GuiGraphicsExtractor g, Minecraft mc, int x, int y) {
+        String[] names = {"keyUp", "keyLeft", "keyDown", "keyRight", "keyJump"}, label = {"W", "A", "S", "D", "_"};
+        int[][] pos = {{22, 0}, {0, 22}, {22, 22}, {44, 22}, {0, 44}};
+        for (int i = 0; i < 5; i++) {
+            boolean on = R26.down(R26.field(mc.options, names[i]));
+            int w = i == 4 ? 64 : 20, px = x + pos[i][0], py = y + pos[i][1];
+            g.fill(px, py, px + w, py + 20, on ? 0xB0FFFFFF : 0x90000000);
+            if (i == 4) g.fill(px + 14, py + 9, px + 50, py + 11, on ? 0xFF000000 : 0xFFFFFFFF);
+            else g.text(mc.font, label[i], px + 10 - mc.font.width(label[i]) / 2, py + 6, on ? 0xFF000000 : 0xFFFFFFFF);
+        }
+    }
 
     static void border(GuiGraphicsExtractor g, int x, int y, int w, int h, int c) {
         g.fill(x, y, x + w, y + 1, c); g.fill(x, y + h - 1, x + w, y + h, c);
@@ -35,6 +63,11 @@ public class Hud26 {
         if (Bonth26.on("ping")) {
             try { var info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(mc.player.getUUID()); if (info != null) lines.add(info.getLatency() + " ms"); } catch (Throwable t) { }
         }
+        if (Bonth26.on("cps")) { int[] c = cps(mc); lines.add(c[0] + " | " + c[1] + " CPS"); }
+        if (Bonth26.on("memory")) { Runtime r = Runtime.getRuntime(); long used = (r.totalMemory() - r.freeMemory()) >> 20, max = r.maxMemory() >> 20; lines.add(used + "/" + max + " MB"); }
+        if (Bonth26.on("yawpitch")) lines.add(String.format("%.1f / %.1f", mc.player.getYRot(), mc.player.getXRot()));
+        if (Bonth26.on("playtime")) { if (joined == 0) joined = System.currentTimeMillis(); long s = (System.currentTimeMillis() - joined) / 1000; lines.add(String.format("%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)); }
+        if (Bonth26.on("server")) { Object sd = mc.getCurrentServer(); Object ip = R26.field(sd, "ip"); lines.add(ip == null ? Tr26.t("Un jugador") : ip.toString()); }
         if (Bonth26.on("clock")) lines.add(java.time.LocalTime.now().withNano(0).toString());
         if (Bonth26.on("armor")) {
             EquipmentSlot[] sl = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -57,7 +90,9 @@ public class Hud26 {
             g.text(mc.font, l, 8, y + 3, 0xFFFFFFFF);
             y += 16;
         }
+        if (Bonth26.on("keys")) keys(g, mc, 8, y + 4);
         project(g, mc);
+        Capturas26.render(g, mc);
     }
 
     private static void project(GuiGraphicsExtractor g, Minecraft mc) {
@@ -70,32 +105,7 @@ public class Hud26 {
         double rx = -Math.cos(yaw), rz = -Math.sin(yaw);
         double ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
         Vec3 eye = mc.player.getEyePosition();
-        if (hb) {
-            int cp = Bonth26.argb("hitbox", 5), cm = Bonth26.argb("hbmobs", 1);
-            boolean mobs = Bonth26.on("hbmobs");
-            int shown = 0;
-            for (Entity e : mc.level.entitiesForRendering()) {
-                if (e == mc.player || shown >= 40) continue;
-                boolean pl = e instanceof Player;
-                if (!pl && !(mobs && e instanceof LivingEntity)) continue;
-                if (e.distanceToSqr(mc.player) > 48 * 48) continue;
-                try { if (!mc.player.hasLineOfSight(e)) continue; } catch (Throwable t) { }
-                AABB b = e.getBoundingBox();
-                double[] xs = {b.minX, b.maxX}, ys = {b.minY, b.maxY}, zs = {b.minZ, b.maxZ};
-                double mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9; boolean ok = true;
-                for (double px : xs) for (double py : ys) for (double pz : zs) {
-                    double dx = px - eye.x, dy = py - eye.y, dz = pz - eye.z;
-                    double z = dx * fx + dy * fy + dz * fz;
-                    if (z < 0.2) { ok = false; continue; }
-                    double x = dx * rx + dz * rz, yy = dx * ux + dy * uy + dz * uz;
-                    double sx = W / 2.0 + (x / z) / th * (W / 2.0), sy = H / 2.0 - (yy / z) / tv * (H / 2.0);
-                    mnx = Math.min(mnx, sx); mxx = Math.max(mxx, sx); mny = Math.min(mny, sy); mxy = Math.max(mxy, sy);
-                }
-                if (!ok || mxx < 0 || mnx > W || mxy < 0 || mny > H) continue;
-                border(g, (int) mnx, (int) mny, Math.max(2, (int) (mxx - mnx)), Math.max(2, (int) (mxy - mny)), pl ? cp : cm);
-                shown++;
-            }
-        }
+        if (hb) Hitbox26.render(g, mc, W, H, mc.options.fov().get());
         if (wp) {
             String dim = Bonth26.dim(mc);
             for (Bonth26.Wp w : Bonth26.WAYPOINTS) {

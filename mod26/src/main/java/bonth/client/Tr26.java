@@ -7,6 +7,18 @@ import java.nio.file.Path;
 /** Idioma del mod en 26.x: sale de options.txt (lo pone el launcher). Textos del codigo en espanol -> en / pt. */
 public class Tr26 {
     private static final String[][] ROWS = {
+        {"CPS", "CPS", "CPS"}, {"Memoria", "Memory", "Memoria"}, {"Teclas", "Keys", "Teclas"}, {"Yaw / Pitch", "Yaw / Pitch", "Yaw / Pitch"}, {"Tiempo de juego", "Playtime", "Tempo de jogo"},
+        {"Servidor", "Server", "Servidor"}, {"Un jugador", "Singleplayer", "Um jogador"}, {"Linea de ojos (roja)", "Eye line (red)", "Linha dos olhos (vermelha)"}, {"Linea de mirada", "View line", "Linha de visao"},
+        {"Ocultar tras paredes", "Hide behind walls", "Ocultar atras de paredes"}, {"Screenshots", "Screenshots", "Capturas"}, {"Copiar chat", "Copy chat", "Copiar chat"},
+        {"Captura guardada", "Screenshot saved", "Captura salva"}, {"Captura borrada", "Screenshot deleted", "Captura apagada"}, {"Captura copiada", "Screenshot copied", "Captura copiada"},
+        {"Ruta de la captura copiada", "Screenshot path copied", "Caminho da captura copiado"}, {"No se pudo abrir la captura", "Could not open the screenshot", "Nao foi possivel abrir a captura"},
+        {"No se pudo borrar la captura", "Could not delete the screenshot", "Nao foi possivel apagar a captura"}, {"Abrir", "Open", "Abrir"}, {"Copiar", "Copy", "Copiar"},
+        {"Captura: abrir", "Screenshot: open", "Captura: abrir"}, {"Captura: copiar", "Screenshot: copy", "Captura: copiar"}, {"Captura: borrar", "Screenshot: delete", "Captura: apagar"},
+        {"Buscar...", "Search...", "Buscar..."}, {"OPCIONES", "OPTIONS", "OPCOES"}, {"ACTIVADO", "ENABLED", "ATIVADO"}, {"DESACTIVADO", "DISABLED", "DESATIVADO"}, {"TODOS", "ALL", "TUDO"},
+        {"MECANICAS", "MECHANICS", "MECANICAS"}, {"VISUAL", "VISUAL", "VISUAL"}, {"VOLVER", "BACK", "VOLTAR"}, {"Sin resultados", "No results", "Sem resultados"},
+        {"COPIAR CHAT", "COPY CHAT", "COPIAR CHAT"}, {"COPIAR TODO", "COPY ALL", "COPIAR TUDO"}, {"Haz clic en un mensaje para copiarlo", "Click a message to copy it", "Clique em uma mensagem para copia-la"},
+        {"Mensaje copiado", "Message copied", "Mensagem copiada"}, {"Chat copiado", "Chat copied", "Chat copiado"}, {"No se pudo leer el chat en esta version.", "Could not read the chat in this version.", "Nao foi possivel ler o chat nesta versao."},
+        {"Todavia no hay mensajes", "No messages yet", "Ainda nao ha mensagens"}, {"Color", "Color", "Cor"}, {"Ajustes de la hitbox", "Hitbox settings", "Ajustes da hitbox"},
         {"Coordenadas", "Coordinates", "Coordenadas"}, {"Direccion", "Direction", "Direcao"}, {"Velocidad", "Speed", "Velocidade"},
         {"Hora", "Clock", "Hora"}, {"Armadura", "Armor", "Armadura"}, {"Efectos", "Effects", "Efeitos"}, {"Hitbox", "Hitbox", "Hitbox"},
         {"Hitbox de mobs", "Mob hitbox", "Hitbox de mobs"}, {"Waypoints", "Waypoints", "Waypoints"}, {"MODS", "MODS", "MODS"},

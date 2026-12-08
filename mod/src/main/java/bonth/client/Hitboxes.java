@@ -44,9 +44,15 @@ public class Hitboxes {
         seg(c, project(x1, y1, z1), project(x2, y2, z2), t, col);
     }
 
+    private static boolean vanillaOn;
+
     public static void render(DrawContext c) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.world == null || !Module.HITBOX.on()) return;
+        boolean want = mc.player != null && mc.world != null && Module.HITBOX.on();
+        // Primero se usa la hitbox oficial del juego (la de F3+B), igual que Lunar. Solo si la version no lo permite se dibuja la propia.
+        if (want && !vanillaOn && Compat.vanillaHitbox(true)) vanillaOn = true;
+        else if (!want && vanillaOn) { Compat.vanillaHitbox(false); vanillaOn = false; }
+        if (!want || vanillaOn) return;
         Camera cam = mc.gameRenderer.getCamera();
         if (cam == null) return;
         W = c.getScaledWindowWidth(); H = c.getScaledWindowHeight();

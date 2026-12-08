@@ -16,13 +16,15 @@ import java.util.Properties;
 
 /** Bonth Client para Minecraft 26.x (nombres oficiales de Mojang): HUD, hitboxes con color, waypoints, menu y musica. */
 public class Bonth26 implements ClientModInitializer {
-    public static KeyMapping menuKey, wpKey;
+    public static KeyMapping menuKey, wpKey, chatKey;
     /** id, texto (espanol), activado por defecto, tiene color */
     public record Mod(String id, String label, boolean def) {}
     public static final Mod[] MODS = {
-        new Mod("fps", "FPS", true), new Mod("coords", "Coordenadas", true), new Mod("dir", "Direccion", true), new Mod("speed", "Velocidad", false),
-        new Mod("ping", "Ping", true), new Mod("clock", "Hora", false), new Mod("armor", "Armadura", true), new Mod("effects", "Efectos", true),
-        new Mod("hitbox", "Hitbox", false), new Mod("hbmobs", "Incluir mobs", true), new Mod("waypoints", "Waypoints", true)
+        new Mod("fps", "FPS", true), new Mod("cps", "CPS", false), new Mod("coords", "Coordenadas", true), new Mod("dir", "Direccion", true), new Mod("speed", "Velocidad", false),
+        new Mod("ping", "Ping", true), new Mod("clock", "Hora", false), new Mod("memory", "Memoria", false), new Mod("keys", "Teclas", false), new Mod("armor", "Armadura", true),
+        new Mod("effects", "Efectos", true), new Mod("yawpitch", "Yaw / Pitch", false), new Mod("playtime", "Tiempo de juego", false), new Mod("server", "Servidor", false),
+        new Mod("hitbox", "Hitbox", false), new Mod("hbmobs", "Incluir mobs", true), new Mod("hbeye", "Linea de ojos (roja)", true), new Mod("hblook", "Linea de mirada", true),
+        new Mod("hbwalls", "Ocultar tras paredes", true), new Mod("waypoints", "Waypoints", true), new Mod("screenshots", "Screenshots", true), new Mod("chatcopy", "Copiar chat", true)
     };
     /** Colores ARGB que se pueden elegir. */
     public static final int[] COLORS = {0xFFFFFFFF, 0xFFFF3B3B, 0xFFFF9F1C, 0xFFFFE14D, 0xFF4CD964, 0xFF35D0FF, 0xFF5B7BFF, 0xFFC060FF, 0xFFFF6FB5};
@@ -70,6 +72,10 @@ public class Bonth26 implements ClientModInitializer {
         KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("bonthclient", "keys"));
         menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("Abrir menu de Bonth", InputConstants.KEY_RSHIFT, cat));
         wpKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("Abrir waypoints", InputConstants.KEY_M, cat));
+        chatKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("Copiar chat", InputConstants.KEY_END, cat));
+        Capturas26.kOpen = KeyMappingHelper.registerKeyMapping(new KeyMapping("Captura: abrir", InputConstants.KEY_F6, cat));
+        Capturas26.kCopy = KeyMappingHelper.registerKeyMapping(new KeyMapping("Captura: copiar", InputConstants.KEY_F7, cat));
+        Capturas26.kDel = KeyMappingHelper.registerKeyMapping(new KeyMapping("Captura: borrar", InputConstants.KEY_F8, cat));
         System.err.println("[Bonth] Mod 26.x iniciado");
         ClientTickEvents.END_CLIENT_TICK.register(Bonth26::tick);
         // Boton "Bonth Client" en el menu principal (arriba a la izquierda): abre el menu de mods.
@@ -101,7 +107,9 @@ public class Bonth26 implements ClientModInitializer {
 
     private static void tick(Minecraft mc) {
         Music26.tick(mc);
+        try { Capturas26.tick(mc); } catch (Throwable t) { }
         while (menuKey.consumeClick()) if (screen(mc) == null) open(mc, new BonthMenu26(0));
+        while (chatKey.consumeClick()) if (on("chatcopy") && mc.player != null) open(mc, new ChatCopy26());
         while (wpKey.consumeClick()) if (screen(mc) == null && mc.player != null) open(mc, new BonthMenu26(1));
     }
 
@@ -113,7 +121,7 @@ public class Bonth26 implements ClientModInitializer {
     private static Object call(Object o, String n) {
         try { java.lang.reflect.Method m = o.getClass().getMethod(n); m.setAccessible(true); return m.invoke(o); } catch (Throwable t) { return null; }
     }
-    private static Object screen(Minecraft mc) {
+    static Object screen(Minecraft mc) {
         Object gui = field(mc, "gui");
         if (gui != null) { Object r = call(gui, "screen"); if (r != null) return r; Object f = field(gui, "screen"); if (f != null) return f; if (hasMethod(gui, "screen")) return null; }
         return field(mc, "screen");
@@ -122,7 +130,7 @@ public class Bonth26 implements ClientModInitializer {
         for (java.lang.reflect.Method m : o.getClass().getMethods()) if (m.getName().equals(n)) return true;
         return false;
     }
-    private static void open(Minecraft mc, net.minecraft.client.gui.screens.Screen s) {
+    static void open(Minecraft mc, net.minecraft.client.gui.screens.Screen s) {
         try {
             Object gui = field(mc, "gui");
             if (gui != null) for (java.lang.reflect.Method m : gui.getClass().getMethods())

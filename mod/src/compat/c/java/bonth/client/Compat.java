@@ -40,6 +40,8 @@ import java.util.UUID;
 /** Lo que cambia entre versiones de Minecraft (copia de la era c). */
 public class Compat {
     public static net.minecraft.util.math.Vec3d camPos(net.minecraft.client.render.Camera c) { return c.getCameraPos(); }
+    /** Enciende o apaga la hitbox oficial del juego (F3+B). false = esta version no lo permite y se dibuja la propia. */
+    public static boolean vanillaHitbox(boolean on) { return false; }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerCosmetics() {

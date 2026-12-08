@@ -38,6 +38,8 @@ import java.util.UUID;
 /** Lo que cambia entre versiones de Minecraft (era d (1.21.6 a 1.21.8: dibujo de interfaz nuevo, entrada y render de jugador como en b)). */
 public class Compat {
     public static net.minecraft.util.math.Vec3d camPos(net.minecraft.client.render.Camera c) { return c.getPos(); }
+    /** Enciende o apaga la hitbox oficial del juego (F3+B). false = esta version no lo permite y se dibuja la propia. */
+    public static boolean vanillaHitbox(boolean on) { net.minecraft.client.MinecraftClient.getInstance().getEntityRenderDispatcher().setRenderHitboxes(on); return true; }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void registerCosmetics() {
