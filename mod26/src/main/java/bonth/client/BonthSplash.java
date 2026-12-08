@@ -14,7 +14,7 @@ public class BonthSplash {
 
     private static void draw(GuiGraphicsExtractor c) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.getOverlay() == null) return; // la carga ya termino
+        if (overlay(mc) == null) return; // la carga ya termino
         if (start < 0) { start = System.currentTimeMillis(); MenuMusic.start(); }
         int w = c.guiWidth(), h = c.guiHeight();
         double t = (System.currentTimeMillis() - start) / 1000.0;
@@ -27,5 +27,14 @@ public class BonthSplash {
         Draw.round(c, bx, by, bw, 5, 2, 0x55FFFFFF);
         double p = 1 - Math.exp(-t / 3.5);
         Draw.round(c, bx, by, Math.max(4, (int) (bw * p)), 5, 2, Config.color());
+    }
+
+    /** La pantalla de carga activa de Minecraft; en 26.2+ se movio a Gui, por eso se busca por reflexion. */
+    private static Object overlay(Minecraft mc) {
+        Object o = R26.call(mc, "getOverlay");
+        if (o == null) o = R26.field(mc, "overlay");
+        Object gui = R26.field(mc, "gui");
+        if (o == null && gui != null) { o = R26.call(gui, "getOverlay"); if (o == null) o = R26.field(gui, "overlay"); }
+        return o;
     }
 }
