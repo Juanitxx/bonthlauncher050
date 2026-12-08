@@ -25,7 +25,7 @@ public enum Module {
     STOPWATCH("Cronometro", "Inicia/para/reinicia con una tecla", Category.HUD, Items.BELL, false, true, 5, 361, true, Opt.key("stopwatch", "Tecla del cronometro")),
     PACKDISPLAY("Packs activos", "Resource packs activos", Category.HUD, Items.PAINTING, false, true, 5, 379, true),
     COOLDOWNS("Cooldowns", "Temporizador de perlas, manzanas, escudo y cooldowns del servidor", Category.HUD, Items.SHIELD, false, true, 5, 397, true),
-    WAYPOINTS("Waypoints", "Distancia a tus marcas", Category.HUD, Items.RED_BANNER, true, true, 5, 415, true, Opt.slider("max", "Maximo en la lista", 1, 8, 1, 4),
+    WAYPOINTS("Waypoints", "Distancia a tus marcas", Category.HUD, Compat.item("RED_BANNER", "RED_WOOL"), true, true, 5, 415, true, Opt.slider("max", "Maximo en la lista", 1, 8, 1, 4),
         Opt.key("wpmenu", "Abrir menu de waypoints"), Opt.key("wpadd", "Marcar waypoint (tecla 1)"), Opt.key("wpmod", "Marcar waypoint (tecla 2, opcional)"),
         Opt.toggle("world", "Mostrar marcas en el mundo", true), Opt.toggle("beamon", "Haz de luz (beacon)", true), Opt.toggle("boxon", "Contorno del bloque", true), Opt.slider("beama", "Opacidad del haz %", 20, 100, 5, 60), Opt.toggle("list", "Mostrar lista en el HUD", false)),
     YAWPITCH("Yaw / Pitch", "Hacia donde miras en grados", Category.HUD, Items.PAPER, false, true, 5, 505, true, Opt.toggle("dec", "Decimales", true)),
@@ -44,7 +44,7 @@ public enum Module {
     SHIELDSIZE("Tamano del escudo", "Escudo mas grande o pequeno en primera persona", Category.VISUAL, Items.SHIELD, false, false, 0, 0, true, Opt.slider("size", "Tamano", 0.3, 2.0, 0.1, 1.0)),
     TIMECHANGER("Time Changer", "Fija la hora del dia", Category.VISUAL, Items.CLOCK, false, false, 0, 0, true, Opt.slider("time", "Hora (ticks)", 0, 24000, 500, 6000)),
     WEATHER("Weather Changer", "Fija el clima", Category.VISUAL, Items.WATER_BUCKET, false, false, 0, 0, true, Opt.choice("type", "Clima", 0, "Despejado", "Lluvia", "Tormenta")),
-    HURTCAM("No Hurt Cam", "Quita el tambaleo al recibir dano", Category.VISUAL, Items.RED_DYE, false, false, 0, 0, true),
+    HURTCAM("No Hurt Cam", "Quita el tambaleo al recibir dano", Category.VISUAL, Compat.item("RED_DYE", "REDSTONE"), false, false, 0, 0, true),
     NICKHIDER("Nick Hider", "Oculta tu nombre (chat, tab y sobre tu cabeza) y pone el que quieras", Category.VISUAL, Items.NAME_TAG, false, false, 0, 0, true),
     // ---- Mecanicas ----
     ZOOM("Zoom", "Acerca la vista", Category.MECHANIC, Items.SPYGLASS, true, false, 0, 0, false,

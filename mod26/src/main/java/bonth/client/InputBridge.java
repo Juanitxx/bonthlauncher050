@@ -34,9 +34,10 @@ public abstract class InputBridge extends Screen {
     @Override public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) { return bDrag(e.x(), e.y(), e.button(), dx, dy) || super.mouseDragged(e, dx, dy); }
     @Override public boolean mouseReleased(MouseButtonEvent e) { return bRelease(e.x(), e.y(), e.button()) || super.mouseReleased(e); }
     @Override public boolean mouseScrolled(double mx, double my, double h, double v) { return bScroll(mx, my, h, v) || super.mouseScrolled(mx, my, h, v); }
-    @Override public boolean keyPressed(KeyEvent e) { return bKey(e.key(), e.scancode(), e.modifiers()) || super.keyPressed(e); }
+    @Override public boolean keyPressed(KeyEvent e) { return bKey(e.key(), scan(e), e.modifiers()) || super.keyPressed(e); }
+    private static int scan(KeyEvent e) { Object o = R26.call(e, "scancode"); return o instanceof Integer i ? i : 0; }
     @Override public boolean charTyped(CharacterEvent e) {
         String s = new String(Character.toChars(e.codepoint()));
-        return (!s.isEmpty() && bChar(s.charAt(0), e.modifiers())) || super.charTyped(e);
+        return (!s.isEmpty() && bChar(s.charAt(0), 0)) || super.charTyped(e);
     }
 }

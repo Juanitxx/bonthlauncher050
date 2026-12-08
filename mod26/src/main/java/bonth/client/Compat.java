@@ -22,6 +22,17 @@ public final class Compat {
     public static void rotate(GuiGraphicsExtractor c, float deg) { c.pose().rotate((float) Math.toRadians(deg)); }
     public static void scissor(GuiGraphicsExtractor c, float ox, float oy, float sc, int x1, int y1, int x2, int y2) { c.enableScissor(x1, y1, x2, y2); }
 
+    /** Un item por nombre de campo de Items; prueba varios nombres (algunos cambian entre 26.x). */
+    public static net.minecraft.world.item.Item item(String... names) {
+        for (String n : names) {
+            try {
+                Object o = net.minecraft.world.item.Items.class.getField(n).get(null);
+                if (o instanceof net.minecraft.world.item.Item it) return it;
+            } catch (Throwable ignored) { }
+        }
+        return net.minecraft.world.item.Items.BARRIER;
+    }
+
     /** Dibuja un item (el nombre del metodo cambio entre 1.21.11 y 26.x). */
     public static void item(GuiGraphicsExtractor c, ItemStack s, int x, int y) {
         if (R26.invoke(c, "item", s, x, y)) return;
