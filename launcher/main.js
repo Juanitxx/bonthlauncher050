@@ -282,11 +282,13 @@ function diagnose(dir, code) {
     // Si Java se cae por dentro (codigos como 3221226505 / 3221225477) deja un hs_err con el motivo; el launcher lo pide en logs/.
     try {
       const ld = path.join(dir, 'logs');
-      const hs = fs.existsSync(ld) ? fs.readdirSync(ld).filter(x => /^hs_err/.test(x)).map(x => ({ x, t: fs.statSync(path.join(ld, x)).mtimeMs })).sort((a, b) => b.t - a.t)[0] : null;
+      // Se busca en logs/ y tambien en la carpeta de la instancia (si Java no pudo usar la ruta pedida, lo deja ahi).
+      const hs = [ld, dir].filter(d => fs.existsSync(d)).flatMap(d => fs.readdirSync(d).filter(x => /^hs_err/.test(x)).map(x => ({ x, p: path.join(d, x), t: fs.statSync(path.join(d, x)).mtimeMs }))).sort((a, b) => b.t - a.t)[0] || null;
       if (hs && Date.now() - hs.t < 10 * 60e3) {
-        const hl = fs.readFileSync(path.join(ld, hs.x), 'utf8').split(/\r?\n/);
+        const hl = fs.readFileSync(hs.p, 'utf8').split(/\r?\n/);
         out.push('== ' + hs.x + ' (caida nativa de Java)', ...hl.filter(l => /^# (Problematic frame|[CJVv] |EXCEPTION|SIGSEGV|A fatal|Java VM|Native frames)|^#\s+(C|J|V)\s+\[|Current thread|^Host:|^# Java|^# JRE|vulkan|opengl|nvoglv|atio|ig\d|amdxx|\.dll/i.test(l)).slice(0, 40));
       }
+      else out.push('== sin hs_err: Java no alcanzo a escribir el motivo (probable caida en un hilo nativo: driver de video, SDL o audio)');
       const lo = path.join(ld, 'launcher-output.txt');
       if (fs.existsSync(lo)) out.push('== salida del juego (final)', ...fs.readFileSync(lo, 'utf8').split(/\r?\n/).slice(-25));
     } catch {}

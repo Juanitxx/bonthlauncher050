@@ -12,7 +12,7 @@ const PIVOT = { Head: [0, 24, 0], Body: [0, 24, 0], RightArm: [5, 22, 0], LeftAr
 
 const PARTS = Object.keys(PIVOT);
 const customEmotes = [];
-const KEEP_EMOTES = new Set(['tiritar', 'campanas', 'jojojo', 'regalo', 'muneco', 'villancico', 'patinaje', 'trineo', 'sesenta-siete', 'scooba', 'twerk']); // el resto se quito del catalogo (tambien si aun esta en el servidor)
+const KEEP_EMOTES = new Set(['tiritar', 'campanas', 'jojojo', 'regalo', 'muneco', 'villancico', 'patinaje', 'trineo', 'sesenta-siete', 'scooba', 'twerk', 'jamal']); // el resto se quito del catalogo (tambien si aun esta en el servidor)
 const allEmotes = () => [...EMOTES.filter(e => KEEP_EMOTES.has(e.id)), ...customEmotes];
 function setCustomEmotes(list) { customEmotes.length = 0; customEmotes.push(...list); }
 

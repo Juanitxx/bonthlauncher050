@@ -194,7 +194,9 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
     root, authorization: auth, javaPath,
     version: { number: version, type: 'release' },
     memory: { max: `${ram}G`, min: '1G' },
-    customArgs: [`-XX:ErrorFile=${path.join(dir, 'logs', 'hs_err_%p.log')}`, '-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC', '-XX:G1NewSizePercent=20', '-XX:G1ReservePercent=20', '-XX:MaxGCPauseMillis=50'],
+    customArgs: [`-XX:ErrorFile=${path.join(dir, 'logs', 'hs_err_%p.log')}`, '-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC', '-XX:G1NewSizePercent=20', '-XX:G1ReservePercent=20', '-XX:MaxGCPauseMillis=50',
+      // 26.x (Java 25, LWJGL 3.4): sin esto LWJGL usa su modo viejo de memoria (sun.misc.Unsafe), el que sale en el aviso del log.
+      ...(/^26\./.test(version) ? ['--enable-native-access=ALL-UNNAMED'] : [])],
     overrides: { gameDirectory: dir },
     window: bigWindow()
   };
