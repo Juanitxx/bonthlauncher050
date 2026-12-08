@@ -36,7 +36,7 @@ public class CosmeticsRender {
     public static int drawn;
 
     // ---- Movimiento de la capa (como la de vanilla) y modo elitros ----
-    private static float swing = 6f, lean, wingOpen;
+    private static float swing = 6f, lean, wingOpen, wingAng = 10f;
     private static boolean wearingElytra;
     // Estado por jugador: [0]=swing, [1]=lean, [2]=alas abiertas, [3..5]=ultima posicion, [6]=edad (tick) de esa posicion, [7..9]=velocidad por tick
     /** Se suma una vez por fotograma desde el HUD; sirve para repartir el presupuesto de jugadores dibujados. */
@@ -62,7 +62,8 @@ public class CosmeticsRender {
             used++;
             if (used > 24 || (used > 12 && d2 > 10 * 10)) return false;
         }
-        if (!look.hasCape()) { wearingElytra = false; return true; }
+        boolean wings = look.hasWings();
+        if (!look.hasCape() && !wings) { wearingElytra = false; return true; }
         try {
             double[] st = SMOOTH.computeIfAbsent(p.getUuid(), k -> new double[]{6, 0, 0, p.getX(), p.getY(), p.getZ(), p.age, 0, 0, 0});
             if (p.age != (int) st[6]) {
@@ -83,8 +84,17 @@ public class CosmeticsRender {
             boolean glide = pose.equals("FALL_FLYING") || pose.equals("GLIDING");
             st[0] += (target - st[0]) * 0.22; st[1] += (tl - st[1]) * 0.18; st[2] += ((glide ? 1.0 : 0.0) - st[2]) * 0.15;
             swing = (float) st[0] + flutter; lean = (float) st[1]; wingOpen = (float) st[2]; wearingElytra = elytra;
-        } catch (Throwable t) { swing = 9f; lean = 0f; wingOpen = 0f; wearingElytra = false; }
+            // Alas: aleteo suave en reposo; al correr o caer se pliegan hacia atras (usa el mismo vaiven suavizado de la capa).
+            double tw = System.nanoTime() / 1.0e9;
+            wingAng = (float) (9 + 7 * Math.sin(tw * 2.3 + p.getId()) + Math.max(0, Math.min(55, st[0] - 9)) * 0.5 + 25 * st[2]);
+        } catch (Throwable t) { swing = 9f; lean = 0f; wingOpen = 0f; wearingElytra = false; wingAng = 10f; }
         return true;
+    }
+
+    private static void rotY(MatrixStack m, float x, float z, float deg) {
+        m.translate(x, 0f, z);
+        m.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Y.rotationDegrees(deg));
+        m.translate(-x, 0f, -z);
     }
 
     private static void rot(MatrixStack m, float x, float y, float z, float degX, float degZ) {
@@ -119,6 +129,9 @@ public class CosmeticsRender {
                     if (!parts.left.isEmpty()) { matrices.push(); rot(matrices, 1f / 16f, 0f, 2f / 16f, xA, -zA); sink.part(matrices, parts.left, pv[0], pv[1]); matrices.pop(); }
                 }
             }
+            // Alas con movimiento: cada una gira desde su bisagra en la espalda.
+            if (!parts.wingR.isEmpty()) { matrices.push(); rotY(matrices, -1f / 16f, 2.2f / 16f, wingAng); sink.part(matrices, parts.wingR, pv[0], pv[1]); matrices.pop(); }
+            if (!parts.wingL.isEmpty()) { matrices.push(); rotY(matrices, 1f / 16f, 2.2f / 16f, -wingAng); sink.part(matrices, parts.wingL, pv[0], pv[1]); matrices.pop(); }
             matrices.pop();
         }
     }
@@ -127,7 +140,7 @@ public class CosmeticsRender {
 
     public static void boxes(MatrixStack.Entry en, VertexConsumer vc, int light, List<Look.Cube> cubes, float px, float py) {
         // Presupuesto por fotograma: con muchos jugadores muy detallados juntos, los ultimos se dibujan mas sencillos en vez de bajar los FPS.
-        if (budgetFrame != frame) { budgetFrame = frame; budget = 10000; }
+        if (budgetFrame != frame) { budgetFrame = frame; budget = 24000; }
         if (cubes.size() > budget) return;
         budget -= cubes.size();
         for (Look.Cube c : cubes) box(en, vc, light, c, px, py);

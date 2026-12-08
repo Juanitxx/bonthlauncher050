@@ -155,12 +155,12 @@
       RightArm: [[-150, 3, 3, 0, 0], [0, 0, 0, 0, 0], [-22, 0, 0, 0, 0]], LeftArm: [[-92, 4, 2, 0, 0], [0, 38, 2, 0, 0], [8, 0, 0, 0, 0]],
       Head: [[-8, 0, 0, 0, 0], [0, 4, 1, 0, 0], [-6, 0, 0, 0, 0]], Body: [[4, 2, 2, 0, 0], z, z],
       RightLeg: [[-10, 3, 2, 0, 0], z, [8, 10, 2, 0, 0]], LeftLeg: [[-10, 3, 2, 0, 0], z, [-8, -10, 2, 0, 0]] } },
-    { id: 'jamal', name: 'Jamal Dance', item: 'minecraft:music_disc_chirp', dur: 4, loop: true, parts: {
-      // Como el video: brazos que se cruzan por delante del pecho alternando (uno sube al hombro contrario, el otro sale al lado),
-      // rodillas flexionadas con pasitos y el torso girando con los brazos
-      RightArm: [[-57, -38, 1, 0, 0], z, [8, -38, 1, 0, 0]], LeftArm: [[-57, 38, 1, 0, 0], z, [-8, -38, 1, 0, 0]],
-      Body: [[5, 3, 2, 0, 0], [0, 12, 1, 0, 0], z], Head: [[0, 6, 2, 0, 0], [0, -6, 1, 0, 0], z],
-      RightLeg: [[-6, 12, 1, 0, 0], z, [5, 0, 0, 0, 0]], LeftLeg: [[-6, 12, 1, PI, 0], z, [-5, 0, 0, 0, 0]] } },
+    { id: 'jamal', name: 'Jamal Dance', item: 'minecraft:music_disc_chirp', dur: 4.4444, loop: true, parts: {
+      // Passinho do Jamal (como el video): un brazo cruza por delante del pecho hacia el hombro contrario mientras el otro cae al costado,
+      // alternando; el torso gira hacia el brazo que cruza; pies que tocan el piso con la rodilla hacia dentro (tap-tap-paso) con rebote.
+      RightArm: [[-58, -36, 0.9, 0, 0], [0, -14, 0.9, 0, 0], [6, -32, 0.9, 0, 0]], LeftArm: [[-58, 36, 0.9, 0, 0], [0, -14, 0.9, 0, 0], [-6, -32, 0.9, 0, 0]],
+      Body: [[5, 3, 1.8, 0, 0], [0, 18, 0.9, 0, 0], [0, 3, 0.9, PI / 2, 0]], Head: [[2, 6, 1.8, 0, 0], [0, -10, 0.9, 0, 0], [0, 4, 0.9, PI, 0]],
+      RightLeg: [[-4, 10, 1.8, 0, 0], [0, 18, 0.9, 0, 0], [3, 6, 1.8, 0, 0]], LeftLeg: [[-4, 10, 1.8, PI, 0], [0, 18, 0.9, PI, 0], [-3, 6, 1.8, PI, 0]] } },
     { id: 'penguin', name: 'Baile de Club Penguin', item: 'minecraft:packed_ice', dur: 2.4, loop: true, parts: {
       RightArm: [z, z, [78, 14, 2.5, 0, 0]], LeftArm: [z, z, [-78, 14, 2.5, PI, 0]],
       Body: [[0, 0, 0, 0, 0], [0, 7, 1.25, 0, 0], [0, 5, 1.25, 0, 0]], Head: [[8, 4, 2.5, 0, 0], [0, -9, 1.25, 0, 0], [0, -6, 1.25, 0, 0]],

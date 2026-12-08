@@ -25,7 +25,7 @@ public class Look {
     public record Emote(String id, String name, double dur, boolean loop, Map<String, double[][]> tracks) {}
 
     /** Limite de cajas por jugador (los modelos detallados usan muchas, pero se fusionan y se ocultan las caras interiores). */
-    public static final int MAX_CUBES = 5000;
+    public static final int MAX_CUBES = 8000;
     public final Map<String, List<Cube>> byPart = new LinkedHashMap<>();
     public final List<Emote> emotes = new ArrayList<>();
     public String particle;
@@ -36,6 +36,8 @@ public class Look {
     /** Cajas de una parte ya separadas (fijas / capa / ala izquierda / ala derecha) para no crear listas en cada fotograma. */
     public static final class Parts {
         public final List<Cube> fixed = new ArrayList<>(), cape = new ArrayList<>(), left = new ArrayList<>(), right = new ArrayList<>();
+        /** Alas que aletean (k = 2), separadas por lado. */
+        public final List<Cube> wingL = new ArrayList<>(), wingR = new ArrayList<>();
     }
     private Map<String, Parts> prepared;
 
@@ -46,6 +48,7 @@ public class Look {
         for (Map.Entry<String, List<Cube>> e : byPart.entrySet()) {
             Parts p = new Parts();
             for (Cube c : e.getValue()) {
+                if ((c.kind() & 3) == 2) { if (c.x0() + c.x1() >= 0) p.wingR.add(c); else p.wingL.add(c); continue; }
                 if ((c.kind() & 3) != 1) { p.fixed.add(c); continue; }
                 p.cape.add(c);
                 if (c.poly() != null) { if ((c.x0() + c.x1()) >= 0) p.right.add(c); else p.left.add(c); }
@@ -63,6 +66,7 @@ public class Look {
     }
 
     public boolean hasCape() { for (Parts p : parts().values()) if (!p.cape.isEmpty()) return true; return false; }
+    public boolean hasWings() { for (Parts p : parts().values()) if (!p.wingL.isEmpty() || !p.wingR.isEmpty()) return true; return false; }
 
     public boolean isEmpty() { return cubeCount == 0 && particle == null; }
 

@@ -99,7 +99,6 @@ const CATS = [
   { id: 'alas', name: 'Alas', slot: 'back' },
   { id: 'espalda', name: 'Espalda', slot: 'back' },
   { id: 'capas', name: 'Capas', slot: 'cape' },
-  { id: 'paises', name: 'Capas de paises', slot: 'cape' },
   { id: 'guantes', name: 'Guantes', slot: 'gloves' },
   { id: 'zapatos', name: 'Zapatos', slot: 'shoes' },
   { id: 'mascotas', name: 'Mascotas', slot: 'aura' },
@@ -110,7 +109,7 @@ function catOf(it) {
   if (slot === 'face') return 'rostro';
   if (slot === 'gloves') return 'guantes';
   if (slot === 'shoes') return 'zapatos';
-  if (slot === 'cape') return id.startsWith('capa-pais-') ? 'paises' : 'capas';
+  if (slot === 'cape') return 'capas'; // las capas de paises van junto a las demas capas
   if (slot === 'back') return id.startsWith('alas-') ? 'alas' : 'espalda';
   if (slot === 'aura') return id.startsWith('mascota-') ? 'mascotas' : 'auras';
   if (slot === 'hat') {
@@ -126,7 +125,7 @@ const NAMES = Object.fromEntries(L.map(i => [i.name, [i.tr.en, i.tr.pt]]));
 Object.assign(NAMES, {
   'Bandanas': ['Bandanas', 'Bandanas'], 'Sombreros': ['Hats', 'Chapeus'], 'Cascos': ['Helmets', 'Capacetes'], 'Coronas y aros': ['Crowns & halos', 'Coroas e aureolas'], 'Orejas y cuernos': ['Ears & horns', 'Orelhas e chifres'],
   'Alas': ['Wings', 'Asas'], 'Capas de paises': ['Country capes', 'Capas de paises'], 'Mascotas': ['Pets', 'Mascotes'], 'Todo': ['All', 'Tudo'],
-  'Dragoncito': ['Baby dragon', 'Dragaozinho'], 'Fantasma amigo': ['Friendly ghost', 'Fantasma amigo'], 'Slime saltarin': ['Bouncy slime', 'Slime saltitante'], 'Muneco de nieve': ['Snowman', 'Boneco de neve']
+  'Dragoncito': ['Baby dragon', 'Dragaozinho'], 'Fantasma amigo': ['Friendly ghost', 'Fantasma amigo'], 'Slime saltarin': ['Bouncy slime', 'Slime saltitante'], 'Muneco de nieve': ['Snowman', 'Boneco de neve'], 'Casco osito navideno': ['Christmas teddy helmet', 'Capacete ursinho natalino']
 });
 
 // Cosmeticos exclusivos: solo se pueden usar si se reclama un codigo que los incluya (o eres el owner).

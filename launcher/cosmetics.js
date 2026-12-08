@@ -620,17 +620,17 @@ function lookData(equipped, extra, emoteIds, slim) {
     if (item.particle && item.particle.split('+').every(x => PARTICLES.includes(x))) particle = item.particle;
     if (slot === 'cape') cape = true;
     for (const q of item.cubes || []) if (PARTS.includes(q.part)) {
-      if (q.poly) { cubes.push({ p: q.part, v: q.poly, c: q.pc.map(hexOf), ...(slot === 'cape' ? { k: 1 } : {}), ...(q.b ? { b: q.b } : {}), ...(q.s ? { s: q.s } : {}) }); continue; }
+      if (q.poly) { cubes.push({ p: q.part, v: q.poly, c: q.pc.map(hexOf), ...(slot === 'cape' ? { k: 1 } : q.wing ? { k: 2 } : {}), ...(q.b ? { b: q.b } : {}), ...(q.s ? { s: q.s } : {}) }); continue; }
       const f = q.from.map(r2), t = q.to.map(r2);
       // Skin slim: el brazo mide 3 px en vez de 4, asi que lo que va en el brazo se acerca 1 px por el lado de afuera.
       if (slim && q.part === 'RightArm') t[0] = Math.max(f[0] + 0.4, t[0] - 1);
       if (slim && q.part === 'LeftArm') f[0] = Math.min(t[0] - 0.4, f[0] + 1);
-      cubes.push({ p: q.part, f, t, c: hexOf(q.color), ...(slot === 'cape' ? { k: 1 } : {}), ...(q.spin ? { s: Math.round(q.spin * 10) / 10 } : {}), ...(q.bob ? { b: q.bob } : {}), ...(q.m ? { m: q.m } : {}) });
+      cubes.push({ p: q.part, f, t, c: hexOf(q.color), ...(slot === 'cape' ? { k: 1 } : q.wing ? { k: 2 } : {}), ...(q.spin ? { s: Math.round(q.spin * 10) / 10 } : {}), ...(q.bob ? { b: q.bob } : {}), ...(q.m ? { m: q.m } : {}) });
     }
   }
   const emotes = (emoteIds || []).map(id => allEmotes().find(e => e.id === id)).filter(Boolean).slice(0, 8)
     .map(e => ({ id: e.id, name: e.name, dur: e.dur, loop: !!e.loop, parts: e.parts }));
-  return { cubes: cubes.slice(0, 5000), particle, emotes, cape };
+  return { cubes: cubes.slice(0, 8000), particle, emotes, cape };
 }
 
 // equipped: { slot: id }. Los ids "propio:archivo.bbmodel" son modelos subidos. emotes: [ids] (maximo 8).
@@ -663,6 +663,17 @@ function build(instance, equipped, uploads, emotes) {
 }
 
 require('./curate').apply(ITEMS); // catalogo final: gratis sencillos + premium por codigo + capas secretas
+// Modelos premium nuevos (mallas lisas, a la medida de la cabeza): reemplazan a los del mismo id.
+{
+  const PM = require('./premium').build();
+  for (const it of ITEMS) if (PM[it.id]) it.cubes = PM[it.id];
+  for (const it of ITEMS) {
+    // Alas: se mueven con el jugador (aleteo suave y se pliegan al correr), como una capa.
+    if (it.slot === 'back' && it.id.startsWith('alas-')) for (const q of it.cubes || []) q.wing = 1;
+    // Mascotas: flotan subiendo y bajando, como un fantasma.
+    if (it.id.startsWith('mascota-')) for (const q of it.cubes || []) { if (q.poly) q.b = q.b || 1.2; else q.bob = q.bob || 1.2; }
+  }
+}
 // Zapatos: la bota debe sobresalir de la pierna tambien por los lados (si no, de perfil la pierna la tapa y se ve z-fighting).
 for (const it of ITEMS) if (it.slot === 'shoes') (it.cubes || []).forEach((q, n) => { if (!q.poly && q.from && q.to && !q.wide) {
   q.from = [q.from[0] - 0.3, q.from[1] - (n % 2 && q.from[1] === 0 ? 0.03 : 0), q.from[2]]; q.to = [q.to[0] + 0.3, q.to[1], q.to[2]]; q.wide = 1;

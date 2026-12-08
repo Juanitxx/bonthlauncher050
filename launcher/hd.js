@@ -262,6 +262,65 @@ function snowmanPet() {
   ], [6.8, 22.4, -4.6, 14.8, 34.6, 4], 0.75);
 }
 
+// Casco de osito navideno: la cabeza entera queda dentro de una cabeza de oso redondeada, con hocico, orejas, mejillas,
+// mono rojo en el cuello y un gorro de Papa Noel encima (cubre todo, como un casco).
+function bearHelmet() {
+  const FUR = ['#7a4a22', '#9a6232', '#b97c45', '#d39858', '#e2ad6e'];
+  const LIGHT = ['#c99a6a', '#e0b88a', '#f0d2a8', '#f8e3c4'];
+  const RED = ['#7d0c14', '#a8141e', '#cf2230', '#e9474f'];
+  // superelipsoide (esquinas redondeadas pero cubre toda la cabeza 8x8x8)
+  const sup = (c, r, n = 4) => (x, y, z) => { const d = Math.pow(Math.abs((x - c[0]) / r[0]) ** n + Math.abs((y - c[1]) / r[1]) ** n + Math.abs((z - c[2]) / r[2]) ** n, 1 / n); return d < 1 ? 1 - d : 0; };
+  const head = sculpt('Head', [-6.6, 22.6, -6.8, 6.6, 35.6, 6.0], 0.55, solid([
+    // ojos (negros con brillo)
+    { s: ELL([-1.75, 29.55, -5.62], [0.22, 0.22, 0.2]), pal: ['#ffffff'], fixed: 0 },
+    { s: ELL([2.25, 29.55, -5.62], [0.22, 0.22, 0.2]), pal: ['#ffffff'], fixed: 0 },
+    { s: ELL([-2.0, 29.2, -5.25], [0.75, 0.85, 0.45]), pal: ['#0d0d10'], fixed: 0 },
+    { s: ELL([2.0, 29.2, -5.25], [0.75, 0.85, 0.45]), pal: ['#0d0d10'], fixed: 0 },
+    // nariz y boca
+    { s: ELL([0, 27.75, -6.35], [0.95, 0.62, 0.55]), pal: ['#2a170d', '#4a2a18'], c: [0, 28.2, -6.0] },
+    { s: cap([0, 27.2, -6.25], [0, 26.3, -6.2], 0.18), pal: ['#2a170d'], fixed: 0 },
+    { s: cap([0, 26.3, -6.15], [-0.9, 25.9, -6.0], 0.17), pal: ['#2a170d'], fixed: 0 },
+    { s: cap([0, 26.3, -6.15], [0.9, 25.9, -6.0], 0.17), pal: ['#2a170d'], fixed: 0 },
+    // hocico claro
+    { s: ELL([0, 26.7, -5.25], [2.5, 1.85, 1.25]), pal: LIGHT, c: [0, 27.4, -6.4] },
+    // mejillas rosadas
+    { s: ELL([-3.4, 27.1, -4.75], [0.85, 0.55, 0.5]), pal: ['#f07f86'], fixed: 0 },
+    { s: ELL([3.4, 27.1, -4.75], [0.85, 0.55, 0.5]), pal: ['#f07f86'], fixed: 0 },
+    // mono rojo en el cuello
+    { s: ELL([0, 23.7, -5.85], [0.62, 0.62, 0.5]), pal: RED.slice(0, 3), c: [0, 24, -6.4] },
+    { s: ELL([-1.5, 23.75, -5.55], [1.35, 0.95, 0.55]), pal: RED, c: [-1.5, 24.2, -6.2] },
+    { s: ELL([1.5, 23.75, -5.55], [1.35, 0.95, 0.55]), pal: RED, c: [1.5, 24.2, -6.2] },
+    // orejas (salen a los lados por debajo del gorro), interior claro
+    { s: ELL([-4.5, 33.5, -0.75], [1.1, 1.1, 0.5]), pal: LIGHT, c: [-4.5, 33.8, -1.6] },
+    { s: ELL([4.5, 33.5, -0.75], [1.1, 1.1, 0.5]), pal: LIGHT, c: [4.5, 33.8, -1.6] },
+    { s: ELL([-4.6, 33.6, -0.2], [1.7, 1.7, 0.9]), pal: FUR, c: [-4.6, 34.1, -1.2] },
+    { s: ELL([4.6, 33.6, -0.2], [1.7, 1.7, 0.9]), pal: FUR, c: [4.6, 34.1, -1.2] },
+    // borde de pelo blanco en la base (cuello)
+    { s: (x, y, z) => (y < 23.9 ? sup([0, 23.4, -0.1], [5.85, 0.75, 5.85], 3)(x, y, z) : 0), pal: WHITE, c: [0, 24.4, 0] },
+    // cabeza
+    { s: sup([0, 28.1, -0.1], [5.45, 5.15, 5.45]), pal: FUR, c: [0.4, 29.4, -2.2] }
+  ]));
+  // Gorro de Papa Noel encima de la cabeza del oso, un poco mas grande y alto que el normal
+  const Y0 = 33.2, axis = t => [3.8 * t * t * t + 0.4 * t, Y0 + 0.4 + 7.6 * t - 5.2 * t * t, 1.0 + 1.4 * t * t];
+  const A = Array.from({ length: 37 }, (_, i) => axis(i / 36));
+  const rad = t => 3.7 * Math.pow(1 - t, 0.9) + 0.8;
+  const tip = axis(1), pom = [tip[0] + 0.2, tip[1] - 1.2, tip[2] + 0.6];
+  const hat = sculpt('Head', [-6.8, 31.8, -6.6, 9.2, 41.8, 7.4], 0.75, (x, y, z) => {
+    const rho = Math.pow(Math.abs(x) ** 3 + Math.abs(z - 1.0) ** 3, 1 / 3);
+    const dp = Math.hypot(x - pom[0], y - pom[1], z - pom[2]);
+    if (dp < 1.9) return ramp(WHITE, lit([x - pom[0], y - pom[1], z - pom[2]]));
+    const db = Math.hypot(rho - 3.9, y - (Y0 - 0.1));
+    if (db < 1.0) return ramp(WHITE, lit([x * 0.4, (y - Y0) * 2 + 0.5, z * 0.4]));
+    if (y < Y0 - 0.4) return null;
+    let bestIn = -1, bi = 0;
+    for (let q = 0; q < A.length; q++) { const m = rad(q / 36) - Math.hypot(x - A[q][0], y - A[q][1], z - A[q][2]); if (m > bestIn) { bestIn = m; bi = q; } }
+    if (bestIn < 0) return null;
+    const a = A[bi];
+    return ramp(REDS, lit([x - a[0], y - a[1] + 0.3, z - a[2]]));
+  });
+  return [...head, ...hat];
+}
+
 // id -> cubos (reemplaza los modelos simples del mismo id)
 function build() {
   const wingPair = f => [...f(1), ...f(-1)];
@@ -282,6 +341,7 @@ function build() {
   out['alas-mariposa'] = bt('#ff9a3c', '#ffd23f', '#2a1208', '#ffffff', 1.05);
   out['alas-hada'] = bt('#ff8ad8', '#8ae8ff', '#6a2c8f', '#ffffff', 1.0);
   out['gorro-santa'] = santaHat();
+  out['casco-osito'] = bearHelmet();
   out['aureola'] = halo(true);
   out['halo'] = halo(false);
   out['corona'] = crown();
@@ -302,7 +362,8 @@ const NEW = [
   { id: 'mascota-dragon', slot: 'aura', name: 'Dragoncito' },
   { id: 'mascota-fantasma', slot: 'aura', name: 'Fantasma amigo' },
   { id: 'mascota-slime', slot: 'aura', name: 'Slime saltarin' },
-  { id: 'mascota-muneco', slot: 'aura', name: 'Muneco de nieve' }
+  { id: 'mascota-muneco', slot: 'aura', name: 'Muneco de nieve' },
+  { id: 'casco-osito', slot: 'hat', name: 'Casco osito navideno' }
 ];
 
 module.exports = { build, NEW };

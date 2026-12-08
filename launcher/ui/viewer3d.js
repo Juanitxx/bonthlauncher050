@@ -102,12 +102,16 @@
         if (p) { const pv = PIV[part]; v = [v[0] - pv[0], v[1] - pv[1], v[2] - pv[2]]; v = rz(ry(rx(v, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); v = [v[0] + pv[0], v[1] + pv[1], v[2] + pv[2]]; }
         return v;
       };
+      // Alas: aletean desde su bisagra en la espalda (como en el juego).
+      const wA = (9 + 7 * Math.sin(t * 2.3)) * D2R;
+      const wing = (v, sd) => { const a = sd * wA, dx = v[0] - sd, dz = v[2] - 2.2; return [sd + dx * Math.cos(a) - dz * Math.sin(a), v[1], 2.2 + dx * Math.sin(a) + dz * Math.cos(a)]; };
       const view = (v) => { v = [v[0], v[1] - this.focus.cy, v[2]]; return rx(ry(v, this.yaw), this.pitch); };
       const viewN = (n, part) => { const p = pose[part]; if (p) n = rz(ry(rx(n, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); return rx(ry(n, this.yaw), this.pitch); };
       for (const b of boxes) {
         if (b.poly) { // malla lisa: cuadrilatero con degradado de color por vertice
-          const ang = (b.spin || 0) * (now / 1000) * D2R, bobY = (b.bob || 0) * Math.sin(now / 1000 * 2.618);
-          const q = [0, 1, 2, 3].map(i => { let v = [b.poly[i * 3], b.poly[i * 3 + 1], b.poly[i * 3 + 2]]; if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part, b.cl)); });
+          const ang = (b.spin || 0) * (now / 1000) * D2R, bobY = (b.bob || b.b || 0) * Math.sin(now / 1000 * 2.618);
+          const sd = b.wing ? (b.poly[0] + b.poly[3] + b.poly[6] + b.poly[9] >= 0 ? 1 : -1) : 0;
+          const q = [0, 1, 2, 3].map(i => { let v = [b.poly[i * 3], b.poly[i * 3 + 1], b.poly[i * 3 + 2]]; if (sd) v = wing(v, sd); if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part, b.cl)); });
           const e1 = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]], e2 = [q[3][0] - q[0][0], q[3][1] - q[0][1], q[3][2] - q[0][2]];
           faces.push({ vs: q, z: (q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4, late: 0, light: 1, rect: null, grad: b.pc.map(hex), fill: null, e1, e2, cl: b.cl });
           continue;

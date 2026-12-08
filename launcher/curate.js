@@ -79,7 +79,7 @@ NEW.push({ id: 'aura-viento', slot: 'aura', name: 'Aura de viento oscuro', parti
 const FREE = ['gorra-roja', 'gorra-azul', 'gorro-lana', 'auriculares', 'orejas-oso', 'gafas-sol', 'bigote', 'parche', 'mochila', 'guantes-boxeo', 'aura-musical'];
 // Por codigo: los buenos
 const PREMIUM = [
-  'gorro-santa', 'santa-beard', 'reno', 'saco-regalos', 'mascota-muneco', 'botas-santa', 'aura-escarcha',
+  'gorro-santa', 'casco-osito', 'santa-beard', 'reno', 'saco-regalos', 'mascota-muneco', 'botas-santa', 'aura-escarcha',
   'alas-obsidiana', 'alas-angel', 'alas-fenix', 'alas-dragon', 'alas-prisma', 'alas-oro-blanco', 'alas-morpho', 'alas-mariposa-noche', 'alas-blancas',
   'corona-rubi', 'corona-esmeralda', 'corona-plata', 'halo', 'halo-oscuro', 'sombrero-mago', 'samurai', 'orejas-gato-rosa',
   'mochila-astronauta', 'jetpack',
