@@ -64,17 +64,23 @@ public class BonthMenu26 extends Screen {
     }
 
     /** Escribe en el buscador leyendo el teclado directamente (letras, numeros, espacio y borrar). */
+    private static java.lang.reflect.Method glfwGetKey;
+    private static boolean down(long win, int key) throws Exception {
+        if (glfwGetKey == null) glfwGetKey = Class.forName("org.lwjgl.glfw.GLFW").getMethod("glfwGetKey", long.class, int.class);
+        return ((Integer) glfwGetKey.invoke(null, win, key)) == 1;
+    }
+
     private void typing() {
         long win = R26.window(Minecraft.getInstance());
         if (win == 0L) return;
         try {
             for (int k = 32; k <= 90; k++) {
                 if (k != 32 && (k < 48 || k > 57) && (k < 65 || k > 90)) continue;
-                boolean d = org.lwjgl.glfw.GLFW.glfwGetKey(win, k) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+                boolean d = down(win, k);
                 if (d && !prevKey[k] && search.length() < 24) { search += (char) k; rowScroll = 0; }
                 prevKey[k] = d;
             }
-            boolean bs = org.lwjgl.glfw.GLFW.glfwGetKey(win, 259) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+            boolean bs = down(win, 259);
             if (bs && !prevKey[259] && !search.isEmpty()) { search = search.substring(0, search.length() - 1); rowScroll = 0; }
             prevKey[259] = bs;
         } catch (Throwable t) { }
