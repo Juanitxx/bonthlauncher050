@@ -42,6 +42,7 @@
       "names-node.js",
       "real.js",
       "sculpt.js",
+      "premium.js",
       "build/icon.png"
     ],
     "extraResources": [
