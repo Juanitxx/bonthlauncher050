@@ -7,30 +7,43 @@ import java.lang.reflect.Method;
 final class R26 {
     private R26() { }
 
-    // Cache de busquedas: antes cada llamada recorria todos los metodos/campos de la clase (Options tiene cientos) y se hacia varias veces por cuadro en el HUD.
-    private static final java.util.concurrent.ConcurrentHashMap<Class<?>, java.util.concurrent.ConcurrentHashMap<String, Object>> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    // Cache de busquedas por clase y nombre, sin armar Strings en cada llamada (antes "m#"+nombre+"#"+n creaba basura varias veces por cuadro en el HUD).
+    // Por nombre se guarda un arreglo por cantidad de argumentos: Method, MISSING o null (aun sin buscar).
+    private static final java.util.concurrent.ConcurrentHashMap<Class<?>, Names> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     private static final Object MISSING = new Object();
+    private static final int MAX_ARGS = 10;
 
-    private static java.util.concurrent.ConcurrentHashMap<String, Object> cache(Class<?> c) { return CACHE.computeIfAbsent(c, k -> new java.util.concurrent.ConcurrentHashMap<>()); }
+    private static final class Names {
+        final java.util.concurrent.ConcurrentHashMap<String, Object> fields = new java.util.concurrent.ConcurrentHashMap<>();
+        final java.util.concurrent.ConcurrentHashMap<String, Object[]> methods = new java.util.concurrent.ConcurrentHashMap<>();
+        final java.util.concurrent.ConcurrentHashMap<String, Object[]> publics = new java.util.concurrent.ConcurrentHashMap<>();
+        final java.util.concurrent.ConcurrentHashMap<String, int[]> misses = new java.util.concurrent.ConcurrentHashMap<>();
+    }
+
+    private static Names cache(Class<?> c) {
+        Names n = CACHE.get(c);
+        return n != null ? n : CACHE.computeIfAbsent(c, k -> new Names());
+    }
 
     static Object field(Object o, String n) {
         if (o == null) return null;
-        var cc = cache(o.getClass());
-        Object hit = cc.get("f#" + n);
+        Names cc = cache(o.getClass());
+        Object hit = cc.fields.get(n);
         if (hit == MISSING) return null;
         if (hit instanceof Field f) { try { return f.get(o); } catch (Throwable t) { return null; } }
         for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) {
-            try { Field f = c.getDeclaredField(n); f.setAccessible(true); cc.put("f#" + n, f); return f.get(o); } catch (NoSuchFieldException e) { } catch (Throwable t) { return null; }
+            try { Field f = c.getDeclaredField(n); f.setAccessible(true); cc.fields.put(n, f); return f.get(o); } catch (NoSuchFieldException e) { } catch (Throwable t) { return null; }
         }
-        cc.put("f#" + n, MISSING);
+        cc.fields.put(n, MISSING);
         return null;
     }
 
     static Object call(Object o, String n, Object... a) {
-        if (o == null) return null;
-        var cc = cache(o.getClass());
-        String key = "m#" + n + "#" + a.length;
-        Object hit = cc.get(key);
+        if (o == null || a.length > MAX_ARGS) return null;
+        Names cc = cache(o.getClass());
+        Object[] slots = cc.methods.get(n);
+        if (slots == null) slots = cc.methods.computeIfAbsent(n, k -> new Object[MAX_ARGS + 1]);
+        Object hit = slots[a.length];
         if (hit == MISSING) return null;
         if (hit instanceof Method m) {
             try { return m.invoke(o, a); }
@@ -42,26 +55,58 @@ final class R26 {
             for (Method m : c.getDeclaredMethods()) {
                 if (!m.getName().equals(n) || m.getParameterCount() != a.length) continue;
                 any = true;
-                try { m.setAccessible(true); Object r = m.invoke(o, a); cc.put(key, m); return r; } catch (Throwable t) { }
+                try { m.setAccessible(true); Object r = m.invoke(o, a); slots[a.length] = m; return r; } catch (java.lang.reflect.InvocationTargetException e) { slots[a.length] = m; return null; } catch (Throwable t) { }
             }
         }
         for (Method m : o.getClass().getMethods()) {
             if (!m.getName().equals(n) || m.getParameterCount() != a.length) continue;
             any = true;
-            try { Object r = m.invoke(o, a); cc.put(key, m); return r; } catch (Throwable t) { }
+            try { Object r = m.invoke(o, a); slots[a.length] = m; return r; } catch (java.lang.reflect.InvocationTargetException e) { slots[a.length] = m; return null; } catch (Throwable t) { }
         }
-        if (!any) cc.put(key, MISSING);
+        // Si existe pero nunca acepta estos argumentos, tras unos intentos se deja de buscar (antes recorria la clase entera en cada cuadro).
+        if (!any || giveUp(cc, n, a.length)) slots[a.length] = MISSING;
         return null;
+    }
+
+    private static boolean giveUp(Names cc, String n, int args) {
+        int[] c = cc.misses.computeIfAbsent(n, k -> new int[MAX_ARGS + 1]);
+        return ++c[args] >= 8;
     }
 
     /** Llama al primer metodo publico con ese nombre y esa cantidad de argumentos; devuelve si pudo. */
     static boolean invoke(Object o, String n, Object... a) {
-        if (o == null) return false;
+        if (o == null || a.length > MAX_ARGS) return false;
+        Names cc = cache(o.getClass());
+        Object[] slots = cc.publics.get(n);
+        if (slots == null) slots = cc.publics.computeIfAbsent(n, k -> new Object[MAX_ARGS + 1]);
+        Object hit = slots[a.length];
+        if (hit == MISSING) return false;
+        if (hit instanceof Method m) {
+            try { m.invoke(o, a); return true; }
+            catch (java.lang.reflect.InvocationTargetException e) { return true; }
+            catch (Throwable t) { }
+        }
+        boolean any = false;
         for (Method m : o.getClass().getMethods()) {
             if (!m.getName().equals(n) || m.getParameterCount() != a.length) continue;
-            try { m.invoke(o, a); return true; } catch (Throwable t) { }
+            any = true;
+            try { m.invoke(o, a); slots[a.length] = m; return true; }
+            catch (java.lang.reflect.InvocationTargetException e) { slots[a.length] = m; return true; }
+            catch (Throwable t) { }
         }
+        if (!any || giveUp(cc, "#" + n, a.length)) slots[a.length] = MISSING;
         return false;
+    }
+
+    /** Minecraft 26.3+ usa SDL en vez de GLFW para la ventana, el teclado y el raton. Se mira sin cargar la libreria nativa. */
+    private static Boolean sdl;
+    static boolean sdl() {
+        if (sdl == null) {
+            boolean s;
+            try { Class.forName("org.lwjgl.sdl.SDLVideo", false, R26.class.getClassLoader()); s = true; } catch (Throwable t) { s = false; }
+            sdl = s;
+        }
+        return sdl;
     }
 
     /** Crea una pantalla de Minecraft por nombre de clase (los paquetes cambian entre versiones); null si no existe. */

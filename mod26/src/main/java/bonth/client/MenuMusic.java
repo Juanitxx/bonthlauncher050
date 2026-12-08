@@ -18,6 +18,8 @@ public class MenuMusic {
 
     public static void start() {
         if (clip != null || starting || failed || !Config.data.music || Config.data.musicVolume <= 0f) return;
+        // 26.3+ (SDL): el audio de Java (DirectSound) arrancando a la vez que SDL carga el juego puede tumbarlo de forma nativa; ahi la musica empieza al terminar la carga.
+        if (R26.sdl() && BonthSplash.loading(net.minecraft.client.Minecraft.getInstance())) return;
         starting = true;
         Thread t = new Thread(() -> {
             try (InputStream raw = MenuMusic.class.getResourceAsStream("/assets/bonthclient/music/menu.wav")) {

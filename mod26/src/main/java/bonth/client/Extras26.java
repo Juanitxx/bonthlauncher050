@@ -106,6 +106,8 @@ final class Extras26 {
     private static void maximize(Minecraft mc) {
         if (maximized || R26.call(mc, "getWindow") == null) return;
         maximized = true;
+        // 26.3+ usa SDL: llamar a GLFW con una ventana de SDL puede tumbar el juego de forma nativa (codigo 3221225477). Ahi no se toca.
+        if (R26.sdl()) return;
         try {
             Class<?> g = Class.forName("org.lwjgl.glfw.GLFW");
             long w = (Long) g.getMethod("glfwGetCurrentContext").invoke(null);

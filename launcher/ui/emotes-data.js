@@ -155,6 +155,11 @@
       RightArm: [[-150, 3, 3, 0, 0], [0, 0, 0, 0, 0], [-22, 0, 0, 0, 0]], LeftArm: [[-92, 4, 2, 0, 0], [0, 38, 2, 0, 0], [8, 0, 0, 0, 0]],
       Head: [[-8, 0, 0, 0, 0], [0, 4, 1, 0, 0], [-6, 0, 0, 0, 0]], Body: [[4, 2, 2, 0, 0], z, z],
       RightLeg: [[-10, 3, 2, 0, 0], z, [8, 10, 2, 0, 0]], LeftLeg: [[-10, 3, 2, 0, 0], z, [-8, -10, 2, 0, 0]] } },
+    { id: 'jamal', name: 'Jamal Dance', item: 'minecraft:music_disc_chirp', dur: 4, loop: true, parts: {
+      // Rebote de hombros y rodillas al ritmo, brazos balanceandose de lado a lado y cabeza marcando el beat
+      Body: [[6, 4, 2, 0, 0], [0, 16, 1, 0, 0], [0, 5, 1, PI / 2, 0]], Head: [[4, 10, 2, 0, 0], [0, 14, 1, PI, 0], z],
+      RightArm: [[-40, 30, 1, 0, 0], z, [20, 15, 2, 0, 0]], LeftArm: [[-40, 30, 1, PI, 0], z, [-20, 15, 2, PI, 0]],
+      RightLeg: [[-8, 14, 2, 0, 0], z, [6, 0, 0, 0, 0]], LeftLeg: [[-8, 14, 2, PI, 0], z, [-6, 0, 0, 0, 0]] } },
     { id: 'penguin', name: 'Baile de Club Penguin', item: 'minecraft:packed_ice', dur: 2.4, loop: true, parts: {
       RightArm: [z, z, [78, 14, 2.5, 0, 0]], LeftArm: [z, z, [-78, 14, 2.5, PI, 0]],
       Body: [[0, 0, 0, 0, 0], [0, 7, 1.25, 0, 0], [0, 5, 1.25, 0, 0]], Head: [[8, 4, 2.5, 0, 0], [0, -9, 1.25, 0, 0], [0, -6, 1.25, 0, 0]],

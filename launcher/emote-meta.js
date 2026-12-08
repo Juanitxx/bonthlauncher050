@@ -7,7 +7,7 @@ const CATS = [
 ];
 const BY = {
   navidad: ['tiritar', 'campanas', 'jojojo', 'regalo', 'muneco', 'villancico', 'patinaje', 'trineo'],
-  virales: ['penguin', 'dab', 'floss', 'gangnam', 'macarena', 'moonwalk', 'mono', 'hiphop', 'conga', 'cepillado', 'zombi', 'pollito'],
+  virales: ['penguin', 'jamal', 'dab', 'floss', 'gangnam', 'macarena', 'moonwalk', 'mono', 'hiphop', 'conga', 'cepillado', 'zombi', 'pollito'],
   exclusivos: ['sesenta-siete', 'scooba', 'twerk']
 };
 const SOUND = ['sesenta-siete', 'scooba']; // assets/bonthclient/emotesfx/<id>.wav

@@ -37,6 +37,8 @@ public class BonthSplash {
         return fontOk;
     }
 
+    static boolean loading(Minecraft mc) { try { return overlay(mc) != null; } catch (Throwable t) { return false; } }
+
     /** La pantalla de carga activa de Minecraft; en 26.2+ se movio a Gui, por eso se busca por reflexion. */
     private static Object overlay(Minecraft mc) {
         Object o = R26.call(mc, "getOverlay");

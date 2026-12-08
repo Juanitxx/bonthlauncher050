@@ -62,6 +62,9 @@ public class Hud {
         return new int[]{Math.round(size[0] * sc), Math.round(size[1] * sc)};
     }
 
+    private static final DateTimeFormatter H24 = DateTimeFormatter.ofPattern("HH:mm"), H12 = DateTimeFormatter.ofPattern("hh:mm a");
+    private static final java.util.EnumMap<Module, Object[]> LINE_CACHE = new java.util.EnumMap<>(Module.class);
+
     private static int textColor(Module m) { return Config.COLORS[Math.floorMod((int) m.num("color"), Config.COLORS.length)]; }
 
     private static int[] content(GuiGraphicsExtractor c, Module m, boolean editing) {
@@ -110,7 +113,13 @@ public class Hud {
         }
         if (m == Module.COOLDOWNS) return cooldowns(c, mc, p, m, editing, bg, col);
         if (m == Module.EFFECTS) return effects(c, p, m, editing, bg, col);
-        List<String> lines = new ArrayList<>();
+        // El texto de los modulos se recalcula 10 veces por segundo, no en cada cuadro (menos String.format y basura para el recolector = menos bajones).
+        long now = System.currentTimeMillis();
+        Object[] cached = editing ? null : LINE_CACHE.get(m);
+        List<String> lines;
+        if (cached != null && now - (Long) cached[0] < 100) { @SuppressWarnings("unchecked") List<String> l = (List<String>) cached[1]; lines = l; col = (Integer) cached[2]; }
+        else {
+        lines = new ArrayList<>();
         switch (m) {
             case FPS -> {
                 int f = mc.getFps();
@@ -160,7 +169,7 @@ public class Hud {
                 Object ip = R26.field(mc.getCurrentServer(), "ip");
                 lines.add(ip == null ? "Un jugador" : ip.toString());
             }
-            case CLOCK -> lines.add(LocalTime.now().format(DateTimeFormatter.ofPattern(m.flag("h24") ? "HH:mm" : "hh:mm a")));
+            case CLOCK -> lines.add(LocalTime.now().format(m.flag("h24") ? H24 : H12));
             case MEMORY -> {
                 Runtime r = Runtime.getRuntime();
                 lines.add("RAM " + (r.totalMemory() - r.freeMemory()) / 1048576 + " MB");
@@ -200,6 +209,8 @@ public class Hud {
                 if (lines.isEmpty() && editing) { lines.add("Casa  120m"); lines.add("Mina  340m"); }
             }
             default -> { }
+        }
+        if (!editing) LINE_CACHE.put(m, new Object[]{now, lines, col});
         }
         if (lines.isEmpty()) return new int[]{0, 0};
         int w = 0;
