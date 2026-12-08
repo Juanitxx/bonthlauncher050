@@ -17,6 +17,11 @@ import java.util.Properties;
 /** Bonth Client para Minecraft 26.x (nombres oficiales de Mojang): HUD, hitboxes con color, waypoints, menu y musica. */
 public class Bonth26 implements ClientModInitializer {
     public static KeyMapping menuKey, wpKey, chatKey;
+    private static KeyMapping.Category cat;
+    public static KeyMapping.Category category() {
+        if (cat == null) cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("bonthclient", "keys"));
+        return cat;
+    }
     /** id, texto (espanol), activado por defecto, tiene color */
     public record Mod(String id, String label, boolean def) {}
     public static final Mod[] MODS = {
@@ -69,7 +74,7 @@ public class Bonth26 implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         load();
-        KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("bonthclient", "keys"));
+        KeyMapping.Category cat = category();
         menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("Abrir menu de Bonth", InputConstants.KEY_RSHIFT, cat));
         wpKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("Abrir waypoints", InputConstants.KEY_M, cat));
         chatKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("Copiar chat", InputConstants.KEY_END, cat));

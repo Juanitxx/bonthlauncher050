@@ -30,6 +30,16 @@ final class R26 {
         return null;
     }
 
+    /** Llama al primer metodo publico con ese nombre y esa cantidad de argumentos; devuelve si pudo. */
+    static boolean invoke(Object o, String n, Object... a) {
+        if (o == null) return false;
+        for (Method m : o.getClass().getMethods()) {
+            if (!m.getName().equals(n) || m.getParameterCount() != a.length) continue;
+            try { m.invoke(o, a); return true; } catch (Throwable t) { }
+        }
+        return false;
+    }
+
     static boolean down(Object keyMapping) { return Boolean.TRUE.equals(call(keyMapping, "isDown")); }
 
     /** Texto de la tecla asignada ("F6", "End"...). */

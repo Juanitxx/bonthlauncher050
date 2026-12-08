@@ -42,14 +42,19 @@ public class Music26 {
                 AudioInputStream in = AudioSystem.getAudioInputStream(new BufferedInputStream(raw));
                 Clip c = AudioSystem.getClip();
                 c.open(in);
-                clip = c; applyVolume();
+                clip = c;
+                applyVolume();
                 c.loop(Clip.LOOP_CONTINUOUSLY);
             } catch (Throwable e) { failed = true; System.err.println("[Bonth] Musica no disponible: " + e); }
-            starting = false;
+            finally { starting = false; }
         }, "bonth-music");
-        t.setDaemon(true); t.start();
+        t.setDaemon(true);
+        t.start();
     }
-    private static void stop() { Clip c = clip; clip = null; if (c != null) { try { c.stop(); c.close(); } catch (Throwable ignored) { } } }
+    private static void stop() {
+        Clip c = clip; clip = null;
+        if (c != null) { try { c.stop(); c.close(); } catch (Throwable ignored) { } }
+    }
     private static void applyVolume() {
         Clip c = clip;
         if (c == null) return;
