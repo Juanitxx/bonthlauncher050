@@ -72,7 +72,7 @@ const EMBLEM = {
   7: '<path d="M32 5l23 13v28L32 59 9 46V18z"/><path d="M32 31v28M32 31L9 18M32 31l23-13"/>'
 };
 // 26.x esta en mantenimiento: se puede ver en la lista pero no se juega hasta que el mod 26.x este completo.
-const inMaint = id => /^\d+\./.test(id) && !/^1\./.test(id);
+const inMaint = () => false; // 26.x ya esta activo: aparece en la lista si trae el mod
 const groupOf = id => { const m = /^1\.(\d+)/.exec(id); if (m) return `1.${m[1]}.x`; const n = /^(\d+)\./.exec(id); return n ? `${n[1]}.x` : id; };
 function eraOf(group) {
   const m = /^1\.(\d+)\.x$/.exec(group);

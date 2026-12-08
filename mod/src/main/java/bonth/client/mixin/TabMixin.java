@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class TabMixin {
     @Inject(method = "getPlayerName", at = @At("RETURN"), cancellable = true)
     private void bonth$badge(PlayerListEntry entry, CallbackInfoReturnable<Text> cir) {
-        cir.setReturnValue(Badge.add(bonth.client.Compat.profileName(entry), cir.getReturnValue()));
+        cir.setReturnValue(Badge.add(bonth.client.Compat.profileName(entry), Badge.hide(cir.getReturnValue())));
     }
 }

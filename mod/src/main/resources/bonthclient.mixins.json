@@ -12,7 +12,8 @@
     "WindowMixin",
     "ScreenBackgroundMixin",
     "TimeSyncMixin",
-    "CapeHideMixin"
+    "CapeHideMixin",
+    "ChatHudMixin"
   ],
   "injectors": {
     "defaultRequire": 0

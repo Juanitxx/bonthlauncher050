@@ -29,9 +29,25 @@ public class Badge {
                 .exceptionally(e -> { System.err.println("[Bonth] No se pudo leer la lista: " + e); return null; });
     }
 
+    /** Nombre falso que se muestra en vez del tuyo (Nick Hider). */
+    public static String nick() { String n = Config.data.nick; return n == null || n.isBlank() ? "Jugador" : n.trim(); }
+
+    /** Cambia tu nombre real por el falso dentro de cualquier texto (chat, tab, mensajes), conservando colores y clics. */
+    public static Text hide(Text t) {
+        if (t == null || !Module.NICKHIDER.on()) return t;
+        String self = MinecraftClient.getInstance().getSession().getUsername();
+        if (self == null || self.isEmpty() || !t.getString().toLowerCase().contains(self.toLowerCase())) return t;
+        java.util.regex.Pattern p = java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(self), java.util.regex.Pattern.CASE_INSENSITIVE);
+        String fake = java.util.regex.Matcher.quoteReplacement(nick());
+        net.minecraft.text.MutableText out = Text.literal("");
+        t.visit((style, s) -> { out.append(Text.literal(p.matcher(s).replaceAll(fake)).setStyle(style)); return java.util.Optional.empty(); }, net.minecraft.text.Style.EMPTY);
+        return out;
+    }
+
     public static Text add(String name, Text original) {
         String self = MinecraftClient.getInstance().getSession().getUsername();
-        if (Module.NICKHIDER.on() && name.equalsIgnoreCase(self)) return Text.literal("Jugador");
+        if (original != null && original.getString().startsWith("\uE000")) return original;
+        if (Module.NICKHIDER.on() && name.equalsIgnoreCase(self)) return Text.literal(nick());
         Looks.Remote rm = Looks.REMOTE.get(name.toLowerCase());
         if (!name.equalsIgnoreCase(self) && !USERS.contains(name.toLowerCase()) && !(rm != null && rm.bonth)) return original;
         Text icon = Text.literal("\uE000").styled(s -> Compat.font(s, "bonthclient:badge").withColor(Formatting.WHITE));

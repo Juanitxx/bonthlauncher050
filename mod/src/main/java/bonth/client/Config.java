@@ -33,6 +33,7 @@ public class Config {
     /** Instalar mejoras de FPS (Sodium, Lithium...). Lo aplica el launcher al iniciar. */
     public boolean perfMods = true;
     public String profile = "Default";
+    public String nick = "Jugador";
     public Map<String, State> modules = new LinkedHashMap<>();
     public Map<String, Map<String, State>> profiles = new LinkedHashMap<>();
     public List<Waypoint> waypoints = new ArrayList<>();

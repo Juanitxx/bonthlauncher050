@@ -378,7 +378,6 @@ handle('removeAccount', uuid => {
   saveStore(); return publicAccounts();
 });
 handle('play', async settings => {
-  if (/^\d+\./.test(String(settings.version)) && !/^1\./.test(String(settings.version))) throw new Error('Las versiones 26.x estan en mantenimiento. Usa 1.21.11 o anterior.');
   await emoteList(); // deja cargados los emotes de esta cuenta
   if (!store.active) throw new Error('Primero agrega una cuenta (arriba a la derecha)');
   if (busy) throw new Error('El juego ya esta abierto o iniciando');
@@ -474,6 +473,10 @@ ipcMain.on('win', (_e, action) => {
 let tray = null, quitting = false, bgNoticeShown = false;
 const BG_TXT = {
   open: ['Abrir Bonth Client', 'Open Bonth Client', 'Abrir o Bonth Client'], quit: ['Salir', 'Quit', 'Sair'],
+  chk: ['Buscar actualizaciones', 'Check for updates', 'Verificar atualizações'],
+  uptodate: ['Ya tienes la última versión ({0})', 'You are on the latest version ({0})', 'Você está na versão mais recente ({0})'],
+  found: ['Hay una versión nueva ({0}); se está descargando', 'A new version ({0}) is available; downloading it', 'Há uma nova versão ({0}); baixando'],
+  fail: ['No se pudo buscar actualizaciones', 'Could not check for updates', 'Não foi possível verificar atualizações'],
   bg: ['Bonth Client sigue en segundo plano. Puedes cerrarlo desde el icono de la bandeja.', 'Bonth Client keeps running in the background. You can quit it from the tray icon.', 'O Bonth Client continua em segundo plano. Você pode fechá-lo pelo ícone da bandeja.'],
   upd: ['Launcher actualizado a la versión {0}', 'Launcher updated to version {0}', 'Launcher atualizado para a versão {0}']
 };
@@ -485,7 +488,7 @@ function setupTray() {
     tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png')).resize({ width: 16, height: 16 }));
     tray.setToolTip('Bonth Client');
     tray.on('click', showWin);
-    tray.setContextMenu(Menu.buildFromTemplate([{ label: bt('open'), click: showWin }, { type: 'separator' }, { label: bt('quit'), click: () => { quitting = true; app.quit(); } }]));
+    tray.setContextMenu(Menu.buildFromTemplate([{ label: bt('open'), click: showWin }, { label: bt('chk'), click: () => manualCheck() }, { type: 'separator' }, { label: bt('quit'), click: () => { quitting = true; app.quit(); } }]));
   } catch (e) { console.log('tray: ' + e.message); }
 }
 const loginArgs = { name: 'BonthClient', path: process.execPath, args: ['--hidden'] };
@@ -500,6 +503,13 @@ function afterUpdateNotice() {
 // Actualizaciones automaticas (GitHub Releases). Cada cambio que se sube a GitHub y compila bien se publica solo; el launcher instalado lo descarga en segundo plano.
 // Nunca cierra el juego: la actualizacion se instala (en silencio, y el launcher vuelve a abrirse solo) cuando abres el launcher o cuando cierras el juego.
 // Si llega con el launcher ya abierto y nadie lo toco, queda lista y se instala al cerrar el juego o al cerrar el launcher.
+let manual = false;
+const note = body => { if (Notification.isSupported()) { try { new Notification({ title: 'Bonth Client', body, icon: path.join(__dirname, 'build', 'icon.png') }).show(); } catch {} } };
+function manualCheck() {
+  if (!updater) { note(app.isPackaged ? bt('fail') : bt('uptodate', app.getVersion())); return; }
+  manual = true;
+  updater.checkForUpdates().catch(() => { manual = false; note(bt('fail')); });
+}
 let updater = null, updReady = false, applyNext = true, checkNow = () => {};
 function installNow() {
   if (!updater || !updReady) return;
@@ -532,6 +542,8 @@ function startUpdater() {
   try {
     updater = require('electron-updater').autoUpdater;
     updater.autoDownload = true; updater.autoInstallOnAppQuit = true;
+    updater.on('update-available', i => { if (manual) { manual = false; note(bt('found', i.version)); } });
+    updater.on('update-not-available', () => { if (manual) { manual = false; note(bt('uptodate', app.getVersion())); } });
     updater.on('update-available', i => send('update', { state: 'downloading', version: i.version, pct: 0, quiet: busy }));
     updater.on('download-progress', p => send('update', { state: 'downloading', pct: Math.round(p.percent || 0), quiet: busy }));
     updater.on('update-downloaded', i => { updReady = true; send('update', { state: 'ready', version: i.version }); tryApplyUpdate(); });

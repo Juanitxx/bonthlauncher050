@@ -45,7 +45,7 @@ public enum Module {
     TIMECHANGER("Time Changer", "Fija la hora del dia", Category.VISUAL, Items.CLOCK, false, false, 0, 0, true, Opt.slider("time", "Hora (ticks)", 0, 24000, 500, 6000)),
     WEATHER("Weather Changer", "Fija el clima", Category.VISUAL, Items.WATER_BUCKET, false, false, 0, 0, true, Opt.choice("type", "Clima", 0, "Despejado", "Lluvia", "Tormenta")),
     HURTCAM("No Hurt Cam", "Quita el tambaleo al recibir dano", Category.VISUAL, Items.RED_DYE, false, false, 0, 0, true),
-    NICKHIDER("Nick Hider", "Oculta tu nombre en pantalla", Category.VISUAL, Items.NAME_TAG, false, false, 0, 0, true),
+    NICKHIDER("Nick Hider", "Oculta tu nombre (chat, tab y sobre tu cabeza) y pone el que quieras", Category.VISUAL, Items.NAME_TAG, false, false, 0, 0, true),
     // ---- Mecanicas ----
     ZOOM("Zoom", "Acerca la vista", Category.MECHANIC, Items.SPYGLASS, true, false, 0, 0, false,
         Opt.key("zoom", "Tecla de zoom"), Opt.slider("factor", "Aumento", 1.5, 12, 0.5, 4), Opt.slider("smooth", "Suavidad (0 = instantaneo)", 0, 10, 1, 5)),

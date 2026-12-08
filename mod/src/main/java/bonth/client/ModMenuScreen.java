@@ -21,7 +21,7 @@ public class ModMenuScreen extends BScreen {
     private final Screen parent;
     private Module editing;
     private String search = "";
-    private boolean searchFocus;
+    private boolean searchFocus, nickFocus;
     private KeyBinding waiting;
     private float sc = 1f, ox, oy;
     private DoubleConsumer dragSet;
@@ -55,7 +55,7 @@ public class ModMenuScreen extends BScreen {
             final int ti = i;
             pbtn(c, mx, my, 140 + i * 82, 8, 78, 18, TABS[i], tab == i && ti < 2 ? Draw.alpha(Config.color(), 0xE0) : 0xFF2A2E40, () -> {
                 if (ti == 2) { client.setScreen(new WaypointScreen(this)); return; }
-                tab = ti; scroll = 0; editing = null; searchFocus = false;
+                tab = ti; scroll = 0; editing = null; searchFocus = false; nickFocus = false;
             });
         }
         pbtn(c, mx, my, 394, 8, 108, 18, undo == null ? "X APAGAR TODOS" : "DESHACER", undo == null ? 0xFF7A2230 : 0xFF2A5A8A, this::toggleAll);
@@ -228,6 +228,12 @@ public class ModMenuScreen extends BScreen {
             }
             y += 22;
         }
+        if (m == Module.NICKHIDER && y >= top - 4 && y <= bottom - 14) {
+            t(c, "Nick falso", CX + 8, y + 4, 0xFFD0D3E0);
+            String shown = Config.data.nick + (nickFocus && System.currentTimeMillis() / 500 % 2 == 0 ? "_" : "");
+            pbtn(c, mx, my, CX + 250, y, 110, 16, client.textRenderer.trimToWidth(shown, 104), nickFocus ? Draw.alpha(Config.color(), 0xE0) : 0xFF2C3148, () -> { nickFocus = true; searchFocus = false; });
+            y += 22;
+        }
         if (m.hud && y >= top - 4 && y <= bottom - 20) pbtn(c, mx, my, CX + 8, y + 4, 130, 16, "Reiniciar posicion", 0xFF2C3148, () -> { m.state().x = m.x; m.state().y = m.y; say("Posicion reiniciada"); });
         y += 26;
         c.disableScissor();
@@ -346,7 +352,7 @@ public class ModMenuScreen extends BScreen {
         if (btn != 0) return false;
         double px = (mxs - ox) / sc, py = (mys - oy) / sc;
         lastMouse = px;
-        searchFocus = false;
+        searchFocus = false; nickFocus = false;
         waiting = waiting != null && Draw.in(px, py, CX + 250, 0, 110, PH) ? waiting : null;
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit h = hits.get(i);
@@ -371,6 +377,7 @@ public class ModMenuScreen extends BScreen {
     }
 
     public boolean bChar(char chr, int mods) {
+        if (nickFocus) { if (Config.data.nick.length() < 16 && chr > 32 && chr != 127) Config.data.nick += chr; return true; }
         if (searchFocus && search.length() < 20 && chr >= 32) { search += chr; scroll = 0; return true; }
         return false;
     }
@@ -383,6 +390,11 @@ public class ModMenuScreen extends BScreen {
                 client.options.write();
             }
             waiting = null;
+            return true;
+        }
+        if (nickFocus) {
+            if (keyCode == GLFW.GLFW_KEY_BACKSPACE && !Config.data.nick.isEmpty()) Config.data.nick = Config.data.nick.substring(0, Config.data.nick.length() - 1);
+            else if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_ENTER) { nickFocus = false; Config.save(); }
             return true;
         }
         if (searchFocus) {
