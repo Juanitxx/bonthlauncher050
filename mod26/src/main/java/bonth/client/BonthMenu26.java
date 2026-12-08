@@ -1,5 +1,6 @@
 package bonth.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -63,27 +64,18 @@ public class BonthMenu26 extends Screen {
         return out;
     }
 
-    /** Escribe en el buscador leyendo el teclado directamente (letras, numeros, espacio y borrar). */
-    private static java.lang.reflect.Method glfwGetKey;
-    private static boolean down(long win, int key) throws Exception {
-        if (glfwGetKey == null) glfwGetKey = Class.forName("org.lwjgl.glfw.GLFW").getMethod("glfwGetKey", long.class, int.class);
-        return ((Integer) glfwGetKey.invoke(null, win, key)) == 1;
+    /** El buscador recibe las letras del propio juego (en 26.3 GLFW se cambio por SDL, asi que no se lee el teclado a mano). */
+    @Override
+    public boolean charTyped(net.minecraft.client.input.CharacterEvent event) {
+        int cp = event.codepoint();
+        if (tab == 0 && editing == null && cp >= 32 && cp != 127 && search.length() < 24) { search += new String(Character.toChars(cp)); rowScroll = 0; return true; }
+        return super.charTyped(event);
     }
 
-    private void typing() {
-        long win = R26.window(Minecraft.getInstance());
-        if (win == 0L) return;
-        try {
-            for (int k = 32; k <= 90; k++) {
-                if (k != 32 && (k < 48 || k > 57) && (k < 65 || k > 90)) continue;
-                boolean d = down(win, k);
-                if (d && !prevKey[k] && search.length() < 24) { search += (char) k; rowScroll = 0; }
-                prevKey[k] = d;
-            }
-            boolean bs = down(win, 259);
-            if (bs && !prevKey[259] && !search.isEmpty()) { search = search.substring(0, search.length() - 1); rowScroll = 0; }
-            prevKey[259] = bs;
-        } catch (Throwable t) { }
+    @Override
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if (tab == 0 && editing == null && event.key() == InputConstants.KEY_BACKSPACE && !search.isEmpty()) { search = search.substring(0, search.length() - 1); rowScroll = 0; return true; }
+        return super.keyPressed(event);
     }
 
     private void chip(GuiGraphicsExtractor g, int x, int y, int w, int h, String s, int bg) {
@@ -93,7 +85,6 @@ public class BonthMenu26 extends Screen {
 
     private void mods(GuiGraphicsExtractor g, int mx, int my, int x, int y) {
         if (editing != null) { options(g, mx, my, x, y); return; }
-        typing();
         int cx = x + 12;
         for (int i = 0; i < FILTERS.length; i++) {
             String s = Tr26.t(FILTERS[i]); int w = font.width(s) + 14;

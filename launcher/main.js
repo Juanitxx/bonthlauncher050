@@ -76,6 +76,7 @@ const activeName = () => (store.list.find(a => a.uuid === store.active) || {}).n
 const content = require('./content');
 
 const cloud = require('./cloud');
+const discord = require('./discord');
 const cloudAcc = async () => { const uuid = store.active; if (!uuid) return null; const a = await ensure(uuid); return { name: a.name, uuid: a.uuid, accessToken: a.access_token }; };
 let cloudInfo = { server: cloud.hasServer, owner: false, error: null };
 function writeGameFiles() {}
@@ -392,8 +393,8 @@ handle('play', async settings => {
       progress: (label, pct) => send('progress', { label, pct }),
       ready: () => send('game-ready'),
       started: pid => titleWindow(pid, `Minecraft ${settings.version} - Bonth Client`),
-      prepare: dir => { writeGameSettings(dir, settings, true); writeLook(dir, settings); writeCloset(dir, settings); writeSkins(dir); watchGame(dir); writeThumbs(dir); },
-      closed: c => { const gd = gameDir; readGameSettings(gd); busy = false; stopTitler(); unwatchGame(); if (c) diagnose(gd, c); else diagnoseBonth(gd, settings.version); send('log', `Juego cerrado (${c})`); send('game-closed'); updateAfterGame(); }
+      prepare: dir => { try { discord.set('Minecraft ' + settings.version, Date.now()); } catch {} writeGameSettings(dir, settings, true); writeLook(dir, settings); writeCloset(dir, settings); writeSkins(dir); watchGame(dir); writeThumbs(dir); },
+      closed: c => { try { discord.set('Launcher'); } catch {} const gd = gameDir; readGameSettings(gd); busy = false; stopTitler(); unwatchGame(); if (c) diagnose(gd, c); else diagnoseBonth(gd, settings.version); send('log', `Juego cerrado (${c})`); send('game-closed'); updateAfterGame(); }
     });
   } catch (e) { busy = false; unwatchGame(); send('game-closed'); throw e; }
 });
@@ -548,6 +549,7 @@ if (!gotLock) app.quit(); else app.on('second-instance', () => { if (win) { if (
 app.whenReady().then(() => {
   if (!gotLock) return;
   app.setAppUserModelId('gg.bonth.launcher');
+  try { discord.start(); } catch {}
   const startHidden = process.argv.includes('--hidden') || !!read().startHidden;
   // Abre grande como Lunar: ~88% del area util de la pantalla (entre 1180x720 y 1560x940).
   const wa = require('electron').screen.getPrimaryDisplay().workAreaSize;
@@ -574,5 +576,5 @@ app.whenReady().then(() => {
   startUpdater();
 });
 // Si cierras el launcher con el juego abierto, la actualizacion NO se instala en ese momento (no se toca el juego); queda para la proxima vez.
-app.on('before-quit', () => { quitting = true; if (busy && updater) updater.autoInstallOnAppQuit = false; });
+app.on('before-quit', () => { try { discord.stop(); } catch {} quitting = true; if (busy && updater) updater.autoInstallOnAppQuit = false; });
 app.on('window-all-closed', () => { stopTitler(); app.quit(); });

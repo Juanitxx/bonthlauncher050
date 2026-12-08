@@ -29,6 +29,8 @@
       "flags.js",
       "curate.js",
       "cloud.js",
+      "discord.js",
+      "discord-id.js",
       "server-url.js",
       "textures.json",
       "ui/**",
