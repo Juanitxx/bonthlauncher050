@@ -173,8 +173,8 @@ public class CosmeticsScreen extends PanelScreen {
 
     @Override public boolean bKey(int key, int scan, int mods) {
         if (searchFocus) {
-            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE && !search.isEmpty()) { search = search.substring(0, search.length() - 1); scroll = 0; }
-            else if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE || key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER) searchFocus = false;
+            if (key == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE && !search.isEmpty()) { search = search.substring(0, search.length() - 1); scroll = 0; }
+            else if (key == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE || key == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN) searchFocus = false;
             return true;
         }
         return false;

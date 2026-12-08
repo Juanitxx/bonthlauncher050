@@ -89,8 +89,8 @@ public class CosmeticsRender {
 
     private static void rot(PoseStack m, float x, float y, float z, float degX, float degZ) {
         m.translate(x, y, z);
-        if (degX != 0f) m.mulPose(com.mojang.math.Axis.XP.rotationDegrees(degX));
-        if (degZ != 0f) m.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(degZ));
+        if (degX != 0f) m.mulPose(new org.joml.Matrix4f().rotation(com.mojang.math.Axis.XP.rotationDegrees(degX)));
+        if (degZ != 0f) m.mulPose(new org.joml.Matrix4f().rotation(com.mojang.math.Axis.ZP.rotationDegrees(degZ)));
         m.translate(-x, -y, -z);
     }
 

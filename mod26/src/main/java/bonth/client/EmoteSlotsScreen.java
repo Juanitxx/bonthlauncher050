@@ -252,7 +252,7 @@ public class EmoteSlotsScreen extends PanelScreen {
     }
 
     @Override public boolean bKey(int key, int scan, int mods) {
-        if (!big.isEmpty() && key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) { big = ""; return true; }
+        if (!big.isEmpty() && key == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) { big = ""; return true; }
         return false;
     }
 }
