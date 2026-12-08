@@ -63,12 +63,7 @@ public class Bonth26 implements ClientModInitializer {
         ClientTickEvents.START_CLIENT_TICK.register(FreeLook::beforeTick);
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         ClientTickEvents.END_CLIENT_TICK.register(FreeLook::afterTick);
-        // Cosmeticos de Bonth: capa de render que se agrega al jugador.
-        try {
-            net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
-                if (entityType == net.minecraft.world.entity.EntityType.PLAYER) helper.register(newLayer(renderer));
-            });
-        } catch (Throwable t) { System.err.println("[Bonth] capa de cosmeticos: " + t); }
+
 
         // Boton "Bonth Client" en el menu principal (arriba a la izquierda): abre el menu de mods.
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
@@ -88,11 +83,9 @@ public class Bonth26 implements ClientModInitializer {
             });
     }
     private static boolean logged, failed;
+    private static int layerTick;
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static net.minecraft.client.renderer.entity.layers.RenderLayer newLayer(Object renderer) {
-        return new CosmeticsLayer((net.minecraft.client.renderer.entity.RenderLayerParent) renderer);
-    }
+
 
     /** Screen.addRenderableWidget es protegido: se llama por reflexion. */
     private static void addWidget(net.minecraft.client.gui.screens.Screen screen, Object widget) throws Exception {
@@ -109,6 +102,7 @@ public class Bonth26 implements ClientModInitializer {
         Config.syncLauncher();
         MenuMusic.tick(mc);
         try { Capturas26.tick(mc); } catch (Throwable t) { }
+        if (mc.level != null && ++layerTick % 20 == 1) CosmeticsLayer.attach(mc);
         Fx.tick(mc);
         Emotes.tick(mc);
         Looks.reloadIfChanged();
