@@ -60,7 +60,15 @@ public class Bonth26 implements ClientModInitializer {
             return InteractionResult.PASS;
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { Config.save(); MenuMusic.stop(); });
+        ClientTickEvents.START_CLIENT_TICK.register(FreeLook::beforeTick);
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(FreeLook::afterTick);
+        // Cosmeticos de Bonth: capa de render que se agrega al jugador.
+        try {
+            net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
+                if (entityType == net.minecraft.world.entity.EntityType.PLAYER) helper.register(newLayer(renderer));
+            });
+        } catch (Throwable t) { System.err.println("[Bonth] capa de cosmeticos: " + t); }
 
         // Boton "Bonth Client" en el menu principal (arriba a la izquierda): abre el menu de mods.
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
@@ -81,6 +89,11 @@ public class Bonth26 implements ClientModInitializer {
     }
     private static boolean logged, failed;
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static net.minecraft.client.renderer.entity.layers.RenderLayer newLayer(Object renderer) {
+        return new CosmeticsLayer((net.minecraft.client.renderer.entity.RenderLayerParent) renderer);
+    }
+
     /** Screen.addRenderableWidget es protegido: se llama por reflexion. */
     private static void addWidget(net.minecraft.client.gui.screens.Screen screen, Object widget) throws Exception {
         for (Class<?> c = screen.getClass(); c != null; c = c.getSuperclass())
@@ -96,6 +109,12 @@ public class Bonth26 implements ClientModInitializer {
         Config.syncLauncher();
         MenuMusic.tick(mc);
         try { Capturas26.tick(mc); } catch (Throwable t) { }
+        Fx.tick(mc);
+        Emotes.tick(mc);
+        Looks.reloadIfChanged();
+        Closet.reloadIfChanged();
+        // Menu principal de Bonth en lugar del de Minecraft.
+        if (!Bonth.titleFailed && screen(mc) instanceof net.minecraft.client.gui.screens.TitleScreen) open(mc, new BonthTitleScreen());
         boolean free = screen(mc) == null && mc.player != null;
         while (menuKey.consumeClick()) if (screen(mc) == null) open(mc, new HudEditorScreen());
         while (Bonth.chatCopyKey.consumeClick()) if (Module.CHATCOPY.on() && mc.player != null) open(mc, new ChatCopy26());
@@ -105,11 +124,14 @@ public class Bonth26 implements ClientModInitializer {
         while (Bonth.wpAddKey.consumeClick()) if (free && !marked && (unbound(Bonth.wpModKey) || pressed(Bonth.wpModKey))) { Waypoints.addHere(mc); marked = true; }
         while (Bonth.wpModKey.consumeClick()) if (free && !marked && !unbound(Bonth.wpAddKey) && pressed(Bonth.wpAddKey)) { Waypoints.addHere(mc); marked = true; }
         while (Bonth.stopwatchKey.consumeClick()) Stats.stopwatchPress();
-        while (Bonth.emoteKey.consumeClick()) if (free) open(mc, new EmoteSlotsScreen(null));
-        if (mc.player == null) { bright = false; Stats.joinedAt = 0; Stats.combo = 0; return; }
+        while (Bonth.emoteKey.consumeClick()) if (free) open(mc, new EmoteScreen());
+        if (mc.player == null) { bright = false; Stats.joinedAt = 0; Stats.combo = 0; FreeLook.stop(mc); return; }
         if (Stats.joinedAt == 0) Stats.joinedAt = System.currentTimeMillis();
         Stats.speed = Math.hypot(mc.player.getX() - lastX, mc.player.getZ() - lastZ) * 20;
         lastX = mc.player.getX(); lastZ = mc.player.getZ();
+
+        if (Module.FREELOOK.on() && pressed(Bonth.lookKey) && screen(mc) == null) FreeLook.start(mc);
+        else if (!Emotes.active()) FreeLook.stop(mc);
 
         if (Module.SPRINT.on()) { R26.call(R26.field(mc.options, "keySprint"), "setDown", true); sprinting = true; }
         else if (sprinting) { R26.call(R26.field(mc.options, "keySprint"), "setDown", false); sprinting = false; }

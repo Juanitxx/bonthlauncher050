@@ -1,0 +1,56 @@
+package bonth.client;
+
+import com.google.gson.JsonParser;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
+import net.minecraft.resources.Identifier;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Insignia B para quienes estan en la lista de usuarios de Bonth. */
+public class Badge {
+    /** Pega aqui el enlace "Raw" de tu bonth-users.json (repositorio publico). */
+    private static final String USERS_URL = "";
+    private static final Set<String> USERS = ConcurrentHashMap.newKeySet();
+
+    public static void load() {
+        if (USERS_URL.isEmpty()) return;
+        HttpClient.newHttpClient()
+                .sendAsync(HttpRequest.newBuilder(URI.create(USERS_URL)).build(), HttpResponse.BodyHandlers.ofString())
+                .thenAccept(r -> {
+                    if (r.statusCode() != 200) return;
+                    for (var e : JsonParser.parseString(r.body()).getAsJsonArray()) USERS.add(e.getAsString().toLowerCase());
+                })
+                .exceptionally(e -> { System.err.println("[Bonth] No se pudo leer la lista: " + e); return null; });
+    }
+
+    /** Nombre falso que se muestra en vez del tuyo (Nick Hider). */
+    public static String nick() { String n = Config.data.nick; return n == null || n.isBlank() ? "Jugador" : n.trim(); }
+
+    /** Cambia tu nombre real por el falso dentro de cualquier texto (chat, tab, mensajes), conservando colores y clics. */
+    public static Component hide(Component t) {
+        if (t == null || !Module.NICKHIDER.on()) return t;
+        String self = Accounts.user();
+        if (self == null || self.isEmpty() || !t.getString().toLowerCase().contains(self.toLowerCase())) return t;
+        java.util.regex.Pattern p = java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(self), java.util.regex.Pattern.CASE_INSENSITIVE);
+        String fake = java.util.regex.Matcher.quoteReplacement(nick());
+        net.minecraft.network.chat.MutableComponent out = Component.literal("");
+        t.visit((style, s) -> { out.append(Component.literal(p.matcher(s).replaceAll(fake)).setStyle(style)); return java.util.Optional.empty(); }, net.minecraft.network.chat.Style.EMPTY);
+        return out;
+    }
+
+    public static Component add(String name, Component original) {
+        String self = Accounts.user();
+        if (original != null && original.getString().startsWith("\uE000")) return original;
+        if (Module.NICKHIDER.on() && name.equalsIgnoreCase(self)) return Component.literal(nick());
+        Looks.Remote rm = Looks.REMOTE.get(name.toLowerCase());
+        if (!name.equalsIgnoreCase(self) && !USERS.contains(name.toLowerCase()) && !(rm != null && rm.bonth)) return original;
+        Component icon = Component.literal("\uE000").withStyle(s -> Compat.font(s, "bonthclient:badge").withColor(ChatFormatting.WHITE));
+        return Component.empty().append(icon).append(" ").append(original);
+    }
+}

@@ -22,6 +22,69 @@ public final class Compat {
     public static void rotate(GuiGraphicsExtractor c, float deg) { c.pose().rotate((float) Math.toRadians(deg)); }
     public static void scissor(GuiGraphicsExtractor c, float ox, float oy, float sc, int x1, int y1, int x2, int y2) { c.enableScissor(x1, y1, x2, y2); }
 
+    /** Particula del lado cliente (el nombre del metodo cambia entre versiones). */
+    public static void particle(net.minecraft.client.multiplayer.ClientLevel w, net.minecraft.core.particles.ParticleOptions fx, double x, double y, double z, double vx, double vy, double vz) {
+        if (!R26.invoke(w, "addParticle", fx, x, y, z, vx, vy, vz)) R26.invoke(w, "addParticleClient", fx, x, y, z, vx, vy, vz);
+    }
+
+    /** Copia la pose de una parte del modelo a otra. */
+    public static void copy(net.minecraft.client.model.geom.ModelPart dst, net.minecraft.client.model.geom.ModelPart src) { dst.loadPose(src.storePose()); }
+
+    /** Registra una imagen como textura dinamica (el constructor de DynamicTexture cambia entre versiones). */
+    public static void registerImage(Identifier id, com.mojang.blaze3d.platform.NativeImage img) {
+        Minecraft mc = Minecraft.getInstance();
+        Object tex = null;
+        try {
+            Class<?> dt = Class.forName("net.minecraft.client.renderer.texture.DynamicTexture");
+            for (java.lang.reflect.Constructor<?> k : dt.getConstructors()) {
+                Class<?>[] p = k.getParameterTypes();
+                try {
+                    if (p.length == 1 && p[0] == com.mojang.blaze3d.platform.NativeImage.class) { tex = k.newInstance(img); break; }
+                    if (p.length == 2 && p[0] == java.util.function.Supplier.class && p[1] == com.mojang.blaze3d.platform.NativeImage.class) { tex = k.newInstance((java.util.function.Supplier<String>) id::toString, img); break; }
+                } catch (Throwable ignored) { }
+            }
+        } catch (Throwable ignored) { }
+        if (tex != null) R26.call(mc.getTextureManager(), "register", id, tex);
+    }
+
+    /** Cambia la cuenta en uso (Minecraft.user es un campo final: se reemplaza por reflexion). */
+    public static void setSession(String name, java.util.UUID id, String token) {
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            Class<?> uc = Class.forName("net.minecraft.client.User");
+            Object user = null;
+            for (java.lang.reflect.Constructor<?> k : uc.getConstructors()) {
+                Class<?>[] p = k.getParameterTypes();
+                if (p.length < 3 || p[0] != String.class || p[1] != java.util.UUID.class || p[2] != String.class) continue;
+                Object[] a = new Object[p.length];
+                a[0] = name; a[1] = id; a[2] = token;
+                for (int i = 3; i < p.length; i++) a[i] = p[i] == java.util.Optional.class ? java.util.Optional.empty() : null;
+                user = k.newInstance(a);
+                break;
+            }
+            if (user == null) return;
+            for (Class<?> c = mc.getClass(); c != null; c = c.getSuperclass()) {
+                try { java.lang.reflect.Field f = c.getDeclaredField("user"); f.setAccessible(true); f.set(mc, user); return; } catch (NoSuchFieldException ignored) { }
+            }
+        } catch (Throwable t) { System.err.println("[Bonth] No se pudo cambiar de cuenta: " + t); }
+    }
+
+    /** Pone una fuente (recurso) a un estilo de texto; el tipo del parametro cambia entre versiones. */
+    public static net.minecraft.network.chat.Style font(net.minecraft.network.chat.Style s, String fontId) {
+        Identifier id = Identifier.tryParse(fontId);
+        for (java.lang.reflect.Method m : net.minecraft.network.chat.Style.class.getMethods()) {
+            if (!m.getName().equals("withFont") || m.getParameterCount() != 1) continue;
+            Class<?> pt = m.getParameterTypes()[0];
+            try {
+                if (pt == Identifier.class) return (net.minecraft.network.chat.Style) m.invoke(s, id);
+                for (Class<?> nested : new Class<?>[]{ Class.forName("net.minecraft.network.chat.FontDescription$Resource") }) {
+                    if (pt.isAssignableFrom(nested)) return (net.minecraft.network.chat.Style) m.invoke(s, nested.getConstructor(Identifier.class).newInstance(id));
+                }
+            } catch (Throwable ignored) { }
+        }
+        return s;
+    }
+
     /** Un item por nombre de campo de Items; prueba varios nombres (algunos cambian entre 26.x). */
     public static net.minecraft.world.item.Item item(String... names) {
         for (String n : names) {

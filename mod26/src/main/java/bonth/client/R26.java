@@ -40,6 +40,24 @@ final class R26 {
         return false;
     }
 
+    /** Crea una pantalla de Minecraft por nombre de clase (los paquetes cambian entre versiones); null si no existe. */
+    static net.minecraft.client.gui.screens.Screen make(String[] classNames, Object... args) {
+        for (String n : classNames) {
+            try {
+                Class<?> c = Class.forName(n);
+                for (java.lang.reflect.Constructor<?> k : c.getConstructors()) {
+                    Class<?>[] p = k.getParameterTypes();
+                    if (p.length != args.length) continue;
+                    boolean ok = true;
+                    for (int i = 0; i < p.length; i++) if (args[i] != null && !p[i].isInstance(args[i])) { ok = false; break; }
+                    if (!ok) continue;
+                    try { return (net.minecraft.client.gui.screens.Screen) k.newInstance(args); } catch (Throwable ignored) { }
+                }
+            } catch (Throwable ignored) { }
+        }
+        return null;
+    }
+
     static boolean down(Object keyMapping) { return Boolean.TRUE.equals(call(keyMapping, "isDown")); }
 
     /** Texto de la tecla asignada ("F6", "End"...). */
