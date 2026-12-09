@@ -664,6 +664,16 @@ function openShopItem(en) {
   shopViewer.start();
   d.onclose = () => { try { shopViewer.stop(); } catch {} };
 }
+// Aviso cuando llegan monedas o cosmeticos (pago aceptado o regalo del owner).
+function thanks(coins, items) {
+  const d = el('dialog', { className: 'thanksDlg' });
+  const amount = coins > 0 ? el('div', { className: 'thxAmt' }, coin('huge'), el('b', { textContent: '+' + fmtCoins(coins) })) : null;
+  d.append(el('div', { className: 'thxGlow' }), amount, el('h2', { textContent: t('thx.title') }),
+    el('p', { className: 'muted', textContent: coins > 0 ? t('thx.coins', fmtCoins(coins)) + (items > 0 ? ' ' + t('thx.andItems', items) : '') : t('thx.items', items) }),
+    el('p', { className: 'muted small', textContent: t('thx.balance', fmtCoins(s.coins)) }),
+    el('div', { className: 'row center' }, el('button', { className: 'soft', textContent: t('crash.close'), onclick: () => d.close() }), el('button', { className: 'primary', textContent: t('thx.go'), onclick: () => { d.close(); go(coins > 0 ? 'store' : 'cosmetics'); } })));
+  d.onclose = () => d.remove(); document.body.append(d); d.showModal();
+}
 function openCoins() {
   const d = $('#shopDlg'), packs = (shop && shop.packs) || [];
   const link = (shop && shop.buyLink) || 'https://discord.gg/TMe2AQu2M7', go = () => api.openExternal(link);
@@ -787,7 +797,7 @@ async function init() {
   // Monedas o cosmeticos nuevos (los da el owner o un pago aceptado): llegan solos cada 2 minutos, sin reiniciar.
   api.on('grants', d => {
     s.coins = d.coins; s.unlocked = d.unlocked; closet = null; emoteList = []; paintCoins();
-    if (d.gained > 0) toast(t('shop.gotCoins', fmtCoins(d.gained))); else if (d.newItems > 0) toast(t('shop.gotItems', d.newItems));
+    if (d.gained > 0 || d.newItems > 0) thanks(d.gained, d.newItems);
     if ($('#store').classList.contains('on')) run(paintStore)();
   });
   api.on('settings', d => {

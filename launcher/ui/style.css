@@ -334,3 +334,9 @@ h2,h3{text-shadow:0 0 22px var(--a-deep)}
 .colorDlg .picker,.colorDlg .pkTop,.colorDlg .pkFields{min-width:0;width:100%}.pkFields input{min-width:0;width:100%}.colorDlg{overflow:hidden}
 
 .userList{max-height:420px;overflow:auto;display:flex;flex-direction:column;gap:6px}.userList .friendRow .info{flex:1}
+
+.thanksDlg{width:420px;align-items:center;text-align:center;overflow:hidden;position:relative}
+.thxGlow{position:absolute;inset:-40% -20% auto;height:260px;background:radial-gradient(closest-side,rgba(255,200,60,.35),transparent);pointer-events:none}
+.thxAmt{display:flex;align-items:center;gap:12px;margin-top:6px;animation:thxPop .6s cubic-bezier(.2,1.6,.4,1)}.thxAmt b{font-size:38px;color:#ffd860;text-shadow:0 0 24px rgba(255,200,60,.6)}
+.thxAmt .coin{animation:thxSpin 1.4s ease-out}.thanksDlg h2{font-size:24px}.thanksDlg .small{font-size:12px}
+@keyframes thxPop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}@keyframes thxSpin{from{transform:rotateY(0)}to{transform:rotateY(720deg)}}

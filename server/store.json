@@ -1,35 +1,245 @@
 {
-  "_ayuda": "Precios de la tienda en Bonth Coins (BC). Cambialos aqui y sube a GitHub: el servidor se actualiza solo y los jugadores ven el cambio al reiniciar el launcher.",
-  "currency": "Bonth Coins",
-  "buyLink": "https://discord.gg/TMe2AQu2M7",
-  "packs": [
-    { "coins": 250, "bonus": 0, "price": "$1.99" },
-    { "coins": 600, "bonus": 50, "price": "$4.99", "tag": "popular" },
-    { "coins": 1300, "bonus": 200, "price": "$9.99", "tag": "best" },
-    { "coins": 2800, "bonus": 700, "price": "$19.99" },
-    { "coins": 6000, "bonus": 2000, "price": "$39.99" }
-  ],
-  "items": {
-    "capa-aurora-navidena": 1200, "capa-rosa": 1000, "capa-angel-celestial": 900, "capa-angel-caido": 900, "capa-espada-serpiente": 800,
-    "capa-luna-carmesi": 800, "capa-calavera": 700, "capa-latido": 800, "capa-corona-real": 800, "capa-gato-lunar": 800,
-    "mascota-dragon": 1100, "mascota-dragon-azul": 1100, "mascota-fantasma-violeta": 900, "mascota-abeja": 800, "mascota-muneco": 700,
-    "samurai": 900, "casco-osito": 800, "gorro-santa": 400, "reno": 450, "halo": 450, "halo-oscuro": 650, "orejas-gato-rosa": 450,
-    "santa-beard": 350, "saco-regalos": 500, "mochila-astronauta": 650, "jetpack": 600, "botas-santa": 350,
-    "aura-infierno": 650, "aura-cosmica": 650, "aura-arcana": 600, "aura-escarcha": 550, "aura-viento": 550, "globo-nave": 700
+ "_ayuda": "Precios de la tienda en Bonth Coins (BC). Cambialos aqui y sube a GitHub: el servidor se actualiza solo y los jugadores ven el cambio al reiniciar el launcher.",
+ "currency": "Bonth Coins",
+ "buyLink": "https://discord.gg/TMe2AQu2M7",
+ "packs": [
+  {
+   "coins": 250,
+   "bonus": 0,
+   "price": "$1.99"
   },
-  "emotes": { "jamal": 400, "twerk": 350, "sesenta-siete": 300, "scooba": 300 },
-  "bundles": [
-    { "id": "navidad-2026", "name": "Pack Navidad 2026", "name_en": "Christmas 2026 Pack", "name_pt": "Pacote Natal 2026", "price": 2600,
-      "items": ["capa-aurora-navidena", "gorro-santa", "casco-osito", "santa-beard", "reno", "saco-regalos", "botas-santa", "aura-escarcha", "mascota-muneco"] },
-    { "id": "angeles", "name": "Pack Angeles", "name_en": "Angels Pack", "name_pt": "Pacote Anjos", "price": 1900,
-      "items": ["capa-angel-celestial", "capa-angel-caido", "halo", "halo-oscuro"] },
-    { "id": "dragones", "name": "Pack Dragones", "name_en": "Dragons Pack", "name_pt": "Pacote Dragoes", "price": 1800,
-      "items": ["mascota-dragon", "mascota-dragon-azul"] },
-    { "id": "emotes", "name": "Pack Emotes", "name_en": "Emotes Pack", "name_pt": "Pacote Emotes", "price": 1000, "emotes": ["jamal", "twerk", "sesenta-siete", "scooba"] }
-  ],
-  "featured": ["navidad-2026", "capa-aurora-navidena", "capa-rosa", "mascota-dragon", "samurai"],
-  "sections": [
-    { "id": "navidad", "name": "Navidad 2026", "name_en": "Christmas 2026", "name_pt": "Natal 2026", "ids": ["capa-aurora-navidena", "gorro-santa", "casco-osito", "santa-beard", "reno", "saco-regalos", "botas-santa", "aura-escarcha", "mascota-muneco"] },
-    { "id": "nuevo", "name": "Lo nuevo", "name_en": "Latest", "name_pt": "Novidades", "ids": ["capa-rosa", "capa-angel-celestial", "capa-angel-caido", "capa-espada-serpiente", "capa-luna-carmesi", "capa-calavera", "capa-latido", "capa-corona-real", "capa-gato-lunar", "mochila-astronauta"] }
-  ]
+  {
+   "coins": 600,
+   "bonus": 50,
+   "price": "$4.99",
+   "tag": "popular"
+  },
+  {
+   "coins": 1300,
+   "bonus": 200,
+   "price": "$9.99",
+   "tag": "best"
+  },
+  {
+   "coins": 2800,
+   "bonus": 700,
+   "price": "$19.99"
+  },
+  {
+   "coins": 6000,
+   "bonus": 2000,
+   "price": "$39.99"
+  }
+ ],
+ "items": {
+  "capa-aurora-navidena": 1200,
+  "capa-rosa": 1000,
+  "capa-angel-celestial": 900,
+  "capa-angel-caido": 900,
+  "capa-espada-serpiente": 800,
+  "capa-luna-carmesi": 800,
+  "capa-calavera": 700,
+  "capa-latido": 800,
+  "capa-corona-real": 800,
+  "capa-gato-lunar": 800,
+  "mascota-dragon": 1100,
+  "mascota-dragon-azul": 1100,
+  "mascota-fantasma-violeta": 900,
+  "mascota-abeja": 800,
+  "mascota-muneco": 700,
+  "samurai": 900,
+  "casco-osito": 800,
+  "gorro-santa": 400,
+  "reno": 450,
+  "halo": 450,
+  "halo-oscuro": 650,
+  "orejas-gato-rosa": 450,
+  "santa-beard": 350,
+  "saco-regalos": 500,
+  "mochila-astronauta": 650,
+  "jetpack": 600,
+  "botas-santa": 350,
+  "aura-infierno": 650,
+  "aura-cosmica": 650,
+  "aura-arcana": 600,
+  "aura-escarcha": 550,
+  "aura-viento": 550,
+  "capa-pais-gt": 400,
+  "capa-pais-mx": 400,
+  "capa-pais-ar": 400,
+  "capa-pais-es": 400,
+  "capa-pais-us": 400,
+  "capa-pais-br": 400,
+  "capa-pais-co": 400,
+  "capa-pais-cl": 400,
+  "capa-pais-pe": 400,
+  "capa-pais-jp": 400,
+  "capa-pais-fr": 400,
+  "capa-pais-it": 400,
+  "capa-pais-de": 400,
+  "capa-pais-ca": 400,
+  "capa-pais-hn": 400,
+  "capa-pais-cr": 400,
+  "capa-pais-ve": 400,
+  "capa-pais-pt": 400,
+  "capa-pais-ec": 400,
+  "capa-pais-uy": 400,
+  "capa-pais-py": 400,
+  "capa-pais-pa": 400,
+  "capa-pais-sv": 400,
+  "capa-pais-ni": 400,
+  "capa-pais-kr": 400,
+  "capa-pais-cn": 400,
+  "capa-pais-ie": 400,
+  "capa-pais-cu": 400,
+  "capa-pais-do": 400,
+  "capa-pais-pr": 400,
+  "capa-pais-uk": 400
+ },
+ "emotes": {
+  "jamal": 400,
+  "twerk": 350,
+  "sesenta-siete": 300,
+  "scooba": 300
+ },
+ "bundles": [
+  {
+   "id": "navidad-2026",
+   "name": "Pack Navidad 2026",
+   "name_en": "Christmas 2026 Pack",
+   "name_pt": "Pacote Natal 2026",
+   "price": 2600,
+   "items": [
+    "capa-aurora-navidena",
+    "gorro-santa",
+    "casco-osito",
+    "santa-beard",
+    "reno",
+    "saco-regalos",
+    "botas-santa",
+    "aura-escarcha",
+    "mascota-muneco"
+   ]
+  },
+  {
+   "id": "angeles",
+   "name": "Pack Angeles",
+   "name_en": "Angels Pack",
+   "name_pt": "Pacote Anjos",
+   "price": 1900,
+   "items": [
+    "capa-angel-celestial",
+    "capa-angel-caido",
+    "halo",
+    "halo-oscuro"
+   ]
+  },
+  {
+   "id": "dragones",
+   "name": "Pack Dragones",
+   "name_en": "Dragons Pack",
+   "name_pt": "Pacote Dragoes",
+   "price": 1800,
+   "items": [
+    "mascota-dragon",
+    "mascota-dragon-azul"
+   ]
+  },
+  {
+   "id": "emotes",
+   "name": "Pack Emotes",
+   "name_en": "Emotes Pack",
+   "name_pt": "Pacote Emotes",
+   "price": 1000,
+   "emotes": [
+    "jamal",
+    "twerk",
+    "sesenta-siete",
+    "scooba"
+   ]
+  }
+ ],
+ "featured": [
+  "navidad-2026",
+  "capa-aurora-navidena",
+  "capa-rosa",
+  "mascota-dragon",
+  "samurai"
+ ],
+ "sections": [
+  {
+   "id": "navidad",
+   "name": "Navidad 2026",
+   "name_en": "Christmas 2026",
+   "name_pt": "Natal 2026",
+   "ids": [
+    "capa-aurora-navidena",
+    "gorro-santa",
+    "casco-osito",
+    "santa-beard",
+    "reno",
+    "saco-regalos",
+    "botas-santa",
+    "aura-escarcha",
+    "mascota-muneco"
+   ]
+  },
+  {
+   "id": "nuevo",
+   "name": "Lo nuevo",
+   "name_en": "Latest",
+   "name_pt": "Novidades",
+   "ids": [
+    "capa-rosa",
+    "capa-angel-celestial",
+    "capa-angel-caido",
+    "capa-espada-serpiente",
+    "capa-luna-carmesi",
+    "capa-calavera",
+    "capa-latido",
+    "capa-corona-real",
+    "capa-gato-lunar",
+    "mochila-astronauta"
+   ]
+  },
+  {
+   "id": "paises",
+   "name": "Capas de países",
+   "name_en": "Country cloaks",
+   "name_pt": "Capas de países",
+   "ids": [
+    "capa-pais-gt",
+    "capa-pais-mx",
+    "capa-pais-ar",
+    "capa-pais-es",
+    "capa-pais-us",
+    "capa-pais-br",
+    "capa-pais-co",
+    "capa-pais-cl",
+    "capa-pais-pe",
+    "capa-pais-jp",
+    "capa-pais-fr",
+    "capa-pais-it",
+    "capa-pais-de",
+    "capa-pais-ca",
+    "capa-pais-hn",
+    "capa-pais-cr",
+    "capa-pais-ve",
+    "capa-pais-pt",
+    "capa-pais-ec",
+    "capa-pais-uy",
+    "capa-pais-py",
+    "capa-pais-pa",
+    "capa-pais-sv",
+    "capa-pais-ni",
+    "capa-pais-kr",
+    "capa-pais-cn",
+    "capa-pais-ie",
+    "capa-pais-cu",
+    "capa-pais-do",
+    "capa-pais-pr",
+    "capa-pais-uk"
+   ]
+  }
+ ]
 }

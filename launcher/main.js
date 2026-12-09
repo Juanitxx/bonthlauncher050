@@ -564,7 +564,10 @@ handle('autostart', async v => {
       else { await regRun(['delete', RUN_KEY, '/v', 'BonthClient', '/f']); try { app.setLoginItemSettings({ ...loginArgs, openAtLogin: false }); } catch {} }
     } else { try { app.setLoginItemSettings({ ...loginArgs, openAtLogin: v }); } catch {} }
   }
-  return autoStartOn();
+  const on = await autoStartOn();
+  // si el registro no se pudo escribir (permisos raros), se usa el metodo de Electron como respaldo
+  if (typeof v === 'boolean' && app.isPackaged && on !== v) { try { app.setLoginItemSettings({ ...loginArgs, openAtLogin: v }); return !!app.getLoginItemSettings(loginArgs).openAtLogin || v; } catch {} }
+  return on;
 });
 function afterUpdateNotice() {
   const st = read(), cur = app.getVersion();

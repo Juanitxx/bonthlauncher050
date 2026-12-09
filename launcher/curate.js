@@ -82,7 +82,7 @@ const PREMIUM = [
   'gorro-santa', 'casco-osito', 'santa-beard', 'reno', 'saco-regalos', 'mascota-muneco', 'botas-santa', 'aura-escarcha',
   'halo', 'halo-oscuro', 'samurai', 'orejas-gato-rosa',
   'mochila-astronauta', 'jetpack',
-  'mascota-dragon', 'mascota-dragon-azul', 'mascota-fantasma-violeta', 'mascota-abeja', 'globo-nave',
+  'mascota-dragon', 'mascota-dragon-azul', 'mascota-fantasma-violeta', 'mascota-abeja',
   'aura-cosmica', 'aura-infierno', 'aura-arcana', 'aura-viento'
 ];
 // Secretas: no aparecen en el launcher de nadie hasta que reclame un codigo
