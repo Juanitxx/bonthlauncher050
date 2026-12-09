@@ -69,7 +69,7 @@ const GIST_ID = process.env.GIST_ID || '', GH_TOKEN = process.env.GITHUB_TOKEN |
 const STATE_FILE = process.env.STATE_FILE || path.join(__dirname, 'state.json');
 const ADMIN_FILE = process.env.ADMIN_FILE || path.join(__dirname, 'admin.json');
 let admin = { coins: {}, grants: {}, codes: {} };
-let state = { uses: {}, bought: {}, codeCoins: {}, spent: {}, log: [] };
+let state = { uses: {}, bought: {}, codeCoins: {}, spent: {}, log: [], seen: {} };
 let STORE = { items: {}, emotes: {}, bundles: [], packs: [], featured: [], sections: [] };
 try { STORE = { ...STORE, ...JSON.parse(fs.readFileSync(path.join(__dirname, 'store.json'), 'utf8')) }; } catch (e) { console.log('Aviso: store.json invalido', e.message); }
 const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
@@ -115,6 +115,13 @@ const grantOf = k => {
   return { items: [...new Set([...(a.items || []), ...(b.items || [])])], emotes: [...new Set([...(a.emotes || []), ...(b.emotes || [])])] };
 };
 const fails = new Map(); // nombre -> { n, at } intentos fallidos de codigos
+// Usuarios del cliente: el launcher pregunta /grants al abrir y cada 2 minutos; asi se sabe quien lo tiene y quien esta conectado.
+async function touch(k, name) {
+  await ready; state.seen ||= {};
+  const now = Date.now(), sv = state.seen[k], o = online.get(k);
+  online.set(k, { name, playing: o ? o.playing : null, at: now });
+  if (!sv || now - sv.last > 3600e3) { state.seen[k] = { name, first: sv ? sv.first : now, last: now }; saveState(); } else sv.last = now;
+}
 let catalogVersion = 1;
 const items = new Map(), emoteMap = new Map();
 function rebuildCatalog() {
@@ -222,6 +229,7 @@ http.createServer(async (req, res) => {
 
     if (url.pathname === '/sync') {
       online.set(k, { name: who.name, playing: b.playing ? String(b.playing).slice(0, 30) : null, at: Date.now() });
+      await touch(k, who.name);
       const out = {};
       for (const f of (Array.isArray(b.friends) ? b.friends : []).slice(0, 200)) {
         const u = RE.test(f) && online.get(key(f));
@@ -230,6 +238,7 @@ http.createServer(async (req, res) => {
       return reply(200, { friends: out });
     }
     if (url.pathname === '/look') {
+      await touch(k, who.name);
       // solo ids del catalogo: nadie puede subir contenido propio por aqui
       const eq = {}, gr = grantOf(k), own = OWNERS.has(k);
       const okItem = id => { const it = items.get(id); return !!it && (!it.excl || own || gr.items.includes(id)); };
@@ -240,7 +249,7 @@ http.createServer(async (req, res) => {
       selections.set(k, { equipped: eq, emotes: em, v: counter++ });
       return reply(200, { ok: true, items: Object.keys(eq).length, emotes: em.length });
     }
-    if (url.pathname === '/grants') { await ready; return reply(200, { ...grantOf(k), owner: OWNERS.has(k), coins: coinsOf(k) }); }
+    if (url.pathname === '/grants') { await touch(k, who.name); return reply(200, { ...grantOf(k), owner: OWNERS.has(k), coins: coinsOf(k) }); }
     if (url.pathname === '/buy') {
       await ready;
       const id = String(b.id || ''), g = grantOf(k), own = OWNERS.has(k);
@@ -277,6 +286,14 @@ http.createServer(async (req, res) => {
       if (c.coins) state.codeCoins[k] = (Number(state.codeCoins[k]) || 0) + c.coins;
       saveState();
       return reply(200, { ok: true, items: c.items, emotes: c.emotes, coins: c.coins, balance: coinsOf(k) });
+    }
+    if (url.pathname === '/admin/users') {
+      // solo el owner: quien tiene el cliente, quien esta conectado ahora y sus monedas
+      if (!OWNERS.has(k)) return reply(403, { error: 'solo el owner' });
+      await ready; const now = Date.now();
+      const users = Object.entries(state.seen || {}).map(([uk, v]) => { const o = online.get(uk); return { name: v.name, first: v.first, last: Math.max(v.last, o ? o.at : 0), online: !!(o && now - o.at < 180000), playing: o && now - o.at < 180000 ? o.playing : null, coins: coinsOf(uk), items: grantOf(uk).items.length }; })
+        .sort((a, b) => (b.online - a.online) || (b.last - a.last));
+      return reply(200, { total: users.length, online: users.filter(u => u.online).length, users });
     }
     if (url.pathname === '/codes/list') {
       // solo para ver: los codigos se crean en admin.json (nunca desde el launcher)

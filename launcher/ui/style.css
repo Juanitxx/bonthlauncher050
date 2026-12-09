@@ -332,3 +332,5 @@ h2,h3{text-shadow:0 0 22px var(--a-deep)}
 .pack.click{cursor:pointer;transition:transform .12s}.pack.click:hover{transform:translateY(-3px);filter:brightness(1.12)}
 .howBuy{display:flex;align-items:center;gap:14px}.howBuy p{flex:1}
 .colorDlg .picker,.colorDlg .pkTop,.colorDlg .pkFields{min-width:0;width:100%}.pkFields input{min-width:0;width:100%}.colorDlg{overflow:hidden}
+
+.userList{max-height:420px;overflow:auto;display:flex;flex-direction:column;gap:6px}.userList .friendRow .info{flex:1}

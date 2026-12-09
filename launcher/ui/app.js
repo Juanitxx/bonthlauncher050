@@ -548,6 +548,15 @@ async function codesCards() {
     el('small', { textContent: t('codes.row2', c.items.length, c.emotes.length, c.coins || 0, c.used, c.max || '∞') })),
     el('button', { className: 'soft', textContent: t('codes.copy'), onclick: () => { try { navigator.clipboard.writeText(c.code); } catch {} toast('OK'); } }))));
   out.push(card(el('h3', { textContent: t('codes.owner') }), el('p', { className: 'help', textContent: t('codes.fileHelp') }), listBox));
+  // ----- Owner: quien tiene Bonth Client (conectados primero) -----
+  const u = await api.adminUsers(), ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 60 ? t('users.min', m) : m < 1440 ? t('users.h', Math.round(m / 60)) : t('users.d', Math.round(m / 1440)); };
+  const q = el('input', { className: 'codeInput', placeholder: t('users.search') }), box = el('div', { className: 'codeList userList' });
+  const draw = () => { const f = q.value.trim().toLowerCase(); box.replaceChildren(...((u && u.users) || []).filter(x => !f || x.name.toLowerCase().includes(f)).map(x => el('div', { className: 'friendRow' + (x.online ? ' online' : '') }, headImg(x.name),
+    el('div', { className: 'info' }, el('b', { textContent: x.name }), el('small', { textContent: (x.online ? '● ' + t('users.online') + (x.playing ? ' · ' + x.playing : '') : t('users.last', ago(x.last))) + ' · ' + t('users.since', new Date(x.first).toLocaleDateString()) })),
+    el('span', { className: 'priceTag' }, coin(), el('b', { textContent: fmtCoins(x.coins) })),
+    el('button', { className: 'soft', textContent: t('codes.copy'), onclick: () => { try { navigator.clipboard.writeText(x.name); } catch {} toast('OK'); } })))); };
+  q.oninput = draw; draw();
+  out.push(card(el('h3', { textContent: t('users.title', (u && u.total) || 0, (u && u.online) || 0) }), el('p', { className: 'help', textContent: u && u.error ? u.error : t('users.help') }), q, box));
   return out;
 }
 

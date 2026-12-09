@@ -476,6 +476,7 @@ handle('claim', safe(async code => {
 }));
 handle('grants', safe(async () => { grantsP = null; const r = await grantsReady(15000); if (!r) throw new Error('sin respuesta del servidor'); return r; }));
 handle('codesList', safe(async () => cloud.call(await cloudAcc(), '/codes/list', {})));
+handle('adminUsers', safe(async () => cloud.call(await cloudAcc(), '/admin/users', {})));
 // ---- Tienda: precios y paquetes vienen del servidor (se cambian sin actualizar el launcher); la compra la valida el servidor ----
 let storeCache = null;
 handle('store', safe(async () => {
@@ -547,8 +548,24 @@ function setupTray() {
   } catch (e) { console.log('tray: ' + e.message); }
 }
 const loginArgs = { name: 'BonthClient', path: process.execPath, args: ['--hidden'] };
-const autoStartOn = () => { try { return !!app.getLoginItemSettings(loginArgs).openAtLogin; } catch { return false; } };
-handle('autostart', v => { if (typeof v === 'boolean' && app.isPackaged) { try { app.setLoginItemSettings({ ...loginArgs, openAtLogin: v }); } catch {} } return autoStartOn(); });
+// Iniciar con Windows: se escribe directo en el registro (HKCU\...\Run). La API de Electron a veces no lo guardaba o decia que estaba apagado.
+// Tambien se limpia el "deshabilitado" del Administrador de tareas (StartupApproved), si no Windows lo ignora aunque este en Run.
+const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', APPROVED_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run';
+const regRun = args => new Promise(res => require('child_process').execFile('reg', args, { windowsHide: true }, (err, out) => res({ ok: !err, out: String(out || '') })));
+async function autoStartOn() {
+  if (process.platform !== 'win32') { try { return !!app.getLoginItemSettings(loginArgs).openAtLogin; } catch { return false; } }
+  const r = await regRun(['query', RUN_KEY, '/v', 'BonthClient']);
+  return r.ok && r.out.toLowerCase().includes(path.basename(process.execPath).toLowerCase());
+}
+handle('autostart', async v => {
+  if (typeof v === 'boolean' && app.isPackaged) {
+    if (process.platform === 'win32') {
+      if (v) { await regRun(['add', RUN_KEY, '/v', 'BonthClient', '/t', 'REG_SZ', '/d', `"${process.execPath}" --hidden`, '/f']); await regRun(['delete', APPROVED_KEY, '/v', 'BonthClient', '/f']); }
+      else { await regRun(['delete', RUN_KEY, '/v', 'BonthClient', '/f']); try { app.setLoginItemSettings({ ...loginArgs, openAtLogin: false }); } catch {} }
+    } else { try { app.setLoginItemSettings({ ...loginArgs, openAtLogin: v }); } catch {} }
+  }
+  return autoStartOn();
+});
 function afterUpdateNotice() {
   const st = read(), cur = app.getVersion();
   if (st.lastVersion && st.lastVersion !== cur && Notification.isSupported()) { try { const n = new Notification({ title: 'Bonth Client', body: bt('upd', cur), icon: path.join(__dirname, 'build', 'icon.png') }); n.on('click', showWin); n.show(); } catch {} }
