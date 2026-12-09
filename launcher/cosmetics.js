@@ -676,6 +676,7 @@ require('./curate').apply(ITEMS); // catalogo final: gratis sencillos + premium 
 }
 // Capas con dibujo en pixel art (premium por codigo); la de navidad es animada.
 for (const it of require('./capesart').ITEMS) if (!ITEMS.some(i => i.id === it.id)) ITEMS.push(it);
+for (const it of ITEMS) if (it.id.startsWith('capa-pais-')) { const hd = require('./capesart').flagCape(it.id.slice(10)); if (hd) it.cubes = hd; }
 // Mochila, saco y mochila de astronauta: modelos voxel detallados a la altura de los hombros.
 { const BP = require('./backpacks').build(); for (const it of ITEMS) if (BP[it.id]) it.cubes = BP[it.id]; }
 // Zapatos: la bota debe sobresalir de la pierna tambien por los lados (si no, de perfil la pierna la tapa y se ve z-fighting).
