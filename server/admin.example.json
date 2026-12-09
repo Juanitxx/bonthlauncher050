@@ -1,0 +1,16 @@
+{
+  "_ayuda": "Copia esto en tu Gist privado como admin.json. Aqui das monedas y creas codigos; el launcher NO puede crearlos. Los cambios se aplican en 1 minuto, sin actualizar nada.",
+  "coins": {
+    "_ayuda": "Total de Bonth Coins que le has dado a cada jugador (nombre de Minecraft). Para darle mas, sube el numero: 500 -> 1100 le da 600 mas.",
+    "Bonth": 0
+  },
+  "grants": {
+    "_ayuda": "Cosmeticos o emotes regalados directo a un jugador, sin codigo.",
+    "NombreDeJugador": { "items": ["capa-rosa"], "emotes": ["jamal"] }
+  },
+  "codes": {
+    "_ayuda": "CODIGO: lo que da. max = cuantas personas lo pueden usar (0 = sin limite). coins = Bonth Coins que regala.",
+    "EARLYTESTER": { "items": ["capa-early-tester"], "emotes": [], "coins": 0, "max": 0 },
+    "NAVIDAD500": { "items": [], "emotes": [], "coins": 500, "max": 50 }
+  }
+}

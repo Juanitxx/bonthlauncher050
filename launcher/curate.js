@@ -80,12 +80,10 @@ const FREE = ['gorra-roja', 'gorra-azul', 'gorro-lana', 'auriculares', 'orejas-o
 // Por codigo: los buenos
 const PREMIUM = [
   'gorro-santa', 'casco-osito', 'santa-beard', 'reno', 'saco-regalos', 'mascota-muneco', 'botas-santa', 'aura-escarcha',
-  'alas-obsidiana', 'alas-angel', 'alas-fenix', 'alas-dragon', 'alas-prisma', 'alas-oro-blanco', 'alas-morpho', 'alas-mariposa-noche', 'alas-blancas',
-  'corona-rubi', 'corona-esmeralda', 'corona-plata', 'halo', 'halo-oscuro', 'sombrero-mago', 'samurai', 'orejas-gato-rosa',
+  'halo', 'halo-oscuro', 'samurai', 'orejas-gato-rosa',
   'mochila-astronauta', 'jetpack',
   'mascota-dragon', 'mascota-dragon-azul', 'mascota-fantasma-violeta', 'mascota-abeja', 'globo-nave',
-  'aura-cosmica', 'aura-infierno', 'aura-arcana', 'aura-viento',
-  'guantes-neon', 'botas-ciber'
+  'aura-cosmica', 'aura-infierno', 'aura-arcana', 'aura-viento'
 ];
 // Secretas: no aparecen en el launcher de nadie hasta que reclame un codigo
 const SECRET = id => id === 'capa-early-tester' || id.startsWith('capa-pais-');

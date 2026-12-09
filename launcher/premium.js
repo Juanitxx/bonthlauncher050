@@ -122,10 +122,10 @@ function samurai() {
     (u, v, p, n) => lc(u > 0.8 ? GOLD : '#16161b', n, 0.5), { center: () => [s * 3, 29, 0], flat: true }));
   // kuwagata: cuernos dorados en V y disco del clan en el centro
   for (const s of [-1, 1]) out.push(...surf('Head', 3, 12, (u, v) => {
-    const t = v, x = s * (0.7 + 3.3 * Math.pow(t, 1.25)), y = 31.4 + 7.4 * t - 0.8 * t * t, z = -5.1 - 0.9 * t + 0.6 * t * t, w = 0.75 * Math.pow(1 - t, 0.6) + 0.1;
+    const t = v, x = s * (0.8 + 4.4 * Math.pow(t, 1.15)), y = 31.4 + 8.6 * t - 0.9 * t * t, z = -5.1 - 1.0 * t + 0.7 * t * t, w = 1.15 * Math.pow(1 - t, 0.55) + 0.14;
     return [x + s * (u - 0.5) * w * 0.6, y + (u - 0.5) * w * -0.4, z];
   }, (u, v, p, n) => lc(mix(GOLD2, GOLD, 0.4 + 0.6 * (1 - Math.abs(u - 0.5) * 2)), n, 1), { center: () => [0, 33, -3] }));
-  out.push(...blob('Head', [0, 31.7, -5.2], [1.05, 1.05, 0.3], [0, 0, -1], GOLD, { nu: 14, nv: 6, spec: 1 }), ...blob('Head', [0, 31.7, -5.48], [0.62, 0.62, 0.12], [0, 0, -1], RED, { nu: 12, nv: 4, spec: 0.5 }));
+  out.push(...blob('Head', [0, 31.7, -5.2], [1.3, 1.3, 0.34], [0, 0, -1], GOLD, { nu: 14, nv: 6, spec: 1 }), ...blob('Head', [0, 31.7, -5.48], [0.62, 0.62, 0.12], [0, 0, -1], RED, { nu: 12, nv: 4, spec: 0.5 }));
   // menpo: mascara que tapa la mitad de abajo de la cara (nariz marcada, pomulos, bigote y abertura de la boca)
   out.push(...surf('Head', 20, 8, (u, v) => {
     const a = lerp(140, 400, u), y = lerp(23.6, 27.2, v), base = sq(a, 4.8, 12), ar = a * D;
@@ -149,12 +149,12 @@ function antlers() {
   const col = (u, v) => mix(A, B, smooth(0, 1, v));
   for (const s of [-1, 1]) {
     const beam = t => [s * (2.3 + 3.6 * t + 0.6 * Math.sin(t * Math.PI)), 32.3 + 8.0 * t - 1.6 * t * t, 0.4 + 1.6 * t - 2.4 * t * t * t];
-    out.push(...sweep('Head', beam, t => 0.62 * (1 - t) + 0.16, col, { nu: 8, nv: 14 }));
+    out.push(...sweep('Head', beam, t => 0.78 * (1 - t) + 0.2, col, { nu: 8, nv: 14 }));
     out.push(...ball('Head', beam(0), [0.85, 0.5, 0.85], '#4a2e16', { nu: 8, nv: 5 }));
     // puntas que salen hacia delante y arriba
-    for (const [t0, len, up, fw] of [[0.18, 2.4, 0.5, -1], [0.45, 2.9, 0.9, -0.8], [0.7, 2.4, 1, -0.4], [0.88, 1.6, 1, 0.2]]) {
+    for (const [t0, len, up, fw] of [[0.18, 2.9, 0.5, -1], [0.42, 3.4, 0.9, -0.8], [0.66, 2.9, 1, -0.4], [0.86, 2.1, 1, 0.2]]) {
       const b = beam(t0), tip = [b[0] + s * 0.4, b[1] + len * up, b[2] + len * fw];
-      out.push(...sweep('Head', t => [lerp(b[0], tip[0], t), lerp(b[1], tip[1], t) - 0.4 * Math.sin(t * Math.PI) * (1 - up), lerp(b[2], tip[2], t) - 0.3 * Math.sin(t * Math.PI)], t => 0.36 * (1 - t) + 0.1, (u, v) => mix(col(0, t0), B, v), { nu: 6, nv: 6 }));
+      out.push(...sweep('Head', t => [lerp(b[0], tip[0], t), lerp(b[1], tip[1], t) - 0.4 * Math.sin(t * Math.PI) * (1 - up), lerp(b[2], tip[2], t) - 0.3 * Math.sin(t * Math.PI)], t => 0.46 * (1 - t) + 0.12, (u, v) => mix(col(0, t0), B, v), { nu: 6, nv: 6 }));
     }
     // orejitas de reno
     out.push(...blob('Head', [s * 5.15, 30.6, 0.4], [0.55, 1.35, 0.95], [s, 0.6, 0.2], '#8a5a30', { nu: 10, nv: 6 }), ...blob('Head', [s * 5.25, 30.6, 0.1], [0.3, 0.95, 0.6], [s, 0.6, 0.2], '#e7a3a0', { nu: 8, nv: 5 }));
@@ -300,19 +300,19 @@ const DRAGON_WING = {
 // ======================= GORROS Y SOMBREROS =======================
 // Gorra de beisbol: copa de 6 gajos con costuras, boton arriba, visera curva y parche con la B de Bonth.
 function cap(colA, colB, logo = '#ffffff') {
-  const out = [], Y0 = 29.7, Y1 = 34.1;
+  const out = [], Y0 = 29.7, Y1 = 35.0;
   // pared recta hasta pasar las esquinas de la cabeza (y 32.3) y despues la copa redonda
-  const capR = (a, v) => v < 0.45 ? sq(a, 4.85, 12) : sq(a, 4.85, lerp(12, 2.4, (v - 0.45) / 0.55)) * Math.pow(Math.cos((v - 0.45) / 0.55 * Math.PI / 2), 0.6);
-  const capY = v => v < 0.45 ? lerp(Y0, 32.85, v / 0.45) : 32.85 + (Y1 + 0.4 - 32.85) * Math.sin((v - 0.45) / 0.55 * Math.PI / 2);
+  const capR = (a, v) => v < 0.62 ? sq(a, 4.85, 12) : sq(a, 4.85, lerp(12, 3.2, (v - 0.62) / 0.38)) * Math.pow(Math.cos((v - 0.62) / 0.38 * Math.PI / 2), 0.45);
+  const capY = v => v < 0.62 ? lerp(Y0, 33.6, v / 0.62) : 33.6 + (Y1 + 0.3 - 33.6) * Math.sin((v - 0.62) / 0.38 * Math.PI / 2);
   out.push(...surf('Head', 48, 10, (u, v) => { const a = u * 360, r = capR(a, v); return [r * Math.cos(a * D), capY(v), r * Math.sin(a * D)]; },
     (u, v, p, n) => { const seam = v > 0.2 && Math.abs(((u * 6 + 0.25) % 1) - 0.5) > 0.47; return lc(seam ? shade(colA, 0.72) : colA, n, 0.25); }, { wrap: true, center: () => [0, 28.5, 0] }));
   out.push(...ball('Head', [0, Y1 + 0.42, 0], [0.45, 0.25, 0.45], colA, { nu: 8, nv: 4, spec: 0.4 }));
   // visera
-  out.push(...surf('Head', 14, 5, (u, v) => { const x = lerp(-4.65, 4.65, u), ext = 3.9 * Math.sqrt(Math.max(0, 1 - Math.pow(x / 4.8, 2))) * v, curve = 0.55 * Math.pow(x / 4.65, 2); return [x * (1 + 0.05 * v), Y0 + 0.15 - 0.55 * v * v - curve * v * 0.6, -4.85 - ext + curve * 0.4]; },
-    (u, v, p, n) => lc(n[1] > 0 ? colB : shade(colB, 0.55), n, 0.3), { center: () => [0, Y0 + 3, -4] }));
+  out.push(...surf('Head', 14, 5, (u, v) => { const x = lerp(-4.65, 4.65, u), ext = 3.9 * Math.sqrt(Math.max(0, 1 - Math.pow(x / 4.8, 2))) * v, curve = 0.55 * Math.pow(x / 4.65, 2); return [x * (1 + 0.06 * v), Y0 + 0.2 - 0.25 * v * v - curve * v * 0.4, -4.85 - ext * 1.12 + curve * 0.4]; },
+    (u, v, p, n) => lc(v > 0.92 ? shade(colB, 0.8) : colB, [Math.abs(n[0]), Math.abs(n[1]), Math.abs(n[2])], 0.3), { center: () => [0, Y0 + 3, -4] }));
   // parche redondo con una estrella
-  out.push(...blob('Head', [0, 31.4, -4.97], [1.2, 1.05, 0.12], [0, 0, -1], logo, { nu: 12, nv: 4, spec: 0.2 }));
-  for (let k = 0; k < 5; k++) { const a0 = (90 + k * 72) * D, a1 = a0 + 36 * D, a2 = a0 - 36 * D, c = [0, 31.4, -5.1];
+  out.push(...blob('Head', [0, 31.9, -4.97], [1.55, 1.45, 0.14], [0, 0, -1], logo, { nu: 14, nv: 4, spec: 0.3 }), ...torus('Head', [0, 0, 0], 1.5, 0.12, shade(colA, 0.6), { nu: 18, nv: 4 }).map(q => ({ ...q, poly: q.poly.map((v, i) => i % 3 === 0 ? v : i % 3 === 1 ? 31.9 + q.poly[i + 1] : -5.02 - q.poly[i - 1] * 0) })));
+  for (let k = 0; k < 5; k++) { const a0 = (90 + k * 72) * D, a1 = a0 + 36 * D, a2 = a0 - 36 * D, c = [0, 31.9, -5.13];
     out.push(quadOf('Head', [c, [c[0] + 0.32 * Math.cos(a2), c[1] + 0.32 * Math.sin(a2), c[2]], [c[0] + 0.78 * Math.cos(a0), c[1] + 0.78 * Math.sin(a0), c[2]], [c[0] + 0.32 * Math.cos(a1), c[1] + 0.32 * Math.sin(a1), c[2]]], Array(4).fill(colA))); }
   return out;
 }
@@ -321,26 +321,27 @@ function beanie(main, stripe, pom) {
   const out = [];
   // pared recta hasta pasar las esquinas de la cabeza y despues la copa redonda (como las gorras)
   const bR = (a, v) => v < 0.42 ? sq(a, 4.88, 12) : sq(a, 4.88, lerp(12, 2.2, (v - 0.42) / 0.58)) * Math.pow(Math.cos((v - 0.42) / 0.58 * Math.PI / 2 * 0.98), 0.5);
-  const bY = v => v < 0.42 ? lerp(30.0, 32.9, v / 0.42) : 32.9 + 1.9 * Math.sin((v - 0.42) / 0.58 * Math.PI / 2);
-  const isStripe = y => y > 31.6 && y < 32.4;
+  const bY = v => v < 0.42 ? lerp(30.0, 33.4, v / 0.42) : 33.4 + 2.6 * Math.sin((v - 0.42) / 0.58 * Math.PI / 2);
+  const isStripe = y => y > 31.9 && y < 33.1;
   out.push(...surf('Head', 48, 10, (u, v) => { const a = u * 360, r = bR(a, v) + 0.12 * Math.cos(u * Math.PI * 48); return [r * Math.cos(a * D), bY(v), r * Math.sin(a * D)]; },
     (u, v, p, n) => { const rib = 0.5 + 0.5 * Math.cos(u * Math.PI * 48), c = isStripe(p[1]) ? stripe : main; return lc(mix(shade(c, 0.78), c, rib), n, 0.1); }, { wrap: true, center: () => [0, 29, 0] }));
   out.push(...surf('Head', 48, 3, (u, v) => { const a = u * 360, r = sq(a, 5.05, 12) + 0.22 * Math.sin(v * Math.PI) + 0.08 * Math.cos(u * Math.PI * 48); return [r * Math.cos(a * D), 28.4 + 1.9 * v, r * Math.sin(a * D)]; },
     (u, v, p, n) => lc(mix(shade(main, 0.75), main, 0.5 + 0.5 * Math.cos(u * Math.PI * 48)), n, 0.1), { wrap: true, center: () => [0, 29.6, 0] }));
-  out.push(...surf('Head', 16, 10, (u, v) => { const a = u * 2 * Math.PI, b = v * Math.PI, f = 1 + 0.16 * Math.sin(a * 7 + b * 5) * Math.sin(b * 6); return [1.55 * f * Math.sin(b) * Math.cos(a), 35.7 + 1.45 * f * Math.cos(b), 1.55 * f * Math.sin(b) * Math.sin(a)]; },
-    (u, v, p, n) => lc(mix(pom, shade(pom, 0.82), hash(Math.round(u * 16), Math.round(v * 10), 4) * 0.7), n, 0.05), { wrap: true, center: () => [0, 35.6, 0] }));
+  out.push(...surf('Head', 16, 10, (u, v) => { const a = u * 2 * Math.PI, b = v * Math.PI, f = 1 + 0.16 * Math.sin(a * 7 + b * 5) * Math.sin(b * 6); return [1.85 * f * Math.sin(b) * Math.cos(a), 37.2 + 1.7 * f * Math.cos(b), 1.85 * f * Math.sin(b) * Math.sin(a)]; },
+    (u, v, p, n) => lc(mix(pom, shade(pom, 0.82), hash(Math.round(u * 16), Math.round(v * 10), 4) * 0.7), n, 0.05), { wrap: true, center: () => [0, 37.1, 0] }));
   return out;
 }
 // Auriculares: diadema acolchada y dos cascos con almohadilla, tapa de color y luz.
 function headphones(body, pad, accent, catEars) {
   const out = [];
-  const arc = t => { const a = lerp(0, 180, t) * D; return [-5.25 * Math.cos(a), 29.6 + 3.7 * Math.sin(a), 0.2]; };
+  const arc = t => { const a = lerp(0, 180, t) * D; return [-5.15 * Math.cos(a), 29.6 + 3.55 * Math.sin(a), 0.2]; };
   out.push(...sweep('Head', arc, () => 0.42, body, { nu: 8, nv: 18, spec: 0.5, flat: 1.6 }));
   out.push(...sweep('Head', t => { const p = arc(lerp(0.12, 0.88, t)); return [p[0] * 0.93, p[1] - 0.35, p[2]]; }, () => 0.36, pad, { nu: 8, nv: 14, spec: 0.1 }));
   for (const s of [-1, 1]) {
     out.push(...lathe('Head', [0, 0, 0], [[0, 0], [1.95, 0], [2.15, 0.25], [2.2, 0.9], [2.0, 1.25], [0, 1.3]], body, { nu: 22, spec: 0.6, flat: false }).map(q => rotSide(q, s, [s * 4.6, 28.2, 0.1])));
     out.push(...torus('Head', [0, 0, 0], 1.55, 0.45, pad, { nu: 20, nv: 6, spec: 0.05 }).map(q => rotSide(q, s, [s * 4.7, 28.2, 0.1])));
-    out.push(...lathe('Head', [0, 0, 0], [[0, 1.3], [1.25, 1.3], [1.3, 1.42], [0, 1.45]], accent, { nu: 18, spec: 0.8, flat: false }).map(q => rotSide(q, s, [s * 4.6, 28.2, 0.1])));
+    out.push(...lathe('Head', [0, 0, 0], [[0, 1.3], [1.25, 1.3], [1.3, 1.42], [0, 1.45]], shade(body, 1.4), { nu: 18, spec: 0.8, flat: false }).map(q => rotSide(q, s, [s * 4.6, 28.2, 0.1])));
+    out.push(...torus('Head', [0, 0, 0], 1.75, 0.2, accent, { nu: 22, nv: 4, spec: 0.9 }).map(q => rotSide(q, s, [s * 5.95, 28.2, 0.1])));
     out.push(...sweep('Head', t => [s * lerp(5.25, 5.9, t), lerp(29.6, 29.9, t), 0.2], () => 0.3, body, { nu: 6, nv: 2 }));
     if (catEars) {
       const base = [s * 2.7, 33.3, 0.2];
@@ -382,10 +383,10 @@ function wizard(body, band, deco) {
 // Aureola: aro que brilla y flota (la oscura lleva pinchos).
 function halo2(dark) {
   const out = [];
-  const A = dark ? '#2a1238' : '#fff2b0', B = dark ? '#8b4bff' : '#ffc93a';
-  out.push(...torus('Head', [0, 37.6, 0], 3.9, 0.42, (u, v, p, n) => mix(B, A, 0.5 + 0.5 * n[1]), { nu: 40, nv: 8, spec: 0.9, extra: { b: 0.8 } }));
-  out.push(...torus('Head', [0, 37.6, 0], 3.9, 0.62, (u, v) => mix(B, '#ffffff', dark ? 0 : 0.4), { nu: 32, nv: 4, extra: { b: 0.8 } }).map(q => ({ ...q, pc: q.pc.map(c => mix(c, dark ? '#5a2a9a' : '#fff6cf', 0.6)) })).filter((q, i) => i % 2 === 0));
-  if (dark) for (let k = 0; k < 10; k++) { const a = k / 10 * 2 * Math.PI; out.push(...sweep('Head', t => [Math.cos(a) * (3.9 + 0.2 * t), 37.6 + 1.5 * t, Math.sin(a) * (3.9 + 0.2 * t)], t => 0.28 * (1 - t) + 0.02, '#1a0b26', { nu: 5, nv: 3, spec: 0.6, extra: { b: 0.8 } })); }
+  const A = dark ? '#d9b8ff' : '#fff6c8', B = dark ? '#7a2cff' : '#f7b928';
+  out.push(...torus('Head', [0, 37.6, 0], 3.7, 0.62, (u, v, p, n) => mix(B, A, 0.5 + 0.5 * n[1]), { nu: 40, nv: 8, spec: 0.9, extra: { b: 0.8 } }));
+  out.push(...torus('Head', [0, 37.6, 0], 3.7, 0.85, (u, v) => mix(B, '#ffffff', dark ? 0.1 : 0.4), { nu: 32, nv: 4, extra: { b: 0.8 } }).map(q => ({ ...q, pc: q.pc.map(c => mix(c, dark ? '#b07cff' : '#fff6cf', 0.6)) })).filter((q, i) => i % 2 === 0));
+  if (false) for (let k = 0; k < 10; k++) { const a = k / 10 * 2 * Math.PI; out.push(...sweep('Head', t => [Math.cos(a) * (3.9 + 0.2 * t), 37.6 + 1.5 * t, Math.sin(a) * (3.9 + 0.2 * t)], t => 0.28 * (1 - t) + 0.02, '#1a0b26', { nu: 5, nv: 3, spec: 0.6, extra: { b: 0.8 } })); }
   return out;
 }
 // Gorro de Papa Noel: cono blando que cae hacia atras y a un lado, ribete de piel esponjosa y pompon.

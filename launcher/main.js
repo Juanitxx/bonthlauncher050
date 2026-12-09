@@ -93,7 +93,7 @@ const MCLANG = { es: 'es_es', en: 'en_us', pt: 'pt_br', fr: 'fr_fr', de: 'de_de'
 function writeGameSettings(dir, st, first) {
   try {
     const lang = st.lang || 'es';
-    fs.writeFileSync(path.join(dir, 'bonth-settings.json'), JSON.stringify({ music: st.gameMusic !== false, musicVolume: typeof st.gameVolume === 'number' ? st.gameVolume : 0.5, emoteSound: st.emoteSound !== false, emoteVolume: typeof st.emoteVolume === 'number' ? st.emoteVolume : 0.8, perfMods: st.perfMods !== false, lang }));
+    fs.writeFileSync(path.join(dir, 'bonth-settings.json'), JSON.stringify({ music: st.gameMusic !== false, musicVolume: typeof st.gameVolume === 'number' ? st.gameVolume : 0.5, emoteSound: st.emoteSound !== false, emoteVolume: typeof st.emoteVolume === 'number' ? st.emoteVolume : 0.8, perfMods: true, lang }));
     game.setOption(dir, 'lang', MCLANG[lang] || 'en_us'); // el idioma del launcher manda en cada inicio
   } catch (e) { send('log', `No se pudo guardar los ajustes del juego: ${e.message}`); }
 }
@@ -105,7 +105,7 @@ function readGameSettings(dir) {
     if (typeof o.musicVolume === 'number') st.gameVolume = o.musicVolume;
     if (typeof o.emoteSound === 'boolean') st.emoteSound = o.emoteSound;
     if (typeof o.emoteVolume === 'number') st.emoteVolume = o.emoteVolume;
-    if (typeof o.perfMods === 'boolean') st.perfMods = o.perfMods;
+    st.perfMods = true; // el boost de FPS siempre va activado
     writeJson('settings.json', st); send('settings', st);
   } catch {}
 }
@@ -169,9 +169,19 @@ async function refreshGrants() {
   const st = read(); st.ownerUuids = { ...(st.ownerUuids || {}) };
   if (r.owner) st.ownerUuids[acc.uuid] = true; else delete st.ownerUuids[acc.uuid];
   st.unlocked = { items: r.items || [], emotes: r.emotes || [] }; // el servidor manda la lista completa de la cuenta
+  st.coins = Number(r.coins) || 0; // Bonth Coins (las da el owner desde su archivo; se ven al reiniciar el launcher)
   writeJson('settings.json', st);
-  return { items: r.items, emotes: r.emotes, owner: !!r.owner };
+  return { items: r.items, emotes: r.emotes, owner: !!r.owner, coins: st.coins };
 }
+// Cada 2 minutos se vuelve a preguntar al servidor: las monedas o cosmeticos que da el owner llegan solos, sin reiniciar el launcher.
+setInterval(async () => {
+  try {
+    const before = read(), oldCoins = Number(before.coins) || 0, oldN = unlockedOf(before).items.length + unlockedOf(before).emotes.length;
+    grantsP = null; const r = await grantsReady(15000); if (!r) return;
+    const n = (r.items || []).length + (r.emotes || []).length;
+    if (r.coins !== oldCoins || n !== oldN) { storeCache = null; send('grants', { coins: r.coins, unlocked: { items: r.items || [], emotes: r.emotes || [] }, gained: r.coins - oldCoins, newItems: n - oldN }); }
+  } catch {}
+}, 120000);
 const grantsReady = (ms = 4000) => {
   if (!grantsP) grantsP = refreshGrants().catch(() => { grantsP = null; return null; });
   return Promise.race([grantsP, new Promise(r => setTimeout(() => r(null), ms))]);
@@ -461,12 +471,32 @@ handle('cloudStatus', () => cloudInfo);
 const safe = fn => async (...a) => { try { return await fn(...a); } catch (e) { return { error: String((e && e.message) || e) }; } };
 handle('claim', safe(async code => {
   const r = await cloud.call(await cloudAcc(), '/claim', { code: String(code || '') }), st = read(), u = unlockedOf(st);
-  return { ok: true, items: r.items, emotes: r.emotes, unlocked: { items: [...new Set([...u.items, ...r.items])], emotes: [...new Set([...u.emotes, ...r.emotes])] } };
+  if (typeof r.balance === 'number') { st.coins = r.balance; writeJson('settings.json', st); }
+  return { ok: true, items: r.items, emotes: r.emotes, coins: r.coins || 0, balance: r.balance, unlocked: { items: [...new Set([...u.items, ...r.items])], emotes: [...new Set([...u.emotes, ...r.emotes])] } };
 }));
 handle('grants', safe(async () => { grantsP = null; const r = await grantsReady(15000); if (!r) throw new Error('sin respuesta del servidor'); return r; }));
 handle('codesList', safe(async () => cloud.call(await cloudAcc(), '/codes/list', {})));
-handle('codesSave', safe(async b => cloud.call(await cloudAcc(), '/codes/save', { code: b.code, items: b.items, emotes: b.emotes, max: b.max })));
-handle('codesDelete', safe(async code => cloud.call(await cloudAcc(), '/codes/delete', { code })));
+// ---- Tienda: precios y paquetes vienen del servidor (se cambian sin actualizar el launcher); la compra la valida el servidor ----
+let storeCache = null;
+handle('store', safe(async () => {
+  if (storeCache && Date.now() - storeCache.at < 5 * 60e3) return storeCache.data;
+  const r = await fetch(cloud.BASE + '/store', { signal: AbortSignal.timeout(9000) }); if (!r.ok) throw new Error('sin respuesta del servidor');
+  const data = await r.json(); storeCache = { at: Date.now(), data }; return data;
+}));
+// La tienda completa para la pantalla: precios + los cosmeticos/emotes (aunque esten bloqueados) + saldo y lo que ya tienes.
+handle('shop', safe(async () => {
+  await grantsReady(5000);
+  let data = storeCache && storeCache.data;
+  if (!data || Date.now() - storeCache.at > 5 * 60e3) { const r = await fetch(cloud.BASE + '/store', { signal: AbortSignal.timeout(9000) }); if (!r.ok) throw new Error('sin respuesta del servidor'); data = await r.json(); storeCache = { at: Date.now(), data }; }
+  const st = read(), c = await closet(), ems = await emoteList();
+  const ids = new Set([...Object.keys(data.items || {}), ...(data.bundles || []).flatMap(b => b.items || [])]), eids = new Set([...Object.keys(data.emotes || {}), ...(data.bundles || []).flatMap(b => b.emotes || [])]);
+  return { ...data, catalog: c.items.filter(i => ids.has(i.id)), emoteCatalog: ems.filter(e => eids.has(e.id)), coins: Number(st.coins) || 0, owner: isOwnerNow(st), unlocked: unlockedOf(st) };
+}));
+handle('buy', safe(async id => {
+  const r = await cloud.call(await cloudAcc(), '/buy', { id: String(id || '') }), st = read();
+  st.unlocked = { items: r.items || [], emotes: r.emotes || [] }; st.coins = Number(r.coins) || 0; writeJson('settings.json', st);
+  return { ok: true, coins: st.coins, unlocked: st.unlocked };
+}));
 
 // ---- Skin de la cuenta activa (para las vistas previas 3D) ----
 const skinCache = new Map();

@@ -8,12 +8,13 @@ const ICONS = {
   run: '<circle cx="14" cy="4" r="1.6"/><path d="M5 12l4-2 3 1 2 4 4 1M9 10l-1 5-3 4M12 11l-2 4 3 3v4"/>',
   users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  bag: '<path d="M6 7h12l1.2 13a1 1 0 0 1-1 1.1H5.8a1 1 0 0 1-1-1.1z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',
   music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   min: '<path d="M5 12h14"/>', max: '<rect x="5" y="5" width="14" height="14" rx="1"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>'
 };
 const icon = n => { const sp = document.createElement('span'); sp.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[n]}</svg>`; return sp.firstChild; };
-const TABS = [['launchpad', 'rocket'], ['versions', 'gamepad'], ['mods', 'puzzle'], ['cosmetics', 'gift'], ['emotes', 'run'], ['gap'], ['settings', 'settings']];
-const DEFAULTS = { version: '1.21.1', loader: 'fabric', ram: 4, equipped: {}, emotes: [], profiles: [], accent: '#e0261b', perfMods: true, volume: 0.5, ambient: false, loadMusic: false, gameMusic: true, gameVolume: 0.5, snow: true, emoteSound: true, emoteVolume: 0.8 };
+const TABS = [['launchpad', 'rocket'], ['versions', 'gamepad'], ['mods', 'puzzle'], ['store', 'bag'], ['cosmetics', 'gift'], ['emotes', 'run'], ['gap'], ['settings', 'settings']];
+const DEFAULTS = { coins: 0, unlocked: { items: [], emotes: [] }, version: '1.21.1', loader: 'fabric', ram: 4, equipped: {}, emotes: [], profiles: [], accent: '#e0261b', perfMods: true, volume: 0.5, ambient: false, loadMusic: false, gameMusic: true, gameVolume: 0.5, snow: true, emoteSound: true, emoteVolume: 0.8 };
 const ACCENTS = ['#e0261b', '#2fd072', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#22d3ee'];
 
 let s, all = [], bonthVersion = '1.21.1', logged = false, acc = { active: null, list: [] }, closet = null, slot = 'hat', modTab = 'explore', loaderFilter = 'all', ramGb = 8;
@@ -46,6 +47,7 @@ function startFx() {
     g.fillStyle = '#05080c'; g.fillRect(0, 0, w, h);
     if (img.complete && img.naturalWidth) { const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k; g.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih); }
     const grad = g.createLinearGradient(0, 0, w, 0); grad.addColorStop(0, 'rgba(4,6,10,.72)'); grad.addColorStop(1, 'rgba(4,6,10,.38)'); g.fillStyle = grad; g.fillRect(0, 0, w, h);
+    const A = window.ACCENT_RGB; if (A) { const rg = g.createRadialGradient(w * 0.8, h * 0.15, 0, w * 0.8, h * 0.15, Math.max(w, h) * 0.85); rg.addColorStop(0, `rgba(${A[0]},${A[1]},${A[2]},.30)`); rg.addColorStop(1, `rgba(${A[0]},${A[1]},${A[2]},0)`); g.fillStyle = rg; g.fillRect(0, 0, w, h); }
     if (s && s.snow) {
       g.fillStyle = 'rgba(255,255,255,.8)';
       for (const f of flakes) { f.y += f.v * dt; f.d += dt; if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); } g.beginPath(); g.arc((f.x + Math.sin(f.d) * 0.01) * w, f.y * h, f.r, 0, 7); g.fill(); }
@@ -147,10 +149,10 @@ function headImg(name, cls = 'head') {
 
 // ---------- Cuentas ----------
 async function syncGrants() {
-  try { const g = await api.grants(); if (g && !g.error) { s.unlocked = { items: g.items || [], emotes: g.emotes || [] }; await save(); if (g.owner || (g.items || []).length || (g.emotes || []).length) { closet = null; try { if ($('#cosmetics').classList.contains('on')) showWardrobe(); else if ($('#emotes').classList.contains('on')) run(paintEmotes)(); } catch {} } } } catch {}
+  try { const g = await api.grants(); if (g && !g.error) { s.unlocked = { items: g.items || [], emotes: g.emotes || [] }; if (typeof g.coins === 'number') s.coins = g.coins; paintCoins(); await save(); if (g.owner || (g.items || []).length || (g.emotes || []).length) { closet = null; try { if ($('#cosmetics').classList.contains('on')) showWardrobe(); else if ($('#emotes').classList.contains('on')) run(paintEmotes)(); } catch {} } } } catch {}
 }
 function paintAccounts(data) {
-  acc = data; const cur = acc.list.find(a => a.uuid === acc.active); logged = !!cur;
+  acc = data; const cur = acc.list.find(a => a.uuid === acc.active); logged = !!cur; try { paintCoins(); } catch {}
   const b = $('#acctBtn'); b.className = 'chip' + (cur ? '' : ' login');
   b.replaceChildren(...(cur ? [headImg(cur.name), el('b', { textContent: cur.name }), el('span', { textContent: '▾' })] : [el('span', { textContent: t('acct.add') })]));
   $('#acctMenu').replaceChildren(
@@ -322,8 +324,9 @@ function showWardrobe() {
         s.equipped[i.slot] = i.id;
         if (i.slot === 'back') delete s.equipped.cape;
         if (i.slot === 'cape') delete s.equipped.back;
-        if (i.slot === 'hat' && i.cat === 'cascos') delete s.equipped.face;
-        if (i.slot === 'face' && s.equipped.hat && catOf(s.equipped.hat) === 'cascos') delete s.equipped.hat;
+        const helmet = id => /^(casco|vikingo|samurai|tricornio)/.test(String(id || ''));
+        if (i.slot === 'hat' && helmet(i.id)) delete s.equipped.face;
+        if (i.slot === 'face' && s.equipped.hat && helmet(s.equipped.hat)) delete s.equipped.hat;
       }
       slot = i.slot; save(); showWardrobe(); refreshLook();
     };
@@ -452,7 +455,7 @@ async function paintSettings() {
     const asChk = el('input', { type: 'checkbox', checked: !!asOn }); asChk.onchange = async () => { asChk.checked = await api.autostart(asChk.checked); };
     body.push(card(el('label', { className: 'inline' }, asChk, ' ', t('set.autostart'))));
   }
-  if (setTab === 'game') body.push(card(check(t('set.perf'), 'perfMods'), check(t('set.emoteSound'), 'emoteSound'), slider(t('set.emoteVolume'), 'emoteVolume', 0, 1, v => Math.round(v * 100) + '%'), slider(t('set.ram'), 'ram', 2, Math.max(2, Math.min(32, Math.floor(ramGb * 0.75))), v => v + ' GB'), el('p', { className: 'help', textContent: t('set.ramInfo', ramGb, Math.min(4, Math.max(2, Math.floor(ramGb / 2)))) })));
+  if (setTab === 'game') body.push(card(check(t('set.emoteSound'), 'emoteSound'), slider(t('set.emoteVolume'), 'emoteVolume', 0, 1, v => Math.round(v * 100) + '%'), slider(t('set.ram'), 'ram', 2, Math.max(2, Math.min(32, Math.floor(ramGb * 0.75))), v => v + ' GB'), el('p', { className: 'help', textContent: t('set.ramInfo', ramGb, Math.min(4, Math.max(2, Math.floor(ramGb / 2)))) })));
   if (setTab === 'accounts') body.push(card(el('h3', { textContent: t('set.msAccounts') }),
     ...acc.list.map(a => el('div', { className: 'friendRow' + (a.uuid === acc.active ? ' online' : '') }, headImg(a.name), el('div', { className: 'info' }, el('b', { textContent: a.name }), el('small', { textContent: a.uuid === acc.active ? t('acct.inUse') : t('acct.saved') })),
       a.uuid === acc.active ? null : el('button', { className: 'soft', textContent: t('acct.use'), onclick: run(async () => paintAccounts(await api.switchAccount(a.uuid))) }), el('button', { className: 'x', textContent: '✕', onclick: run(async () => paintAccounts(await api.removeAccount(a.uuid))) }))),
@@ -461,8 +464,7 @@ async function paintSettings() {
   if (setTab === 'look') {
     const lang = el('select', {}, ...I18N.LANGS.map(([c, n]) => el('option', { value: c, textContent: n, selected: c === I18N.lang })));
     lang.onchange = async () => { I18N.set(lang.value); s.lang = lang.value; await api.save(s); location.reload(); };
-    body.push(card(el('label', {}, el('span', { textContent: t('set.language') }), lang), el('h3', { textContent: t('set.color') }),
-      el('div', { className: 'swatches' }, ...ACCENTS.map(c => { const b = el('button', { className: 'sw' + (s.accent === c ? ' on' : ''), onclick: () => { s.accent = c; save(); applyAccent(); paintSettings(); } }); b.style.background = c; return b; })),
+    body.push(card(el('label', {}, el('span', { textContent: t('set.language') }), lang), el('h3', { textContent: t('set.color') }), colorRow(),
       check(t('set.snow'), 'snow'), check(t('set.loadMusic'), 'loadMusic'), check(t('set.ambient'), 'ambient', () => applyAmbient()), slider(t('set.volume'), 'volume', 0, 1, v => Math.round(v * 100) + '%'), el('h3', { textContent: t('set.gameMusic') }), check(t('set.gameMusicOn'), 'gameMusic'), slider(t('set.gameVolume'), 'gameVolume', 0, 1, v => Math.round(v * 100) + '%')));
   }
   if (setTab === 'codes') body.push(...await codesCards());
@@ -471,6 +473,54 @@ async function paintSettings() {
   $('#setBody').replaceChildren(...body);
 }
 
+
+// ---------- Selector de color (cuadro de saturacion/brillo, barra de tono y HEX / RGB / HSL) ----------
+const hsv2rgb = (h, sv, v) => { const f = n => { const k = (n + h / 60) % 6; return v - v * sv * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)].map(x => Math.round(x * 255)); };
+const rgb2hsv = (r, g, b) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx]; };
+const rgb2hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; const sl = d ? d / (1 - Math.abs(2 * l - 1)) : 0; return [Math.round(rgb2hsv(r * 255, g * 255, b * 255)[0]), Math.round(sl * 100), Math.round(l * 100)]; };
+const hexOfRgb = a => '#' + a.map(x => Math.max(0, Math.min(255, x | 0)).toString(16).padStart(2, '0')).join('');
+function colorPicker() {
+  const rgb0 = [1, 3, 5].map(i => parseInt(s.accent.slice(i, i + 2), 16));
+  let [h, sv, v] = rgb2hsv(...rgb0);
+  const prev = el('div', { className: 'pkPrev' }), sq = el('div', { className: 'pkSV' }, el('i', { className: 'w' }), el('i', { className: 'b' })), dot = el('i', { className: 'pkDot' }); sq.append(dot);
+  const hue = el('div', { className: 'pkHue' }), hdot = el('i', { className: 'pkDot' }); hue.append(hdot);
+  const fHex = el('input', { maxLength: 7 }), fRgb = el('input'), fHsl = el('input');
+  const presets = el('div', { className: 'pkPresets' }, ...ACCENTS.map(c => { const b = el('button', { onclick: () => setHex(c) }); b.style.background = c; b.dataset.c = c; return b; }));
+  let tmr = 0;
+  const paint = (skip) => {
+    const rgb = hsv2rgb(h, sv, v), hex = hexOfRgb(rgb);
+    prev.style.background = hex; sq.style.background = `hsl(${h},100%,50%)`;
+    dot.style.left = sv * 100 + '%'; dot.style.top = (1 - v) * 100 + '%'; dot.style.background = hex;
+    hdot.style.left = h / 360 * 100 + '%'; hue.style.setProperty('--pkc', `hsl(${h},100%,50%)`);
+    if (skip !== 'hex') fHex.value = hex; if (skip !== 'rgb') fRgb.value = rgb.join(', '); if (skip !== 'hsl') fHsl.value = rgb2hsl(...rgb).map((x, i) => i ? x + '%' : x + '°').join(', ');
+    presets.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.c === hex));
+    s.accent = hex; applyAccent(); clearTimeout(tmr); tmr = setTimeout(save, 300);
+  };
+  const setHex = hex => { if (!/^#[0-9a-f]{6}$/i.test(hex)) return; [h, sv, v] = rgb2hsv(...[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))); paint(); };
+  const drag = (elm, fn) => elm.onpointerdown = e => { elm.setPointerCapture(e.pointerId); const mv = ev => { const r = elm.getBoundingClientRect(); fn(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height))); paint(); }; mv(e); elm.onpointermove = mv; elm.onpointerup = () => { elm.onpointermove = null; }; };
+  drag(sq, (x, y) => { sv = x; v = 1 - y; }); drag(hue, x => { h = Math.min(359.9, x * 360); });
+  fHex.oninput = () => { let x = fHex.value.trim(); if (!x.startsWith('#')) x = '#' + x; if (/^#[0-9a-f]{6}$/i.test(x)) { [h, sv, v] = rgb2hsv(...[1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16))); paint('hex'); } };
+  fRgb.oninput = () => { const m = fRgb.value.match(/\d+/g); if (m && m.length >= 3) { [h, sv, v] = rgb2hsv(...m.slice(0, 3).map(n => Math.min(255, +n))); paint('rgb'); } };
+  fHsl.oninput = () => { const m = fHsl.value.match(/\d+/g); if (m && m.length >= 3) { const [hh, ss, ll] = m.map(Number), sl = ss / 100, l = ll / 100, vv = l + sl * Math.min(l, 1 - l); h = hh % 360; v = vv; sv = vv ? 2 * (1 - l / vv) : 0; paint('hsl'); } };
+  const wrap = el('div', { className: 'picker' }, el('div', { className: 'pkTop' }, prev, sq), hue,
+    el('div', { className: 'pkFields' }, el('label', {}, 'HEX', fHex), el('label', {}, 'RGB', fRgb), el('label', {}, 'HSL', fHsl)), presets);
+  paint();
+  return wrap;
+}
+
+// Fila de ajustes: muestra el color actual y abre el selector en una ventanita.
+function colorRow() {
+  const sw = el('span', { className: 'colorNow' }), hexL = el('code', { textContent: s.accent });
+  sw.style.background = s.accent;
+  const open = () => {
+    const d = el('dialog', { className: 'colorDlg' });
+    d.append(el('h3', { textContent: t('set.colorTitle') }), el('p', { className: 'help', textContent: t('set.colorHelp') }), colorPicker(),
+      el('div', { className: 'row end' }, el('button', { className: 'soft', textContent: t('set.colorReset'), onclick: () => { s.accent = DEFAULTS.accent; applyAccent(); save(); d.close(); open(); } }), el('button', { className: 'primary', textContent: t('set.colorDone'), onclick: () => d.close() })));
+    d.onclose = () => { d.remove(); sw.style.background = s.accent; hexL.textContent = s.accent; };
+    document.body.append(d); d.showModal();
+  };
+  return el('div', { className: 'colorRow' }, sw, el('div', { className: 'grow' }, el('b', { textContent: t('set.colorNow') }), el('br'), hexL), el('button', { className: 'primary', textContent: t('set.colorChange'), onclick: open }));
+}
 
 // ---------- Codigos: reclamar (todos) y crear (solo el owner) ----------
 const CODE_ERR = { 'codigo invalido': 'codes.invalid', 'ya lo reclamaste': 'codes.used', 'codigo agotado': 'codes.gone', 'demasiados intentos': 'codes.many', 'elige al menos un cosmetico o emote': 'codes.pick' };
@@ -483,71 +533,139 @@ async function codesCards() {
   const claim = async () => {
     const r = await api.claim(inp.value);
     if (r.error) { toast(codeErr(r.error)); return; }
-    s.unlocked = r.unlocked; save(); inp.value = '';
-    toast(t('codes.ok', (r.items || []).length + (r.emotes || []).length));
+    s.unlocked = r.unlocked; if (typeof r.balance === 'number') s.coins = r.balance; save(); inp.value = ''; paintCoins();
+    toast(r.coins ? t('codes.okCoins', r.coins, (r.items || []).length + (r.emotes || []).length) : t('codes.ok', (r.items || []).length + (r.emotes || []).length));
     closet = null; emoteList = [];
   };
   inp.onkeydown = e => { if (e.key === 'Enter') run(claim)(); };
   out.push(card(el('h3', { textContent: t('codes.title') }), el('p', { className: 'help', textContent: t('codes.help') }),
     el('div', { className: 'row' }, inp, el('button', { className: 'primary', textContent: t('codes.claim'), onclick: run(claim) }))));
   if (!owner) return out;
-  // ----- Creador (owner) -----
-  const cl = closet || await api.wardrobe(), el_ = emoteList.length ? emoteList : await api.emotes();
-  closet = cl; emoteList = el_;
-  const pickI = new Set(), pickE = new Set();
-  const code = el('input', { className: 'codeInput', placeholder: t('codes.newPh'), maxLength: 40 });
-  const max = el('input', { type: 'number', min: 0, value: 0, className: 'codeNum' });
-  const filter = el('input', { placeholder: t('cos.search'), className: 'codeInput' });
-  const count = el('b', { textContent: '0' });
-  const boxes = el('div', { className: 'pickList' });
-  const rows = [...cl.items.map(i => ({ kind: 'i', id: i.id, o: i, label: '✦ ' + TN(i.name, i.tr) + (i.secret ? ' 🔒' : i.excl ? ' ★' : '') })), ...el_.map(e => ({ kind: 'e', id: e.id, o: e, label: '♪ ' + TN(e.name, e.tr) + (e.excl ? ' ★' : '') }))];
-  // Al pasar el mouse por un cosmetico o emote se ve una preview 3D girando junto al cursor
-  const PV_FOCUS = { hat: { cy: 31, size: 30 }, face: { cy: 26, size: 26 }, back: { cy: 17, size: 46 }, cape: { cy: 16, size: 44 }, gloves: { cy: 14, size: 34 }, shoes: { cy: 8, size: 30 }, aura: { cy: 24, size: 66 } };
-  const showPrev = (r, ev) => {
-    if (!pvBox) {
-      pvCv = document.createElement('canvas'); pvCv.width = 200; pvCv.height = 260;
-      pvName = el('b'); pvBox = el('div', { className: 'pickPrev' }, pvCv, pvName); document.body.appendChild(pvBox);
-      pvViewer = new Viewer(pvCv, { auto: true, yaw: 0.6, focus: { cy: 20, size: 58 } }); pvViewer.start();
-    }
-    const o = r.o;
-    if (r.kind === 'i') { pvViewer.focus = PV_FOCUS[o.slot] || PV_FOCUS.aura; if (o.cubes && o.cubes.some(q => (q.poly ? q.poly[1] : q.to[1]) > 38)) pvViewer.focus = { cy: 28, size: 70 }; pvViewer.auto = true; pvViewer.yaw = o.slot === 'back' || o.slot === 'cape' ? 3.14 : 0.6; pvViewer.set({ items: [o], aura: o.particle ? o.color : null, emote: null }); }
-    else { pvViewer.focus = { cy: 20, size: 52 }; pvViewer.auto = false; pvViewer.yaw = 0.6; pvViewer.set({ items: [], aura: null, emote: o }); }
-    pvName.textContent = r.label; pvBox.style.display = 'flex'; movePrev(ev);
-  };
-  const movePrev = ev => { if (!pvBox) return; const w = 220, h = 300; let x = ev.clientX + 18, y = ev.clientY - 40; if (x + w > innerWidth) x = ev.clientX - w - 18; y = Math.max(8, Math.min(innerHeight - h - 8, y)); pvBox.style.left = x + 'px'; pvBox.style.top = y + 'px'; };
-  const hidePrev = () => { if (pvBox) pvBox.style.display = 'none'; };
-  const draw = () => {
-    const q = filter.value.trim().toLowerCase();
-    boxes.replaceChildren(...rows.filter(r => !q || r.label.toLowerCase().includes(q)).map(r => {
-      const set = r.kind === 'i' ? pickI : pickE;
-      const c = el('input', { type: 'checkbox', checked: set.has(r.id) });
-      c.onchange = () => { if (c.checked) set.add(r.id); else set.delete(r.id); count.textContent = pickI.size + pickE.size; };
-      const lb = el('label', { className: 'inline' }, c, ' ', r.label);
-      lb.onmouseenter = ev => showPrev(r, ev); lb.onmousemove = movePrev; lb.onmouseleave = hidePrev;
-      return lb;
-    }));
-  };
-  filter.oninput = draw; draw();
-  boxes.onmouseleave = hidePrev;
+  // ----- Owner: solo ver. Los codigos y las monedas se crean en admin.json (archivo del owner), nunca desde el launcher. -----
   const listBox = el('div', { className: 'codeList' });
-  const refresh = async () => {
-    const r = await api.codesList();
-    listBox.replaceChildren(...((r && r.codes) || []).map(c => el('div', { className: 'friendRow' }, el('div', { className: 'info' }, el('b', { textContent: c.code }),
-      el('small', { textContent: t('codes.row', c.items.length, c.emotes.length, c.used, c.max || '∞') })),
-      el('button', { className: 'soft', textContent: t('codes.copy'), onclick: () => { try { navigator.clipboard.writeText(c.code); } catch {} toast('OK'); } }),
-      el('button', { className: 'x', textContent: '✕', onclick: run(async () => { await api.codesDelete(c.code); await refresh(); }) }))));
-  };
-  const create = async () => {
-    const r = await api.codesSave({ code: code.value, items: [...pickI], emotes: [...pickE], max: +max.value || 0 });
-    if (r.error) { toast(codeErr(r.error)); return; }
-    toast(t('codes.created', r.code)); code.value = ''; pickI.clear(); pickE.clear(); count.textContent = '0'; draw(); await refresh();
-  };
-  out.push(card(el('h3', { textContent: t('codes.owner') }), el('p', { className: 'help', textContent: t('codes.ownerHelp') }),
-    el('div', { className: 'row' }, code, el('label', { className: 'inline' }, t('codes.max') + ' ', max)), filter, boxes,
-    el('div', { className: 'row' }, el('span', { className: 'muted' }, t('codes.selected') + ' ', count), el('button', { className: 'primary', textContent: t('codes.create'), onclick: run(create) }))),
-    card(el('h3', { textContent: t('codes.existing') }), listBox));
-  await refresh();
+  const r = await api.codesList();
+  listBox.replaceChildren(...((r && r.codes) || []).map(c => el('div', { className: 'friendRow' }, el('div', { className: 'info' }, el('b', { textContent: c.code }),
+    el('small', { textContent: t('codes.row2', c.items.length, c.emotes.length, c.coins || 0, c.used, c.max || '∞') })),
+    el('button', { className: 'soft', textContent: t('codes.copy'), onclick: () => { try { navigator.clipboard.writeText(c.code); } catch {} toast('OK'); } }))));
+  out.push(card(el('h3', { textContent: t('codes.owner') }), el('p', { className: 'help', textContent: t('codes.fileHelp') }), listBox));
   return out;
+}
+
+// ---------- Tienda (Bonth Coins) ----------
+// Precios, packs y secciones vienen del servidor (store.json): se cambian sin actualizar el launcher. La compra la valida el servidor.
+const COIN_SVG = '<svg viewBox="0 0 32 32" class="coinSvg"><defs><radialGradient id="cg" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#fff4b8"/><stop offset=".45" stop-color="#ffcf3f"/><stop offset="1" stop-color="#c98a0c"/></radialGradient><linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#9a6206"/></linearGradient></defs><circle cx="16" cy="16" r="15" fill="url(#cr)"/><circle cx="16" cy="16" r="12.2" fill="url(#cg)"/><circle cx="16" cy="16" r="12.2" fill="none" stroke="#b07a08" stroke-width=".8" stroke-dasharray="1.6 1.4"/><path d="M12 9.2h5.3c2.5 0 3.9 1.2 3.9 3.1 0 1.3-.7 2.2-1.8 2.6 1.5.3 2.4 1.4 2.4 2.9 0 2.2-1.6 3.6-4.3 3.6H12z M14.6 11.3v3.1h2.3c1.1 0 1.7-.6 1.7-1.6 0-.9-.6-1.5-1.7-1.5z M14.6 16.4v3.3h2.6c1.2 0 1.9-.6 1.9-1.7 0-1-.7-1.6-1.9-1.6z" fill="#8a5300" fill-rule="evenodd"/><path d="M12.4 9.6h5c2.2 0 3.4 1 3.4 2.6" fill="none" stroke="#fff6c8" stroke-width=".6" opacity=".7"/></svg>';
+const coin = (cls = '') => { const sp = document.createElement('span'); sp.className = 'coin ' + cls; sp.innerHTML = COIN_SVG; return sp; };
+const fmtCoins = n => Number(n || 0).toLocaleString(I18N.lang === 'en' ? 'en-US' : 'es-ES');
+let shop = null, shopCat = 'featured', shopViewer = null;
+function paintCoins() {
+  const pill = $('#coinPill'); if (!pill) return;
+  pill.replaceChildren(coin(), el('b', { textContent: fmtCoins(s.coins) }), el('span', { className: 'plus', textContent: '+' }));
+  pill.hidden = !logged;
+}
+const SHOP_CATS = [['featured', 'shop.c.featured'], ['bundles', 'shop.c.bundles'], ['capas', 'shop.c.capes'], ['sombreros', 'shop.c.hats'], ['espalda', 'shop.c.back'], ['mascotas', 'shop.c.pets'], ['auras', 'shop.c.auras'], ['rostro', 'shop.c.face'], ['zapatos', 'shop.c.shoes'], ['emotes', 'shop.c.emotes']];
+const trName = (o, base = 'name') => (o[base + '_' + I18N.lang] || o[base] || '');
+const shopEntry = id => {
+  const b = (shop.bundles || []).find(x => x.id === id);
+  if (b) return { kind: 'b', id, name: trName(b), price: b.price, b, items: (b.items || []).map(x => shop.catalog.find(i => i.id === x)).filter(Boolean), emotes: (b.emotes || []).map(x => shop.emoteCatalog.find(e => e.id === x)).filter(Boolean) };
+  const it = shop.catalog.find(i => i.id === id); if (it && shop.items[id] !== undefined) return { kind: 'i', id, name: TN(it.name, it.tr), price: shop.items[id], it };
+  const e = shop.emoteCatalog.find(x => x.id === id); if (e && shop.emotes[id] !== undefined) return { kind: 'e', id, name: TN(e.name, e.tr), price: shop.emotes[id], e };
+  return null;
+};
+const owns = en => shop.owner || (en.kind === 'i' ? s.unlocked.items.includes(en.id) : en.kind === 'e' ? s.unlocked.emotes.includes(en.id)
+  : en.items.every(i => s.unlocked.items.includes(i.id)) && en.emotes.every(e => s.unlocked.emotes.includes(e.id)));
+function entryArt(en, big) {
+  if (en.kind === 'i') return el('img', { className: 'art', src: thumb3d(en.it, big ? 300 : 220), alt: '' });
+  if (en.kind === 'e') return el('img', { className: 'art emo', src: emoteThumb(en.e, 170, 230), alt: '' });
+  const wrap = el('div', { className: 'bundleArt n' + Math.min(4, en.items.length + en.emotes.length) });
+  [...en.items.slice(0, 4).map(i => thumb3d(i, 200)), ...en.emotes.slice(0, Math.max(0, 4 - en.items.length)).map(e => emoteThumb(e, 170, 230))].forEach(src => wrap.append(el('img', { src, alt: '' })));
+  return wrap;
+}
+function priceTag(en) {
+  if (owns(en)) return el('span', { className: 'priceTag owned', textContent: '✓ ' + t('shop.owned') });
+  const worth = en.kind === 'b' ? [...en.items.map(i => shop.items[i.id] || 0), ...en.emotes.map(e => shop.emotes[e.id] || 0)].reduce((a, b) => a + b, 0) : 0;
+  return el('span', { className: 'priceTag' }, coin(), el('b', { textContent: fmtCoins(en.price) }), worth > en.price ? el('s', { textContent: fmtCoins(worth) }) : null);
+}
+function shopCard(en) {
+  const c = el('div', { className: 'shopCard ' + (en.kind === 'b' ? 'bundle' : '') + (owns(en) ? ' have' : '') }, el('div', { className: 'artBox' }, entryArt(en)),
+    el('div', { className: 'meta' }, el('span', { className: 'nm', textContent: en.name }), priceTag(en)));
+  if (en.kind === 'b') { const worth = [...en.items.map(i => shop.items[i.id] || 0), ...en.emotes.map(e => shop.emotes[e.id] || 0)].reduce((a, b) => a + b, 0); if (worth > en.price) c.append(el('i', { className: 'save', textContent: '-' + Math.round((1 - en.price / worth) * 100) + '%' })); }
+  c.onclick = () => openShopItem(en);
+  return c;
+}
+function shopRow(title, ids) {
+  const list = ids.map(shopEntry).filter(Boolean);
+  if (!list.length) return null;
+  return el('div', { className: 'shopSec' }, el('div', { className: 'sectionHead' }, el('h3', { textContent: title }), el('small', { className: 'muted', textContent: list.length })), el('div', { className: 'shopGrid' }, ...list.map(shopCard)));
+}
+async function paintStore() {
+  shop = await api.shop();
+  if (shop.error) { $('#storeBody').replaceChildren(el('p', { className: 'muted', textContent: t('shop.offline') })); return; }
+  s.coins = shop.coins; if (shop.unlocked) s.unlocked = shop.unlocked; paintCoins();
+  $('#storeBal').replaceChildren(coin('big'), el('div', {}, el('small', { className: 'muted', textContent: t('shop.balance') }), el('b', { textContent: fmtCoins(s.coins) })));
+  $('#shopCats').replaceChildren(...SHOP_CATS.map(([id, k]) => el('button', { className: 'chipBtn' + (shopCat === id ? ' on' : ''), textContent: t(k), onclick: () => { shopCat = id; run(paintStore)(); } })));
+  const body = [];
+  const allItems = Object.keys(shop.items || {}), byCat = cat => allItems.filter(id => { const it = shop.catalog.find(i => i.id === id); return it && it.cat === cat; });
+  if (shopCat === 'featured') {
+    const f = (shop.featured || []).map(shopEntry).filter(Boolean), hero = f[0];
+    if (hero) {
+      const h = el('div', { className: 'shopHero' }, el('div', { className: 'heroCopy' }, el('span', { className: 'tag', textContent: t('shop.featured') }), el('h1', { textContent: hero.name }),
+        el('p', { className: 'muted', textContent: hero.kind === 'b' ? t('shop.bundleOf', hero.items.length + hero.emotes.length) : t('shop.limited') }), el('div', { className: 'row' }, priceTag(hero), el('button', { className: 'primary', textContent: owns(hero) ? t('shop.view') : t('shop.buy'), onclick: () => openShopItem(hero) }))),
+        el('div', { className: 'heroArt' }, entryArt(hero, true)));
+      body.push(h);
+    }
+    if (f.length > 1) body.push(shopRow(t('shop.trending'), f.slice(1).map(x => x.id)));
+    for (const sec of shop.sections || []) body.push(shopRow(trName(sec), sec.ids || []));
+    body.push(el('div', { className: 'coinBanner', onclick: openCoins }, coin('huge'), el('div', {}, el('h3', { textContent: t('shop.getCoins') }), el('p', { className: 'muted', textContent: t('shop.getCoinsSub') })), el('button', { className: 'primary', textContent: t('shop.seePacks') })));
+  } else if (shopCat === 'bundles') body.push(shopRow(t('shop.c.bundles'), (shop.bundles || []).map(b => b.id)));
+  else if (shopCat === 'emotes') body.push(shopRow(t('shop.c.emotes'), Object.keys(shop.emotes || {})));
+  else body.push(shopRow(t(SHOP_CATS.find(c => c[0] === shopCat)[1]), byCat(shopCat)));
+  const b = body.filter(Boolean);
+  $('#storeBody').replaceChildren(...(b.length ? b : [el('p', { className: 'muted', textContent: t('shop.empty') })]));
+}
+const BUY_ERR = { 'no te alcanza': 'shop.e.poor', 'ya lo tienes': 'shop.e.have', 'no esta en la tienda': 'shop.e.gone' };
+function openShopItem(en) {
+  const d = $('#shopDlg'), have = owns(en);
+  const cv = el('canvas', { width: 300, height: 360, className: 'shopCv' });
+  const info = el('div', { className: 'shopInfo' }, el('span', { className: 'tag', textContent: t(en.kind === 'b' ? 'shop.k.bundle' : en.kind === 'e' ? 'shop.k.emote' : 'shop.k.item') }), el('h2', { textContent: en.name }));
+  if (en.kind === 'b') info.append(el('div', { className: 'incl' }, el('small', { className: 'muted', textContent: t('shop.includes') }),
+    ...en.items.map(i => el('div', { className: 'inclRow' + (s.unlocked.items.includes(i.id) ? ' have' : '') }, el('img', { src: thumb3d(i, 80), alt: '' }), el('span', { textContent: TN(i.name, i.tr) }))),
+    ...en.emotes.map(e => el('div', { className: 'inclRow' + (s.unlocked.emotes.includes(e.id) ? ' have' : '') }, el('img', { src: emoteThumb(e, 60, 80), alt: '' }), el('span', { textContent: TN(e.name, e.tr) })))));
+  const bal = el('p', { className: 'muted balLine' }, t('shop.youHave') + ' ', coin(), el('b', { textContent: ' ' + fmtCoins(s.coins) }));
+  const btn = el('button', { className: 'primary buyBtn' });
+  let confirm = false;
+  const setBtn = () => { btn.replaceChildren(...(have ? [t('shop.owned')] : confirm ? [t('shop.confirm'), ' ', coin(), ' ' + fmtCoins(en.price)] : [t('shop.buyFor'), ' ', coin(), ' ' + fmtCoins(en.price)])); btn.disabled = have; btn.classList.toggle('confirm', confirm); };
+  btn.onclick = run(async () => {
+    if (!shop.owner && s.coins < en.price) { toast(t('shop.e.poor')); openCoins(); return; }
+    if (!confirm) { confirm = true; setBtn(); return; }
+    btn.disabled = true;
+    const r = await api.buy(en.id);
+    if (r.error) { toast(BUY_ERR[r.error] ? t(BUY_ERR[r.error]) : r.error); confirm = false; setBtn(); btn.disabled = false; return; }
+    s.coins = r.coins; s.unlocked = r.unlocked; save(); closet = null; emoteList = []; paintCoins();
+    d.close(); toast(t('shop.bought', en.name)); run(paintStore)();
+  });
+  setBtn();
+  info.append(el('div', { className: 'buyBox' }, priceTag(en), bal, btn, el('button', { className: 'soft', textContent: t('cancel'), onclick: () => d.close() })));
+  d.replaceChildren(el('div', { className: 'shopDetail' }, el('div', { className: 'shopStage' }, cv), info));
+  d.showModal();
+  if (shopViewer) shopViewer.stop && shopViewer.stop();
+  const items = en.kind === 'i' ? [en.it] : en.kind === 'b' ? Object.values(Object.fromEntries(en.items.map(i => [i.slot, i]))) : [];
+  const aura = items.find(i => i.particle);
+  shopViewer = new Viewer(cv, { interactive: true, yaw: items.some(i => i.slot === 'cape' || i.slot === 'back') && en.kind === 'i' ? 3.14 + 0.5 : 0.5, focus: { cy: 19, size: 50 } });
+  shopViewer.set({ items, aura: aura ? aura.color : null, emote: en.kind === 'e' ? en.e : (en.kind === 'b' && en.emotes[0]) || null });
+  shopViewer.start();
+  d.onclose = () => { try { shopViewer.stop(); } catch {} };
+}
+function openCoins() {
+  const d = $('#shopDlg'), packs = (shop && shop.packs) || [];
+  const link = (shop && shop.buyLink) || 'https://discord.gg/TMe2AQu2M7', go = () => api.openExternal(link);
+  const how = el('div', { className: 'howBuy' }, el('p', { className: 'help', textContent: t('shop.howCoins') }), el('button', { className: 'primary', textContent: t('shop.buyCoins'), onclick: go }));
+  d.replaceChildren(el('div', { className: 'coinsDlg' }, el('div', { className: 'coinsHead' }, coin('huge'), el('div', {}, el('h2', { textContent: 'Bonth Coins' }), el('p', { className: 'muted', textContent: t('shop.coinsSub') }))),
+    el('div', { className: 'packs' }, ...packs.map((p, i) => el('div', { className: 'pack click' + (p.tag ? ' ' + p.tag : ''), title: t('shop.buyCoins'), onclick: go }, p.tag ? el('i', { className: 'ptag', textContent: t('shop.tag.' + p.tag) }) : null,
+      el('div', { className: 'stack s' + Math.min(5, i + 1) }, ...Array.from({ length: Math.min(5, i + 1) }, () => coin())),
+      el('b', { className: 'amt', textContent: fmtCoins(p.coins + (p.bonus || 0)) }), p.bonus ? el('small', { className: 'bonus', textContent: '+' + fmtCoins(p.bonus) + ' ' + t('shop.bonus') }) : el('small', { className: 'bonus muted', textContent: ' ' }),
+      el('span', { className: 'usd', textContent: p.price })))),
+    how, el('button', { className: 'soft', textContent: t('crash.close'), onclick: () => d.close() })));
+  if (!d.open) d.showModal();
 }
 
 // ---------- Musica y pantalla de carga (la musica de carga viene apagada) ----------
@@ -565,6 +683,8 @@ function applyAccent() {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), root = document.documentElement.style;
   root.setProperty('--a', hex); root.setProperty('--a2', `rgb(${Math.round(r * .7)},${Math.round(g * .7)},${Math.round(b * .7)})`);
   root.setProperty('--ag', `rgba(${r},${g},${b},.55)`);
+  root.setProperty('--a-soft', `rgba(${r},${g},${b},.16)`); root.setProperty('--a-line', `rgba(${r},${g},${b},.42)`); root.setProperty('--a-deep', `rgba(${r},${g},${b},.26)`);
+  window.ACCENT_RGB = [r, g, b];
 }
 
 // ---------- Navegacion ----------
@@ -575,6 +695,7 @@ function go(tab) {
   if (tab === 'mods') run(paintMods)();
   if (tab === 'cosmetics') run(paintCosmetics)();
   if (tab === 'emotes') run(paintEmotes)();
+  if (tab === 'store') run(paintStore)();
   if (tab === 'settings') run(paintSettings)();
   if (tab === 'launchpad') run(paintNews)();
 }
@@ -589,7 +710,7 @@ async function init() {
   const data = await api.load();
   all = data.versions; bonthVersion = data.bonthVersion; ramGb = data.ramGb || 8;
   s = { ...DEFAULTS, ...data.settings };
-  s.equipped ||= {}; s.emotes ||= []; s.profiles ||= []; delete s.noBonth;
+  s.equipped ||= {}; s.emotes ||= []; s.profiles ||= []; delete s.noBonth; s.perfMods = true;
   s.ram = Math.min(s.ram || 4, Math.max(2, Math.floor(ramGb * 0.75)));
   if (!all.some(v => v.id === s.version && v.loaders.includes(s.loader))) { const b = all.find(v => v.bonth) || all[0]; s.version = b.id; s.loader = b.loaders.includes('fabric') ? 'fabric' : b.loaders[0]; }
   s.lang = I18N.lang; applyI18n();
@@ -602,6 +723,8 @@ async function init() {
   document.querySelector('#rail button').classList.add('on');
 
   $('#play').onclick = play; $('#verPlay').onclick = play;
+  $('#coinPill').onclick = () => { go('store'); run(async () => { if (!shop || shop.error) shop = await api.shop(); openCoins(); })(); };
+  $('#coinsBtn').onclick = () => run(async () => { if (!shop || shop.error) shop = await api.shop(); openCoins(); })();
   $('#changeVersion').onclick = () => go('versions');
   $('#verSearch').oninput = paintVersions;
 
@@ -652,9 +775,15 @@ async function init() {
   api.on('game-ready', () => { window.BONTH_GAME = true; try { audio().pause(); } catch {} setBar(100); $('#loadLabel').textContent = t('load.ready'); $('#startSub').textContent = t('load.ready'); setTimeout(() => { hideLoading(); setStarting(false); }, 1200); });
   api.on('game-closed', () => { window.BONTH_GAME = false; hideLoading(); setStarting(false); if (!document.hidden) try { applyAmbient(); } catch {} });
   api.on('accounts', d => paintAccounts(d));
+  // Monedas o cosmeticos nuevos (los da el owner o un pago aceptado): llegan solos cada 2 minutos, sin reiniciar.
+  api.on('grants', d => {
+    s.coins = d.coins; s.unlocked = d.unlocked; closet = null; emoteList = []; paintCoins();
+    if (d.gained > 0) toast(t('shop.gotCoins', fmtCoins(d.gained))); else if (d.newItems > 0) toast(t('shop.gotItems', d.newItems));
+    if ($('#store').classList.contains('on')) run(paintStore)();
+  });
   api.on('settings', d => {
-    s.equipped = d.equipped || {}; s.emotes = d.emotes || []; s.wheelSlots = d.wheelSlots || []; s.unlocked = d.unlocked || { items: [], emotes: [] }; s.perAccount = d.perAccount;
-    for (const k of ['gameMusic', 'gameVolume', 'emoteSound', 'emoteVolume', 'perfMods']) if (d[k] !== undefined) s[k] = d[k];
+    s.equipped = d.equipped || {}; s.emotes = d.emotes || []; s.wheelSlots = d.wheelSlots || []; s.unlocked = d.unlocked || { items: [], emotes: [] }; s.perAccount = d.perAccount; if (typeof d.coins === 'number') s.coins = d.coins; try { paintCoins(); } catch {}
+    for (const k of ['gameMusic', 'gameVolume', 'emoteSound', 'emoteVolume']) if (d[k] !== undefined) s[k] = d[k];
     closet = null; emoteList = [];
     queueSheets(); // cambio hecho desde el juego: se regeneran las imagenes del preview
     const on = document.querySelector('.page.on');

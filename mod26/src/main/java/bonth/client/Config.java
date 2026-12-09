@@ -80,7 +80,7 @@ public class Config {
             if (o.has("music")) data.music = o.get("music").getAsBoolean();
             if (o.has("emoteSound")) data.emoteSound = o.get("emoteSound").getAsBoolean();
             if (o.has("emoteVolume")) data.emoteVolume = Math.max(0f, Math.min(1f, o.get("emoteVolume").getAsFloat()));
-            if (o.has("perfMods")) data.perfMods = o.get("perfMods").getAsBoolean();
+            data.perfMods = true; // el boost de FPS siempre va activado
             if (o.has("musicVolume")) data.musicVolume = Math.max(0f, Math.min(1f, o.get("musicVolume").getAsFloat()));
             MenuMusic.applyVolume();
             if (data.music && data.musicVolume > 0f) MenuMusic.start();

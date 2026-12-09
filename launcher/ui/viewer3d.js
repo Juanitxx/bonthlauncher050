@@ -72,7 +72,7 @@
     constructor(canvas, opt = {}) {
       this.c = canvas; this.g = canvas.getContext('2d');
       this.items = []; this.aura = null; this.emote = null; this.yaw = opt.yaw ?? 0.5; this.pitch = 0.12; this.auto = opt.auto !== false;
-      this.ss = opt.ss || 0; this.focus = opt.focus || { cy: 17, size: 50 }; this.mannequin = opt.mannequin !== false; this.t0 = performance.now(); this.drag = null; this.raf = 0;
+      this.ss = opt.ss || 0; this.focus = opt.focus || { cy: 17, size: 50 }; this.mannequin = opt.mannequin !== false; this.headOnly = !!opt.headOnly; this.t0 = performance.now(); this.drag = null; this.raf = 0;
       if (opt.interactive) {
         canvas.style.cursor = 'grab';
         canvas.addEventListener('pointerdown', e => { this.drag = { x: e.clientX, yaw: this.yaw }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
@@ -91,7 +91,7 @@
       const { c, g } = this, W = c.width, H = c.height;
       g.clearRect(0, 0, W, H);
       const pose = emotePose(this.emote, t) || {};
-      const boxes = [...(this.mannequin ? (SK ? SK.man : MAN) : []), ...this.items.flatMap(i => (i.cubes || []).map(q => i.slot === 'cape' ? { ...slimFit(q), cl: 1 } : slimFit(q)))];
+      const boxes = [...(this.mannequin ? (SK ? SK.man : MAN).filter(b => !this.headOnly || b.part === 'Head') : []), ...this.items.flatMap(i => (i.cubes || []).map(q => i.slot === 'cape' ? { ...slimFit(q), cl: 1 } : slimFit(q)))];
       const k = H / this.focus.size, cam = 90, faces = [];
       // Las capas cuelgan inclinadas hacia atras desde los hombros (mas separadas abajo), con un vaiven suave; en un emote se levantan mas.
       const capeA = (9 + (this.emote ? 7 : 0) + 1.6 * Math.sin(t * 1.7)) * D2R, cs = Math.cos(capeA), sn = Math.sin(capeA);
@@ -116,6 +116,7 @@
           faces.push({ vs: q, z: (q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4, late: 0, light: 1, rect: null, grad: b.pc.map(hex), fill: null, e1, e2, cl: b.cl });
           continue;
         }
+        if (b.an > 1 && b.af !== Math.floor(now / (b.ad || 125)) % b.an) continue; // capa animada: solo el cuadro actual
         const bb = [Math.min(b.from[0], b.to[0]), Math.min(b.from[1], b.to[1]), Math.min(b.from[2], b.to[2]), Math.max(b.from[0], b.to[0]), Math.max(b.from[1], b.to[1]), Math.max(b.from[2], b.to[2])];
         const col = hex(b.color || '#888888');
         // Dibujos finos pegados a otra caja (pixel art de las capas): se pintan despues para que no los tape la caja de abajo.
@@ -218,7 +219,14 @@
     const key = item.id + size;
     if (cache.has(key)) return cache.get(key);
     const cv = document.createElement('canvas'); cv.width = cv.height = size;
-    const v = new Viewer(cv, { auto: false, ss: 1.4, yaw: item.slot === 'back' || item.slot === 'cape' ? 3.14 + 0.5 : 0.6, focus: fit(item) });
+    // Encuadre de tienda: lo de la cabeza se ve solo con la cabeza (mas grande); las capas y mochilas, de cerca y por detras.
+    const head = item.slot === 'hat' || item.slot === 'face', cape = item.slot === 'cape', back = item.slot === 'back';
+    let focus = fit(item);
+    if (head) focus = { cy: focus.cy + 0.6, size: focus.size * 0.86 };
+    if (cape) focus = { cy: 16, size: 21 };
+    if (back) focus = { cy: 18.5, size: 23 };
+    const v = new Viewer(cv, { auto: false, ss: 1.4, yaw: back || cape ? 3.14 + 0.55 : 0.55, focus, headOnly: head, mannequin: !(item.slot === 'gloves' || item.slot === 'shoes') });
+    if (head) v.pitch = /^halo/.test(item.id) ? 0.42 : 0.26;
     v.set({ items: [item], aura: item.particle ? item.color : null });
     v.draw(performance.now() + 700, 0);
     const url = cv.toDataURL(); cache.set(key, url); return url;

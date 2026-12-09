@@ -214,7 +214,7 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
   // Boost de FPS sin perder calidad: Sodium, Lithium, FerriteCore, ImmediatelyFast y Entity Culling (si existen para esa version).
   // En 26.x el motor de render cambio: los mods de FPS (Sodium, ImmediatelyFast...) pueden tirar el juego de forma nativa, asi que no se instalan ahi.
   // En 26.x solo van los que no tocan el render: Lithium (logica del juego, menos tirones) y FerriteCore (menos memoria = menos pausas del recolector).
-  if (runLoader === 'fabric' && settings.perfMods !== false) {
+  if (runLoader === 'fabric') { // siempre activado (ya no se puede apagar)
     progress('Instalando mejoras de FPS...', 34);
     const perf = /^26\./.test(version) ? ['lithium', 'ferrite-core'] : ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling'];
     for (const id of perf) {

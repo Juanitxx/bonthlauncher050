@@ -130,7 +130,10 @@ public class Look {
                     try { rgb = Integer.parseInt(c.get("c").getAsString().replace("#", ""), 16) & 0xFFFFFF; } catch (Exception ignored) {}
                     l.byPart.computeIfAbsent(part, k -> new ArrayList<>()).add(new Cube(num(f.get(0), 64), num(f.get(1), 64), num(f.get(2), 64), num(t.get(0), 64), num(t.get(1), 64), num(t.get(2), 64), 0xFF000000 | rgb,
                         c.has("s") ? Math.max(-720f, Math.min(720f, num(c.get("s"), 720f))) : 0f, c.has("b") ? Math.max(0f, Math.min(4f, num(c.get("b"), 4f))) : 0f,
-                        (c.has("k") ? Math.max(0, Math.min(2, (int) num(c.get("k"), 2f))) : 0) | (c.has("m") ? (Math.max(0, Math.min(63, (int) num(c.get("m"), 63f))) << 2) : 0)));
+                        (c.has("k") ? Math.max(0, Math.min(2, (int) num(c.get("k"), 2f))) : 0) | (c.has("m") ? (Math.max(0, Math.min(63, (int) num(c.get("m"), 63f))) << 2) : 0)
+                        // Capa animada: cuadro (a) de cuantos (n), cada uno dura d ms; solo se dibuja cuando le toca.
+                        | (c.has("n") && c.has("a") ? ((Math.max(0, Math.min(63, (int) num(c.get("a"), 63f))) << 8) | (Math.max(0, Math.min(63, (int) num(c.get("n"), 63f))) << 14)
+                            | (Math.max(1, Math.min(255, (int) ((c.has("d") ? num(c.get("d"), 6000f) : 125f) / 25f))) << 20)) : 0)));
                     l.cubeCount++;
                 }
             }

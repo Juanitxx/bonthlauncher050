@@ -4,6 +4,7 @@
 //   OWNERS=TuNombreDeMinecraft        owner(s) que pueden publicar modelos y emotes nuevos (separados por coma). Vacio = nadie.
 //   PORT=3000                         puerto
 //   DATA_FILE=/ruta/data.json         donde se guardan las cosas del owner (opcional)
+//   GIST_ID / GITHUB_TOKEN            Gist privado con admin.json (monedas, codigos, regalos) y state.json (compras). Ver LEEME-TIENDA.md
 //
 // Seguridad:
 //  - Todo lo que se escribe exige haber demostrado ser ese jugador ante Mojang (sessionserver hasJoined). Nadie puede usar el nombre de otro.
@@ -58,24 +59,62 @@ try { builtin = JSON.parse(fs.readFileSync(path.join(__dirname, 'builtin.json'),
 let owned = { items: [], emotes: [] };
 try { owned = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch {}
 
-// ---------- codigos y accesos ----------
-// codes: CODIGO -> { items:[ids], emotes:[ids], max (0 = sin limite), used:[nombres] }   grants: nombre -> { items:[], emotes:[] }
-const CODES_FILE = process.env.CODES_FILE || path.join(__dirname, 'codes.json');
-let store = { codes: {}, grants: {} };
-try { store = { codes: {}, grants: {}, ...JSON.parse(fs.readFileSync(CODES_FILE, 'utf8')) }; } catch {}
-// Codigos que siempre existen (se crean solos al iniciar el servidor si faltan).
-const FIXED_CODES = { EARLYTESTER: { items: ['capa-early-tester'], emotes: [], max: 0 } };
-const saveStore = () => { try { fs.writeFileSync(CODES_FILE, JSON.stringify(store)); } catch (e) { console.log('No se pudieron guardar los codigos', e.message); } };
+// ---------- Bonth Coins, tienda, codigos y accesos ----------
+// Lo que escribe el OWNER (monedas que da, codigos y regalos) vive en admin.json: el launcher no puede crear codigos ni monedas.
+// Lo que escribe el SERVIDOR (compras, codigos usados, gastos) vive en state.json.
+// Con GIST_ID + GITHUB_TOKEN los dos se guardan en un Gist privado de GitHub (no se pierden cuando Render reinicia el servidor).
+//   admin.json: { coins: { nombre: total_dado }, grants: { nombre: { items, emotes } }, codes: { CODIGO: { items, emotes, coins, max } } }
+//   state.json: { uses: { CODIGO: [nombres] }, bought: { nombre: { items, emotes } }, codeCoins: { nombre: n }, spent: { nombre: n }, log: [...] }
+const GIST_ID = process.env.GIST_ID || '', GH_TOKEN = process.env.GITHUB_TOKEN || '';
+const STATE_FILE = process.env.STATE_FILE || path.join(__dirname, 'state.json');
+const ADMIN_FILE = process.env.ADMIN_FILE || path.join(__dirname, 'admin.json');
+let admin = { coins: {}, grants: {}, codes: {} };
+let state = { uses: {}, bought: {}, codeCoins: {}, spent: {}, log: [] };
+let STORE = { items: {}, emotes: {}, bundles: [], packs: [], featured: [], sections: [] };
+try { STORE = { ...STORE, ...JSON.parse(fs.readFileSync(path.join(__dirname, 'store.json'), 'utf8')) }; } catch (e) { console.log('Aviso: store.json invalido', e.message); }
 const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
-const grantOf = k => store.grants[k] || { items: [], emotes: [] };
-const fails = new Map(); // nombre -> { n, at } intentos fallidos de codigos
-
-for (const [code, c] of Object.entries(FIXED_CODES)) {
-  const old = store.codes[code];
-  store.codes[code] = { items: c.items, emotes: c.emotes, max: c.max, used: old ? old.used : [] };
+const lowerKeys = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => !k.startsWith('_')).map(([k, v]) => [key(k), v]));
+function setAdmin(a) {
+  a = a && typeof a === 'object' ? a : {};
+  const codes = {};
+  for (const [c, v] of Object.entries(a.codes || {})) if (!c.startsWith('_') && v && typeof v === 'object') codes[normCode(c)] = { items: Array.isArray(v.items) ? v.items.map(String) : [], emotes: Array.isArray(v.emotes) ? v.emotes.map(String) : [], coins: Math.max(0, Math.min(1e6, Number(v.coins) || 0)), max: Math.max(0, Number(v.max) || 0) };
+  if (!codes.EARLYTESTER) codes.EARLYTESTER = { items: ['capa-early-tester'], emotes: [], coins: 0, max: 0 };
+  admin = { coins: lowerKeys(a.coins), grants: lowerKeys(a.grants), codes };
 }
-saveStore();
-
+setAdmin({});
+const gh = (method, body) => fetch(`https://api.github.com/gists/${GIST_ID}`, { method, signal: AbortSignal.timeout(10000),
+  headers: { Authorization: `Bearer ${GH_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'bonth-server', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+async function loadData(first) {
+  if (GIST_ID && GH_TOKEN) {
+    try {
+      const r = await gh('GET'); if (!r.ok) throw new Error('gist ' + r.status);
+      const g = await r.json(), f = g.files || {};
+      const txt = async x => (x && x.truncated && x.raw_url ? (await fetch(x.raw_url, { headers: { Authorization: `Bearer ${GH_TOKEN}` } })).text() : x && x.content);
+      if (f['admin.json']) setAdmin(JSON.parse(await txt(f['admin.json'])));
+      if (first && f['state.json']) state = { ...state, ...JSON.parse(await txt(f['state.json'])) };
+      return;
+    } catch (e) { console.log('No se pudo leer el Gist', e.message); }
+  }
+  try { setAdmin(JSON.parse(fs.readFileSync(ADMIN_FILE, 'utf8'))); } catch {}
+  if (first) try { state = { ...state, ...JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) }; } catch {}
+}
+let saveTimer = null;
+function saveState() {
+  try { fs.writeFileSync(STATE_FILE, JSON.stringify(state)); } catch {}
+  if (!(GIST_ID && GH_TOKEN) || saveTimer) return;
+  saveTimer = setTimeout(async () => { saveTimer = null; try { const r = await gh('PATCH', { files: { 'state.json': { content: JSON.stringify(state, null, 1) } } }); if (!r.ok) console.log('No se pudo guardar en el Gist', r.status); } catch (e) { console.log('No se pudo guardar en el Gist', e.message); } }, 3000);
+}
+const ready = loadData(true).then(() => {
+  // codigos y regalos viejos (codes.json de antes) pasan al estado nuevo
+  try { const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'codes.json'), 'utf8')); for (const [k, g] of Object.entries(old.grants || {})) { const b = state.bought[k] ||= { items: [], emotes: [] }; b.items = [...new Set([...b.items, ...(g.items || [])])]; b.emotes = [...new Set([...b.emotes, ...(g.emotes || [])])]; } } catch {}
+});
+setInterval(() => loadData(false).catch(() => {}), 60000); // el owner edita admin.json y en 1 minuto ya vale
+const coinsOf = k => Math.max(0, (Number(admin.coins[k]) || 0) + (Number(state.codeCoins[k]) || 0) - (Number(state.spent[k]) || 0));
+const grantOf = k => {
+  const a = admin.grants[k] || {}, b = state.bought[k] || {};
+  return { items: [...new Set([...(a.items || []), ...(b.items || [])])], emotes: [...new Set([...(a.emotes || []), ...(b.emotes || [])])] };
+};
+const fails = new Map(); // nombre -> { n, at } intentos fallidos de codigos
 let catalogVersion = 1;
 const items = new Map(), emoteMap = new Map();
 function rebuildCatalog() {
@@ -105,7 +144,7 @@ function resolve(sel) {
     const it = items.get(id);
     if (!it) continue;
     if (it.slot === 'cape') cape = true;
-    for (const c of it.cubes || []) if (cubes.length < 5000) cubes.push({ p: c.p, ...(c.v ? { v: c.v } : { f: c.f, t: c.t }), c: c.c, ...(it.slot === 'cape' ? { k: 1 } : {}), ...(c.s ? { s: c.s } : {}), ...(c.b ? { b: c.b } : {}), ...(c.m ? { m: c.m } : {}) });
+    for (const c of it.cubes || []) if (cubes.length < 8000) cubes.push({ p: c.p, ...(c.v ? { v: c.v } : { f: c.f, t: c.t }), c: c.c, ...(it.slot === 'cape' ? { k: 1 } : c.k === 2 ? { k: 2 } : {}), ...(c.s ? { s: c.s } : {}), ...(c.b ? { b: c.b } : {}), ...(c.m ? { m: c.m } : {}), ...(c.n ? { a: c.a, n: c.n, ...(c.d ? { d: c.d } : {}) } : {}) });
     if (it.particle) particle = it.particle;
   }
   const em = sel.emotes.map(id => emoteMap.get(id)).filter(Boolean).slice(0, 8).map(e => ({ id: e.id, name: e.name, dur: e.dur, loop: !!e.loop, parts: e.parts }));
@@ -141,6 +180,13 @@ http.createServer(async (req, res) => {
         out[key(n)] = { bonth: true, v: l ? l.v : 0, look: l && String(l.v) !== have[key(n)] ? l.look : undefined, emote: e && Date.now() - e.at < 60000 ? { id: e.id, age: Date.now() - e.at } : null };
       }
       return reply(200, { players: out });
+    }
+    if (req.method === 'GET' && url.pathname === '/store') {
+      const visible = id => items.has(id), out = { ...STORE };
+      out.items = Object.fromEntries(Object.entries(STORE.items || {}).filter(([id]) => !id.startsWith('_') && visible(id)));
+      out.emotes = Object.fromEntries(Object.entries(STORE.emotes || {}).filter(([id]) => emoteMap.has(id)));
+      delete out._ayuda;
+      return reply(200, out);
     }
     if (req.method === 'GET') return reply(200, { ok: true, online: [...online.values()].filter(u => Date.now() - u.at < TTL).length, owners: OWNERS.size });
     if (req.method !== 'POST') return reply(404, { error: 'no' });
@@ -194,35 +240,48 @@ http.createServer(async (req, res) => {
       selections.set(k, { equipped: eq, emotes: em, v: counter++ });
       return reply(200, { ok: true, items: Object.keys(eq).length, emotes: em.length });
     }
-    if (url.pathname === '/grants') return reply(200, { ...grantOf(k), owner: OWNERS.has(k) });
+    if (url.pathname === '/grants') { await ready; return reply(200, { ...grantOf(k), owner: OWNERS.has(k), coins: coinsOf(k) }); }
+    if (url.pathname === '/buy') {
+      await ready;
+      const id = String(b.id || ''), g = grantOf(k), own = OWNERS.has(k);
+      const bundle = (STORE.bundles || []).find(x => x.id === id);
+      let price, addI = [], addE = [];
+      if (bundle) { price = Number(bundle.price); addI = (bundle.items || []).filter(x => items.has(x)); addE = (bundle.emotes || []).filter(x => emoteMap.has(x)); }
+      else if (STORE.items[id] !== undefined && items.has(id)) { price = Number(STORE.items[id]); addI = [id]; }
+      else if (STORE.emotes && STORE.emotes[id] !== undefined && emoteMap.has(id)) { price = Number(STORE.emotes[id]); addE = [id]; }
+      else return reply(404, { error: 'no esta en la tienda' });
+      addI = addI.filter(x => !g.items.includes(x)); addE = addE.filter(x => !g.emotes.includes(x));
+      if (!addI.length && !addE.length) return reply(409, { error: 'ya lo tienes' });
+      if (!Number.isFinite(price) || price < 0) return reply(400, { error: 'precio' });
+      if (!own && coinsOf(k) < price) return reply(402, { error: 'no te alcanza', coins: coinsOf(k), price });
+      const bt = state.bought[k] ||= { items: [], emotes: [] };
+      bt.items = [...new Set([...bt.items, ...addI])]; bt.emotes = [...new Set([...bt.emotes, ...addE])];
+      if (!own) state.spent[k] = (Number(state.spent[k]) || 0) + price;
+      state.log.push({ who: k, id, price: own ? 0 : price, at: Date.now() }); if (state.log.length > 5000) state.log.splice(0, state.log.length - 5000);
+      saveState();
+      return reply(200, { ok: true, items: addI, emotes: addE, coins: coinsOf(k), ...grantOf(k) });
+    }
     if (url.pathname === '/claim') {
+      await ready;
       const f = fails.get(k);
       if (f && Date.now() - f.at < 600000 && f.n >= 8) return reply(429, { error: 'demasiados intentos' });
-      const code = normCode(b.code), c = store.codes[code];
+      const code = normCode(b.code), c = admin.codes[code];
       const fail = msg => { const r = f && Date.now() - f.at < 600000 ? f : { n: 0, at: Date.now() }; r.n++; fails.set(k, r); return reply(404, { error: msg }); };
       if (!code || !c) return fail('codigo invalido');
-      if (c.used.includes(k)) return reply(409, { error: 'ya lo reclamaste' });
-      if (c.max > 0 && c.used.length >= c.max) return reply(410, { error: 'codigo agotado' });
-      c.used.push(k);
-      const g = grantOf(k);
-      g.items = [...new Set([...g.items, ...c.items])]; g.emotes = [...new Set([...g.emotes, ...c.emotes])];
-      store.grants[k] = g; saveStore();
-      return reply(200, { ok: true, items: c.items, emotes: c.emotes });
+      const used = state.uses[code] ||= [];
+      if (used.includes(k)) return reply(409, { error: 'ya lo reclamaste' });
+      if (c.max > 0 && used.length >= c.max) return reply(410, { error: 'codigo agotado' });
+      used.push(k);
+      const bt = state.bought[k] ||= { items: [], emotes: [] };
+      bt.items = [...new Set([...bt.items, ...c.items])]; bt.emotes = [...new Set([...bt.emotes, ...c.emotes])];
+      if (c.coins) state.codeCoins[k] = (Number(state.codeCoins[k]) || 0) + c.coins;
+      saveState();
+      return reply(200, { ok: true, items: c.items, emotes: c.emotes, coins: c.coins, balance: coinsOf(k) });
     }
-    if (url.pathname.startsWith('/codes/')) {
+    if (url.pathname === '/codes/list') {
+      // solo para ver: los codigos se crean en admin.json (nunca desde el launcher)
       if (!OWNERS.has(k)) return reply(403, { error: 'solo el owner' });
-      if (url.pathname === '/codes/list') return reply(200, { codes: Object.entries(store.codes).map(([code, c]) => ({ code, items: c.items, emotes: c.emotes, max: c.max, used: c.used.length })) });
-      if (url.pathname === '/codes/delete') { delete store.codes[normCode(b.code)]; saveStore(); return reply(200, { ok: true }); }
-      if (url.pathname === '/codes/save') {
-        const code = normCode(b.code) || rnd(4).toUpperCase();
-        const its = (Array.isArray(b.items) ? b.items : []).filter(id => typeof id === 'string' && items.has(id)).slice(0, 60);
-        const ems = (Array.isArray(b.emotes) ? b.emotes : []).filter(id => typeof id === 'string' && emoteMap.has(id)).slice(0, 60);
-        if (!its.length && !ems.length) return reply(400, { error: 'elige al menos un cosmetico o emote' });
-        const old = store.codes[code];
-        store.codes[code] = { items: its, emotes: ems, max: Math.max(0, Math.min(100000, Number(b.max) || 0)), used: old ? old.used : [] };
-        saveStore();
-        return reply(200, { ok: true, code });
-      }
+      return reply(200, { codes: Object.entries(admin.codes).map(([code, c]) => ({ code, items: c.items, emotes: c.emotes, coins: c.coins, max: c.max, used: (state.uses[code] || []).length })) });
     }
     if (url.pathname === '/emote') {
       if (b.id) emotes.set(k, { id: String(b.id).slice(0, 60), at: Date.now() }); else emotes.delete(k);

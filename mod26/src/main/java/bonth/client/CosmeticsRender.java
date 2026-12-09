@@ -147,7 +147,12 @@ public class CosmeticsRender {
         if (budgetFrame != fr) { budgetFrame = fr; budget = 24000; }
         if (cubes.size() > budget) return;
         budget -= cubes.size();
-        for (Look.Cube c : cubes) box(en, vc, light, c, px, py);
+        long ms = System.nanoTime() / 1_000_000L;
+        for (Look.Cube c : cubes) {
+            int n = (c.kind() >> 14) & 63;
+            if (n > 1 && ((c.kind() >> 8) & 63) != (int) ((ms / (((c.kind() >> 20) & 255) * 25L)) % n)) continue; // capa animada: solo el cuadro actual
+            box(en, vc, light, c, px, py);
+        }
     }
 
     /** Pasa de coordenadas Blockbench (x a la derecha del jugador, y arriba) a las del modelo de Minecraft (x al reves, y abajo), relativas al pivote de la parte. */
@@ -195,7 +200,7 @@ public class CosmeticsRender {
             quad(en, vc, light, col, 0, 0, 1, x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1);
             return;
         }
-        int h = c.kind() >> 2;
+        int h = (c.kind() >> 2) & 63;
         if ((h & 1) == 0) quad(en, vc, light, col, 0, 0, -1, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0);
         if ((h & 2) == 0) quad(en, vc, light, col, 0, 0, 1, x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1);
         if ((h & 8) == 0) quad(en, vc, light, col, -1, 0, 0, x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0);

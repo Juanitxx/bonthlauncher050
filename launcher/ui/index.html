@@ -8,6 +8,7 @@
 <header id="top">
   <div class="brand drag"><img src="logo.png" alt=""><b>Bonth Client</b><span id="appVer" class="muted"></span><button id="updBtn" class="updBtn" hidden></button></div>
   <div class="grow drag"></div>
+  <button id="coinPill" class="coinPill" hidden data-i18n-title="shop.getCoins"></button>
   <button id="musicBtn" class="ibtn" data-i18n-title="music"></button>
   <div id="account"><button id="acctBtn" class="chip"></button><div id="acctMenu" class="pop" hidden></div></div>
   <div class="winctl"><button data-win="min" data-i18n-title="win.min"></button><button data-win="max" data-i18n-title="win.max"></button><button data-win="close" class="close" data-i18n-title="win.close"></button></div>
@@ -61,6 +62,13 @@
       <aside id="modFilters" class="filters panel" hidden><h4 data-i18n="mods.categories"></h4><div id="catChips" class="chips"></div><div id="verChips" class="chips" hidden></div></aside></div>
   </section>
 
+  <section id="store" class="page">
+    <div class="pageHead storeHead"><div><h2 data-i18n="tab.store"></h2><p class="muted" data-i18n="shop.sub"></p></div>
+      <div class="row"><div id="storeBal" class="storeBal"></div><button id="coinsBtn" class="primary" data-i18n="shop.getCoins"></button></div></div>
+    <div id="shopCats" class="chips catTabs"></div>
+    <div id="storeBody" class="storeBody"></div>
+  </section>
+
   <section id="cosmetics" class="page">
     <div class="pageHead"><div><h2 data-i18n="cos.title"></h2></div></div>
     <div id="unlocked" class="split">
@@ -110,6 +118,7 @@
   <div class="row end"><button id="vpCancel" class="soft" data-i18n="cancel"></button><button id="vpOk" class="primary" data-i18n="mods.install"></button></div>
 </dialog>
 
+<dialog id="shopDlg" class="shopDlg"></dialog>
 <dialog id="modDetail"><div id="mdBody"></div></dialog>
 <dialog id="crashBox"><h3 data-i18n="crash.title"></h3><p class="muted" data-i18n="crash.desc"></p>
   <textarea id="crashText" readonly rows="14"></textarea>

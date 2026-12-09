@@ -110,15 +110,9 @@ function catOf(it) {
   if (slot === 'gloves') return 'guantes';
   if (slot === 'shoes') return 'zapatos';
   if (slot === 'cape') return 'capas'; // las capas de paises van junto a las demas capas
-  if (slot === 'back') return id.startsWith('alas-') ? 'alas' : 'espalda';
+  if (slot === 'back') return 'espalda'; // las alas van junto a lo de la espalda
   if (slot === 'aura') return id.startsWith('mascota-') ? 'mascotas' : 'auras';
-  if (slot === 'hat') {
-    if (id.startsWith('bandana')) return 'bandanas';
-    if (/^(corona|tiara|halo|aureola)/.test(id)) return 'coronas';
-    if (/^(casco|vikingo|samurai|tricornio)/.test(id)) return 'cascos';
-    if (/^(gato|conejo|cuernos|reno|orejas)/.test(id)) return 'orejas';
-    return 'sombreros';
-  }
+  if (slot === 'hat') return 'sombreros'; // cascos, coronas, aros, orejas y cuernos van todos en sombreros
   return slot === 'back' ? 'espalda' : 'auras';
 }
 const NAMES = Object.fromEntries(L.map(i => [i.name, [i.tr.en, i.tr.pt]]));
@@ -127,12 +121,15 @@ Object.assign(NAMES, {
   'Alas': ['Wings', 'Asas'], 'Capas de paises': ['Country capes', 'Capas de paises'], 'Mascotas': ['Pets', 'Mascotes'], 'Todo': ['All', 'Tudo'],
   'Dragoncito': ['Baby dragon', 'Dragaozinho'], 'Fantasma amigo': ['Friendly ghost', 'Fantasma amigo'], 'Slime saltarin': ['Bouncy slime', 'Slime saltitante'], 'Muneco de nieve': ['Snowman', 'Boneco de neve'], 'Casco osito navideno': ['Christmas teddy helmet', 'Capacete ursinho natalino']
 });
+Object.assign(NAMES, require('./capesart').NAMES);
 
 // Cosmeticos exclusivos: solo se pueden usar si se reclama un codigo que los incluya (o eres el owner).
 const EXCLUSIVE = new Set(['capa-early-tester', 'alas-obsidiana', 'alas-prisma', 'alas-oro-blanco', 'capa-nebulosa', 'capa-estrellada', 'capa-prisma', 'corona-esmeralda', 'corona-rubi', 'corona-plata', 'halo-oscuro', 'alas-morpho', 'alas-mariposa-noche', 'alas-fuego-oscuro',
   'mascota-dragon', 'mascota-dragon-rojo', 'mascota-dragon-azul', 'mascota-fantasma-violeta']);
+// Cascos que tapan la cara (quitan lo de la cara al ponerlos).
+const isHelmet = id => /^(casco|vikingo|samurai|tricornio)/.test(String(id || ''));
 function apply(ITEMS) {
   for (const n of L) { const it = ITEMS.find(x => x.id === n.id); if (it) { it.cubes = n.cubes; it.name = n.name; } else ITEMS.push({ id: n.id, slot: n.slot, name: n.name, cubes: n.cubes }); }
   for (const it of ITEMS) { it.cat = catOf(it); if (EXCLUSIVE.has(it.id)) it.excl = true; }
 }
-module.exports = { apply, CATS, catOf, NAMES };
+module.exports = { apply, CATS, catOf, NAMES, isHelmet };

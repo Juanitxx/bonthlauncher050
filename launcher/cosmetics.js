@@ -625,7 +625,7 @@ function lookData(equipped, extra, emoteIds, slim) {
       // Skin slim: el brazo mide 3 px en vez de 4, asi que lo que va en el brazo se acerca 1 px por el lado de afuera.
       if (slim && q.part === 'RightArm') t[0] = Math.max(f[0] + 0.4, t[0] - 1);
       if (slim && q.part === 'LeftArm') f[0] = Math.min(t[0] - 0.4, f[0] + 1);
-      cubes.push({ p: q.part, f, t, c: hexOf(q.color), ...(slot === 'cape' ? { k: 1 } : q.wing ? { k: 2 } : {}), ...(q.spin ? { s: Math.round(q.spin * 10) / 10 } : {}), ...(q.bob ? { b: q.bob } : {}), ...(q.m ? { m: q.m } : {}) });
+      cubes.push({ p: q.part, f, t, c: hexOf(q.color), ...(slot === 'cape' ? { k: 1 } : q.wing ? { k: 2 } : {}), ...(q.spin ? { s: Math.round(q.spin * 10) / 10 } : {}), ...(q.bob ? { b: q.bob } : {}), ...(q.m ? { m: q.m } : {}), ...(q.an ? { a: q.af, n: q.an, ...(q.ad ? { d: q.ad } : {}) } : {}) });
     }
   }
   const emotes = (emoteIds || []).map(id => allEmotes().find(e => e.id === id)).filter(Boolean).slice(0, 8)
@@ -674,6 +674,10 @@ require('./curate').apply(ITEMS); // catalogo final: gratis sencillos + premium 
     if (it.id.startsWith('mascota-')) for (const q of it.cubes || []) { if (q.poly) q.b = q.b || 1.2; else q.bob = q.bob || 1.2; }
   }
 }
+// Capas con dibujo en pixel art (premium por codigo); la de navidad es animada.
+for (const it of require('./capesart').ITEMS) if (!ITEMS.some(i => i.id === it.id)) ITEMS.push(it);
+// Mochila, saco y mochila de astronauta: modelos voxel detallados a la altura de los hombros.
+{ const BP = require('./backpacks').build(); for (const it of ITEMS) if (BP[it.id]) it.cubes = BP[it.id]; }
 // Zapatos: la bota debe sobresalir de la pierna tambien por los lados (si no, de perfil la pierna la tapa y se ve z-fighting).
 for (const it of ITEMS) if (it.slot === 'shoes') (it.cubes || []).forEach((q, n) => { if (!q.poly && q.from && q.to && !q.wide) {
   q.from = [q.from[0] - 0.3, q.from[1] - (n % 2 && q.from[1] === 0 ? 0.03 : 0), q.from[2]]; q.to = [q.to[0] + 0.3, q.to[1], q.to[2]]; q.wide = 1;
@@ -684,14 +688,17 @@ for (const it of ITEMS) if (it.slot === 'cape') for (const q of it.cubes || []) 
   q.from = [q.from[0], q.from[1], z(q.from[2])]; q.to = [q.to[0], q.to[1], z(q.to[2])]; q.thin = 1;
 }
 for (const it of ITEMS) it.cat = require('./more').catOf(it);
+// Nombres traducidos (en / pt) para la tienda y el armario.
+{ const NM = require('./more').NAMES; for (const it of ITEMS) if (!it.tr && NM[it.name]) it.tr = { en: { name: NM[it.name][0] }, pt: { name: NM[it.name][1] } }; }
 // Zonas que chocan: espalda y capa no se ponen juntas, y un casco que tapa la cara quita lo de la cara (y al reves).
 function equipWith(equipped, item) {
   const eq = { ...(equipped || {}) }, cat = id => { const it = ITEMS.find(i => i.id === id); return it ? (it.cat || require('./more').catOf(it)) : ''; };
   eq[item.slot] = item.id;
   if (item.slot === 'back') delete eq.cape;
   if (item.slot === 'cape') delete eq.back;
-  if (item.slot === 'hat' && cat(item.id) === 'cascos') delete eq.face;
-  if (item.slot === 'face' && eq.hat && cat(eq.hat) === 'cascos') delete eq.hat;
+  const helmet = require('./more').isHelmet;
+  if (item.slot === 'hat' && helmet(item.id)) delete eq.face;
+  if (item.slot === 'face' && eq.hat && helmet(eq.hat)) delete eq.hat;
   return eq;
 }
 module.exports = { equipWith, EMOTE_CATS: EM.CATS, CATS: require('./more').CATS, catOf: require('./more').catOf, CAT_NAMES: require('./more').NAMES, hexOf, PARTS, HEX, PARTICLES, lookData, ITEMS, SLOTS, EMOTES, allEmotes, setCustomEmotes, cleanEmote, bbCubes, TEX, build, script };

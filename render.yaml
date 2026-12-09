@@ -10,3 +10,8 @@ services:
     envVars:
       - key: OWNERS
         value: Bonth
+      # Tienda y Bonth Coins: Gist privado con admin.json y state.json (ver server/LEEME-TIENDA.md)
+      - key: GIST_ID
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
