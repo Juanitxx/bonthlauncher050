@@ -42,7 +42,6 @@ public enum Module {
     FULLBRIGHT("Fullbright", "Ve todo iluminado", Category.VISUAL, Items.TORCH, false, false, 0, 0, false),
     HITBOX("Hitbox", "Muestra la hitbox oficial del juego (la misma de F3+B)", Category.VISUAL, Items.IRON_BARS, false, false, 0, 0, false),
     SHIELDSIZE("Tamano del escudo", "Escudo mas grande o pequeno en primera persona", Category.VISUAL, Items.SHIELD, false, false, 0, 0, true, Opt.slider("size", "Tamano", 0.3, 2.0, 0.1, 1.0)),
-    TIMECHANGER("Time Changer", "Fija la hora del dia", Category.VISUAL, Items.CLOCK, false, false, 0, 0, true, Opt.slider("time", "Hora (ticks)", 0, 24000, 500, 6000)),
     WEATHER("Weather Changer", "Fija el clima", Category.VISUAL, Items.WATER_BUCKET, false, false, 0, 0, true, Opt.choice("type", "Clima", 0, "Despejado", "Lluvia", "Tormenta")),
     HURTCAM("No Hurt Cam", "Quita el tambaleo al recibir dano", Category.VISUAL, Compat.item("RED_DYE", "REDSTONE"), false, false, 0, 0, true),
     NICKHIDER("Nick Hider", "Oculta tu nombre (chat, tab y sobre tu cabeza) y pone el que quieras", Category.VISUAL, Items.NAME_TAG, false, false, 0, 0, true),

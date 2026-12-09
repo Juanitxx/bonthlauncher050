@@ -148,7 +148,6 @@ public class Bonth implements ClientModInitializer {
         }
 
         if (mc.world != null) {
-            if (Module.TIMECHANGER.on()) Compat.setTime(mc.world, (long) Module.TIMECHANGER.num("time"));
             if (Module.WEATHER.on()) {
                 int type = (int) Module.WEATHER.num("type");
                 mc.world.setRainGradient(type >= 1 ? 1f : 0f);

@@ -57,9 +57,4 @@ public class Hooks {
         Waypoints.fov = d;
     }
 
-    /** Time Changer en 26.x: la hora del dia que se ve es la configurada (se conserva el numero de dia). */
-    public static long time(long orig) {
-        long t = (long) Module.TIMECHANGER.num("time");
-        return Math.floorDiv(orig, 24000L) * 24000L + t;
-    }
 }

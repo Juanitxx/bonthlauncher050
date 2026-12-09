@@ -12,7 +12,6 @@
     "ScreenBackgroundMixin",
     "SplashOverlayMixin",
     "WindowMixin",
-    "TimeLevelMixin",
     "KeyMappingMixin"
   ],
   "injectors": {
