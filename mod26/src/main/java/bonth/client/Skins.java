@@ -36,7 +36,7 @@ public class Skins {
                 CACHE.put(key, tex);
                 return tex;
             }
-        } catch (Throwable e) { System.err.println("[Bonth] No se pudo cargar la skin de " + name + ": " + e); return null; }
+        } catch (Throwable e) { System.err.println("[Bonth] Could not load skin of " + name + ": " + e); return null; }
     }
 
     /** Cabeza (con la capa del sombrero) en un cuadrado de size px. Devuelve false si no hay skin. */
@@ -110,7 +110,7 @@ public class Skins {
                 THUMB_CHECKED.put(key, now);
                 return t;
             }
-        } catch (Throwable e) { System.err.println("[Bonth] No se pudo cargar la vista previa de " + itemId + ": " + e); return t; }
+        } catch (Throwable e) { System.err.println("[Bonth] Could not load preview of " + itemId + ": " + e); return t; }
     }
 
     /** Un fotograma de una hoja de imagenes (cols x rows) dibujado ajustado dentro del cuadro. False si la hoja todavia no esta. */

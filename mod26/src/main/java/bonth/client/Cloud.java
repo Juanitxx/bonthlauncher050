@@ -77,6 +77,6 @@ public class Cloud {
                 if (em != null && em.isJsonObject()) { r.emoteId = em.getAsJsonObject().get("id").getAsString(); r.emoteStart = now - em.getAsJsonObject().get("age").getAsLong(); }
                 else r.emoteId = null;
             }
-        } catch (Exception e) { System.err.println("[Bonth] Respuesta del servidor invalida: " + e); }
+        } catch (Exception e) { System.err.println("[Bonth] Invalid server response: " + e); }
     }
 }

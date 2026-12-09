@@ -68,7 +68,7 @@ public final class Compat {
             for (Class<?> c = mc.getClass(); c != null; c = c.getSuperclass()) {
                 try { java.lang.reflect.Field f = c.getDeclaredField("user"); f.setAccessible(true); f.set(mc, user); return; } catch (NoSuchFieldException ignored) { }
             }
-        } catch (Throwable t) { System.err.println("[Bonth] No se pudo cambiar de cuenta: " + t); }
+        } catch (Throwable t) { System.err.println("[Bonth] Could not switch account: " + t); }
     }
 
     /** Pone una fuente (recurso) a un estilo de texto; el tipo del parametro cambia entre versiones. */

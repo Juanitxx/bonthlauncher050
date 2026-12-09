@@ -152,7 +152,7 @@ public class Look {
                     l.emotes.add(new Emote(eo.get("id").getAsString(), name.length() > 24 ? name.substring(0, 24) : name, dur, eo.has("loop") && eo.get("loop").getAsBoolean(), tracks));
                 }
             }
-        } catch (Exception ex) { System.err.println("[Bonth] Look invalido: " + ex); }
+        } catch (Exception ex) { System.err.println("[Bonth] Invalid look: " + ex); }
         return l;
     }
 

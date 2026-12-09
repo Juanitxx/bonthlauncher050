@@ -51,7 +51,7 @@ public class Closet {
             java.util.Arrays.fill(SLOTS8, "");
             if (o.has("slots8")) { JsonArray a = o.getAsJsonArray("slots8"); for (int i = 0; i < 8 && i < a.size(); i++) SLOTS8[i] = a.get(i).getAsString(); }
             else for (int i = 0; i < 8 && i < WHEEL.size(); i++) SLOTS8[i] = WHEEL.get(i);
-        } catch (Exception e) { System.err.println("[Bonth] No se pudo leer bonth-closet.json: " + e); }
+        } catch (Exception e) { System.err.println("[Bonth] Could not read bonth-closet.json: " + e); }
     }
 
     public static void equip(String slot, String id) {

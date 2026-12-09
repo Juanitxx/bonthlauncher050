@@ -36,7 +36,7 @@ final class Extras26 {
                 } catch (Throwable t) { }
                 callOriginal(original, g, delta);
             });
-        } catch (Throwable t) { System.err.println("[Bonth] mira: " + t); }
+        } catch (Throwable t) { System.err.println("[Bonth] crosshair: " + t); }
     }
 
     private static boolean isFirstPerson(Minecraft mc) {
@@ -69,7 +69,7 @@ final class Extras26 {
             // Event es la clase publica; ArrayBackedEvent (la real) no lo es y da IllegalAccessException.
             for (Method m : net.fabricmc.fabric.api.event.Event.class.getMethods())
                 if (m.getName().equals("register") && m.getParameterCount() == 1) { m.invoke(event, listener); return; }
-        } catch (Throwable t) { System.err.println("[Bonth] chat de sistema: " + t); }
+        } catch (Throwable t) { System.err.println("[Bonth] system chat: " + t); }
     }
 
     // ---------- tick: clima, zoom y hurt cam de respaldo ----------
@@ -146,8 +146,8 @@ final class Extras26 {
         clockProbed = true;
         try {
             Object cm = R26.call(mc.getConnection(), "clockManager");
-            if (cm == null) { System.err.println("[Bonth] reloj: clockManager() no existe"); return; }
-            StringBuilder sb = new StringBuilder("[Bonth] reloj: ").append(cm.getClass().getName());
+            if (cm == null) { System.err.println("[Bonth] clock: clockManager() not found"); return; }
+            StringBuilder sb = new StringBuilder("[Bonth] clock: ").append(cm.getClass().getName());
             java.util.Set<Class<?>> seen = new java.util.LinkedHashSet<>();
             java.util.ArrayDeque<Class<?>> q = new java.util.ArrayDeque<>();
             q.add(cm.getClass());
@@ -160,7 +160,7 @@ final class Extras26 {
                 for (Class<?> i : c.getInterfaces()) q.add(i);
             }
             System.err.println(sb);
-        } catch (Throwable t) { System.err.println("[Bonth] reloj: " + t); }
+        } catch (Throwable t) { System.err.println("[Bonth] clock: " + t); }
     }
 
     private static void weather(Minecraft mc) {

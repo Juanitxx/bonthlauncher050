@@ -29,7 +29,7 @@ public class Hooks {
         if (inWorld) worldTicks++; else worldTicks = 0;
         if (reported || !inWorld || ++ticks < 400) return;
         reported = true;
-        System.err.println("[Bonth] ganchos activos: " + new java.util.TreeMap<>(HITS)
+        System.err.println("[Bonth] active hooks: " + new java.util.TreeMap<>(HITS)
             + " | GameRenderer.getFov=" + has("net.minecraft.client.renderer.GameRenderer", "getFov")
             + " Camera.getFov=" + has("net.minecraft.client.Camera", "getFov")
             + " GameRenderer.bobHurt=" + has("net.minecraft.client.renderer.GameRenderer", "bobHurt"));

@@ -12,7 +12,7 @@ public class BonthSplash {
         // 26.3+ (SDL): mientras Minecraft recarga los recursos no se piden texturas propias (logo, fondo); se sospecha que eso
         // tumba el juego de forma nativa (codigo 3221225477 justo al cargar unifont). Ahi se ve la carga normal de Mojang.
         if (R26.sdl()) return;
-        try { draw(c); } catch (Throwable e) { Bonth.splashFailed = true; System.err.println("[Bonth] Pantalla de carga desactivada: " + e); }
+        try { draw(c); } catch (Throwable e) { Bonth.splashFailed = true; System.err.println("[Bonth] Loading screen disabled: " + e); }
     }
 
     private static void draw(GuiGraphicsExtractor c) {

@@ -42,7 +42,7 @@ public class Looks {
             Look l = Look.parse(o.getAsJsonObject("look"));
             l.parts(); // separa las piezas aqui y no en el primer cuadro que se dibuja
             mine = l;
-        } catch (Exception e) { System.err.println("[Bonth] No se pudo leer bonth-look.json: " + e); }
+        } catch (Exception e) { System.err.println("[Bonth] Could not read bonth-look.json: " + e); }
     }
 
     /** El launcher termina de iniciar sesion en el servidor despues de abrir el juego: si el archivo cambio, se vuelve a leer. */

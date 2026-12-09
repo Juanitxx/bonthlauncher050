@@ -26,7 +26,7 @@ public class Badge {
                     if (r.statusCode() != 200) return;
                     for (var e : JsonParser.parseString(r.body()).getAsJsonArray()) USERS.add(e.getAsString().toLowerCase());
                 })
-                .exceptionally(e -> { System.err.println("[Bonth] No se pudo leer la lista: " + e); return null; });
+                .exceptionally(e -> { System.err.println("[Bonth] Could not read list: " + e); return null; });
     }
 
     /** Nombre falso que se muestra en vez del tuyo (Nick Hider). */

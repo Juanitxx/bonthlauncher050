@@ -27,7 +27,7 @@ public class Accounts {
                 }
             }
             LIST.clear(); LIST.addAll(fresh);
-        } catch (Exception e) { System.err.println("[Bonth] No se pudieron leer las cuentas: " + e); }
+        } catch (Exception e) { System.err.println("[Bonth] Could not read accounts: " + e); }
     }
 
     public static String current() { return MinecraftClient.getInstance().getSession().getUsername(); }

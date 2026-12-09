@@ -33,7 +33,7 @@ public class BonthTitleScreen extends BScreen {
         catch (Throwable e) {
             if (++fails < 30) return; // el menu de Bonth se mantiene aunque falle un cuadro suelto
             Bonth.titleFailed = true;
-            System.err.println("[Bonth] Menu principal de Bonth desactivado: " + e);
+            System.err.println("[Bonth] Bonth main menu disabled: " + e);
             MinecraftClient.getInstance().setScreen(new net.minecraft.client.gui.screen.TitleScreen());
         }
     }

@@ -53,7 +53,7 @@ public class Bonth26 implements ClientModInitializer {
         Bonth.shotCopyKey = Capturas26.kCopy = reg("Captura: copiar", InputConstants.KEY_F7);
         Bonth.shotDelKey = Capturas26.kDel = reg("Captura: borrar", InputConstants.KEY_F8);
         Bonth.chatCopyKey = reg("Copiar chat", InputConstants.KEY_END);
-        System.err.println("[Bonth] Mod 26.x iniciado");
+        System.err.println("[Bonth] Mod 26.x started");
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClientSide() && player == Minecraft.getInstance().player) { Stats.combo++; Stats.reach = player.distanceTo(entity); }
@@ -73,13 +73,13 @@ public class Bonth26 implements ClientModInitializer {
                 net.minecraft.client.gui.components.Button b = net.minecraft.client.gui.components.Button.builder(
                     net.minecraft.network.chat.Component.literal("Bonth Client"), btn -> open(client, new ModMenuScreen(screen))).bounds(6, 6, 110, 20).build();
                 addWidget(screen, b);
-            } catch (Throwable t) { System.err.println("[Bonth] boton del menu principal: " + t); }
+            } catch (Throwable t) { System.err.println("[Bonth] main menu button: " + t); }
         });
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath("bonthclient", "hud"),
             (g, delta) -> {
                 Minecraft mc = Minecraft.getInstance();
                 if (mc.player == null) return;
-                if (!logged) { logged = true; System.err.println("[Bonth] HUD 26.x activo"); }
+                if (!logged) { logged = true; System.err.println("[Bonth] HUD 26.x active"); }
                 try { Hud.render(g); } catch (Throwable t) { if (!failed) { failed = true; System.err.println("[Bonth] HUD: " + t); t.printStackTrace(); } }
             });
     }

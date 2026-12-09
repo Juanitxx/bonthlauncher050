@@ -94,7 +94,7 @@ public class Config {
                 Config c = GSON.fromJson(Files.readString(FILE), Config.class);
                 if (c != null) data = c;
             }
-        } catch (Exception e) { System.err.println("[Bonth] No se pudo leer la config: " + e); }
+        } catch (Exception e) { System.err.println("[Bonth] Could not read config: " + e); }
         if (data.modules == null) data.modules = new LinkedHashMap<>();
         if (data.profiles == null) data.profiles = new LinkedHashMap<>();
         if (data.waypoints == null) data.waypoints = new ArrayList<>();
@@ -106,7 +106,7 @@ public class Config {
 
     public static void save() {
         try { Files.createDirectories(DIR); data.profiles.put(data.profile, copy(data.modules)); Files.writeString(FILE, GSON.toJson(data)); }
-        catch (Exception e) { System.err.println("[Bonth] No se pudo guardar: " + e); }
+        catch (Exception e) { System.err.println("[Bonth] Could not save: " + e); }
         // devuelve al launcher lo que cambiaste en el menu del juego
         try {
             Path f = FabricLoader.getInstance().getGameDir().resolve("bonth-settings.json");

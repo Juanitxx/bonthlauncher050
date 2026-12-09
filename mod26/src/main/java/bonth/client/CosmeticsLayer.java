@@ -58,11 +58,11 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             for (java.lang.reflect.Method m : order) {
                 try {
                     RenderType r = (RenderType) (m.getParameterCount() == 1 ? m.invoke(null, tex) : m.invoke(null, tex, true));
-                    if (r != null) { System.err.println("[Bonth] cosmeticos: RenderType = RenderTypes." + m.getName()); return cached = r; }
+                    if (r != null) { System.err.println("[Bonth] cosmetics: RenderType = RenderTypes." + m.getName()); return cached = r; }
                 } catch (Throwable ignored) { }
             }
         } catch (Throwable t) { seen.add("error: " + t); }
-        if (!typeLogged) { typeLogged = true; System.err.println("[Bonth] cosmeticos: no se encontro RenderType. Fabricas con Identifier: " + seen); }
+        if (!typeLogged) { typeLogged = true; System.err.println("[Bonth] cosmetics: RenderType not found. Factories with Identifier: " + seen); }
         return null;
     }
 
@@ -90,6 +90,6 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
                     }
                 }
             }
-        } catch (Throwable t) { System.err.println("[Bonth] capa de cosmeticos: " + t); }
+        } catch (Throwable t) { System.err.println("[Bonth] cosmetics layer: " + t); }
     }
 }

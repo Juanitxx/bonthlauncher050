@@ -36,7 +36,7 @@ public class Launcher {
             }
             FRIENDS.clear(); FRIENDS.addAll(list);
             presence = o.has("presence") && o.get("presence").getAsBoolean();
-        } catch (Exception e) { System.err.println("[Bonth] No se pudieron leer los amigos: " + e); }
+        } catch (Exception e) { System.err.println("[Bonth] Could not read friends: " + e); }
     }
 
     /** Pide algo al launcher (agregar cuenta, agregar amigo...). Solo funciona si el juego se abrio desde Bonth Client. */
@@ -46,7 +46,7 @@ public class Launcher {
             JsonArray arr = Files.exists(f) ? JsonParser.parseString(Files.readString(f)).getAsJsonArray() : new JsonArray();
             arr.add(req);
             Files.writeString(f, arr.toString());
-        } catch (Exception e) { System.err.println("[Bonth] No se pudo enviar el pedido: " + e); }
+        } catch (Exception e) { System.err.println("[Bonth] Could not send request: " + e); }
     }
 
     public static void request(String type, String key, String value) {

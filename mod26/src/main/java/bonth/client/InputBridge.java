@@ -29,7 +29,7 @@ public abstract class InputBridge extends Screen {
     private double px(double x, double y) { return Math.abs(x - rx) > 4 || Math.abs(y - ry) > 4 ? rx : x; }
     private double py(double x, double y) { return Math.abs(x - rx) > 4 || Math.abs(y - ry) > 4 ? ry : y; }
     private void log(MouseButtonEvent e) {
-        if (logged++ < 6) System.err.println("[Bonth] clic: boton=" + e.button() + " (izq=" + LEFT + ") x=" + e.x() + " y=" + e.y() + " | cursor dibujado=" + rx + "," + ry + " | " + getClass().getSimpleName());
+        if (logged++ < 6) System.err.println("[Bonth] click: button=" + e.button() + " (left=" + LEFT + ") x=" + e.x() + " y=" + e.y() + " | drawn cursor=" + rx + "," + ry + " | " + getClass().getSimpleName());
     }
 
     /** Cerrar la pantalla (en 26.x el metodo de Minecraft se llama onClose). */

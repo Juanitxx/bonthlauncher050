@@ -9,7 +9,7 @@ public class BonthSplash {
 
     public static void render(DrawContext c) {
         if (Bonth.splashFailed) return;
-        try { draw(c); } catch (Throwable e) { Bonth.splashFailed = true; System.err.println("[Bonth] Pantalla de carga desactivada: " + e); }
+        try { draw(c); } catch (Throwable e) { Bonth.splashFailed = true; System.err.println("[Bonth] Loading screen disabled: " + e); }
     }
 
     private static void draw(DrawContext c) {

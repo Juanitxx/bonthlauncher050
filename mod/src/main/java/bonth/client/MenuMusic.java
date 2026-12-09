@@ -29,7 +29,7 @@ public class MenuMusic {
                 clip = c;
                 applyVolume();
                 c.loop(Clip.LOOP_CONTINUOUSLY);
-            } catch (Throwable e) { failed = true; System.err.println("[Bonth] Musica no disponible: " + e); }
+            } catch (Throwable e) { failed = true; System.err.println("[Bonth] Music unavailable: " + e); }
             finally { starting = false; }
         }, "bonth-music");
         t.setDaemon(true);

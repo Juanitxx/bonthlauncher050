@@ -29,7 +29,7 @@ public final class KeySafe {
         try {
             if (all == null) prepare();
             Object map = all.get(null);
-            if (!(map instanceof Map<?, ?> m)) { broken = true; System.err.println("[Bonth] KeySafe: lista de teclas no encontrada"); return true; }
+            if (!(map instanceof Map<?, ?> m)) { broken = true; System.err.println("[Bonth] KeySafe: key list not found"); return true; }
             Minecraft mc = Minecraft.getInstance();
             Object win = isDown.getParameterTypes()[0] == long.class ? (Object) R26.window(mc) : mc.getWindow();
             int unknown = InputConstants.UNKNOWN.getValue();
@@ -44,16 +44,16 @@ public final class KeySafe {
                     down = Boolean.TRUE.equals(isDown.invoke(null, win, key.getValue()));
                 } catch (Throwable t) {
                     String id = R26.call(k, "getName") + "=" + key.getValue();
-                    if (logged.add(id)) System.err.println("[Bonth] tecla invalida para este Minecraft (se ignora): " + id + " -> " + cause(t));
+                    if (logged.add(id)) System.err.println("[Bonth] key not valid in this Minecraft (ignored): " + id + " -> " + cause(t));
                 }
                 k.setDown(down);
             }
-            if (Hooks.hits("keySafe") == 0) System.err.println("[Bonth] KeySafe activo (reemplaza KeyMapping.setAll)");
+            if (Hooks.hits("keySafe") == 0) System.err.println("[Bonth] KeySafe active (replaces KeyMapping.setAll)");
             Hooks.hit("keySafe");
             return true;
         } catch (Throwable t) {
             broken = true;
-            System.err.println("[Bonth] KeySafe sin lectura de teclas: " + cause(t));
+            System.err.println("[Bonth] KeySafe without key reading: " + cause(t));
             return true;
         }
     }

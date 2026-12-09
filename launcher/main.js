@@ -271,8 +271,9 @@ function diagnose(dir, code) {
     // Si el juego llego a "Stopping!" y la caida fue al cerrar (fallo nativo de SDL/LWJGL en 26.x), no es un error del juego: no se asusta al jugador.
     try {
       const lf0 = path.join(dir, 'logs', 'latest.log');
-      if (fs.existsSync(lf0) && /Stopping!/.test(fs.readFileSync(lf0, 'utf8').split(/\r?\n/).slice(-15).join('\n')) && [3221226505, 3221225477, -1073740791, -1073741819].includes(Number(code))) { send('log', `El juego se cerro bien, con un fallo nativo al salir (${code})`); return; }
+      if (fs.existsSync(lf0) && /Stopping!/.test(fs.readFileSync(lf0, 'utf8').split(/\r?\n/).slice(-15).join('\n')) && [3221226505, 3221225477, -1073740791, -1073741819].includes(Number(code))) { send('log', [`El juego se cerro bien, con un fallo nativo al salir (${code})`, `The game closed fine, with a native error on exit (${code})`, `O jogo fechou bem, com uma falha nativa ao sair (${code})`][{ es: 0, en: 1, pt: 2 }[read().lang || 'es'] ?? 0]); return; }
     } catch {}
+    const L = { es: 0, en: 1, pt: 2 }[read().lang || 'es'] ?? 0, T = (es, en, pt) => [es, en, pt][L];
     const out = [];
     const crashDir = path.join(dir, 'crash-reports');
     if (fs.existsSync(crashDir)) {
@@ -286,19 +287,24 @@ function diagnose(dir, code) {
       const hs = [ld, dir].filter(d => fs.existsSync(d)).flatMap(d => fs.readdirSync(d).filter(x => /^hs_err/.test(x)).map(x => ({ x, p: path.join(d, x), t: fs.statSync(path.join(d, x)).mtimeMs }))).sort((a, b) => b.t - a.t)[0] || null;
       if (hs && Date.now() - hs.t < 10 * 60e3) {
         const hl = fs.readFileSync(hs.p, 'utf8').split(/\r?\n/);
-        out.push('== ' + hs.x + ' (caida nativa de Java)', ...hl.filter(l => /^# (Problematic frame|[CJVv] |EXCEPTION|SIGSEGV|A fatal|Java VM|Native frames)|^#\s+(C|J|V)\s+\[|Current thread|^Host:|^# Java|^# JRE|vulkan|opengl|nvoglv|atio|ig\d|amdxx|\.dll/i.test(l)).slice(0, 40));
+        out.push('== ' + hs.x + T(' (caida nativa de Java)', ' (Java native crash)', ' (falha nativa do Java)'), ...hl.filter(l => /^# (Problematic frame|[CJVv] |EXCEPTION|SIGSEGV|A fatal|Java VM|Native frames)|^#\s+(C|J|V)\s+\[|Current thread|^Host:|^# Java|^# JRE|vulkan|opengl|nvoglv|atio|ig\d|amdxx|\.dll/i.test(l)).slice(0, 40));
       }
-      else out.push('== sin hs_err: Java no alcanzo a escribir el motivo (probable caida en un hilo nativo: driver de video, SDL o audio)');
+      else out.push(T('== sin hs_err: Java no alcanzo a escribir el motivo (probable caida en un hilo nativo: driver de video, SDL, audio o un programa que se mete en el juego)', '== no hs_err: Java could not write the reason (likely a crash in a native thread: video driver, SDL, audio or a program hooking into the game)', '== sem hs_err: o Java nao conseguiu escrever o motivo (provavel falha em uma thread nativa: driver de video, SDL, audio ou um programa que se injeta no jogo)'));
       const lo = path.join(ld, 'launcher-output.txt');
-      if (fs.existsSync(lo)) out.push('== salida del juego (final)', ...fs.readFileSync(lo, 'utf8').split(/\r?\n/).slice(-25));
+      if (fs.existsSync(lo)) {
+        const ol = fs.readFileSync(lo, 'utf8').split(/\r?\n/);
+        // Programas que inyectan ganchos en el juego (grabadores/overlays como Medal) escriben "activate hook" y son una causa comun de caidas nativas
+        if (ol.some(l => /activate hook/i.test(l))) out.push(T('== AVISO: otro programa se metio en el juego ("activate hook": grabador u overlay, por ejemplo Medal). Cierralo o desactiva su captura para Minecraft y prueba otra vez.', '== WARNING: another program hooked into the game ("activate hook": a recorder or overlay, e.g. Medal). Close it or disable its capture for Minecraft and try again.', '== AVISO: outro programa se injetou no jogo ("activate hook": gravador ou overlay, por exemplo Medal). Feche-o ou desative a captura para o Minecraft e tente de novo.'));
+        out.push(T('== salida del juego (final)', '== game output (end)', '== saida do jogo (final)'), ...ol.slice(-25));
+      }
     } catch {}
     const lf = path.join(dir, 'logs', 'latest.log');
     if (fs.existsSync(lf)) {
       const lines = fs.readFileSync(lf, 'utf8').split(/\r?\n/);
       const bad = lines.filter(l => /(\/ERROR\]|Exception|Caused by|Mixin apply failed|Incompatible|crash|Could not execute entrypoint|NoSuchMethodError|NoClassDefFoundError)/i.test(l));
-      out.push('== latest.log (lineas con error)', ...bad.slice(0, 40), '== final del log', ...lines.slice(-25));
+      out.push(T('== latest.log (lineas con error)', '== latest.log (error lines)', '== latest.log (linhas com erro)'), ...bad.slice(0, 40), T('== final del log', '== end of log', '== final do log'), ...lines.slice(-25));
     }
-    const text = `Codigo de salida: ${code}\nVersion: ${path.basename(path.dirname(dir))} / ${path.basename(dir)}\n` + out.join('\n');
+    const text = `${T('Codigo de salida', 'Exit code', 'Codigo de saida')}: ${code}\n${T('Version', 'Version', 'Versao')}: ${path.basename(path.dirname(dir))} / ${path.basename(dir)}\n` + out.join('\n');
     fs.writeFileSync(path.join(app.getPath('userData'), 'ultimo-error.txt'), text);
     send('crash', text.slice(0, 12000));
   } catch {}
@@ -310,10 +316,11 @@ function diagnoseBonth(dir, version) {
     const lf = path.join(dir, 'logs', 'latest.log');
     if (!fs.existsSync(lf)) return;
     const lines = fs.readFileSync(lf, 'utf8').split(/\r?\n/);
-    if (lines.some(l => l.includes('Mod 26.x iniciado') || l.includes('HUD 26.x activo'))) return;
+    if (lines.some(l => /Mod 26\.x (iniciado|started)|HUD 26\.x (activo|active)/.test(l))) return;
     const rel = lines.filter(l => /bonth|fabric-api|Incompatible|Mixin apply failed|Could not execute entrypoint|ModResolution|requires/i.test(l)).slice(0, 60);
     const mods = fs.existsSync(path.join(dir, 'mods')) ? fs.readdirSync(path.join(dir, 'mods')).join(', ') : '(sin carpeta mods)';
-    const text = `El Bonth Mod no dibujo su HUD en ${version}. Copia este texto y mandalo.\nMods instalados: ${mods}\n== lineas relacionadas\n` + (rel.join('\n') || '(ninguna)') + '\n== final del log\n' + lines.slice(-30).join('\n');
+    const L = { es: 0, en: 1, pt: 2 }[read().lang || 'es'] ?? 0, T = (es, en, pt) => [es, en, pt][L];
+    const text = T(`El Bonth Mod no dibujo su HUD en ${version}. Copia este texto y mandalo.`, `Bonth Mod did not draw its HUD in ${version}. Copy this text and send it.`, `O Bonth Mod nao desenhou o HUD em ${version}. Copie este texto e envie.`) + `\n${T('Mods instalados', 'Installed mods', 'Mods instalados')}: ${mods}\n== ${T('lineas relacionadas', 'related lines', 'linhas relacionadas')}\n` + (rel.join('\n') || '-') + `\n== ${T('final del log', 'end of log', 'final do log')}\n` + lines.slice(-30).join('\n');
     fs.writeFileSync(path.join(app.getPath('userData'), 'diagnostico-26x.txt'), text);
     send('crash', text.slice(0, 12000));
   } catch {}

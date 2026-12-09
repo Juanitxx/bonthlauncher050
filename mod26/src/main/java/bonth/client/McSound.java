@@ -39,7 +39,7 @@ final class McSound {
     /** vol: volumen 0..1 en cada tick; negativo = se detiene. Devuelve null si no se pudo. */
     static Loop play(String id, DoubleSupplier vol) {
         try { Loop l = new Loop(id, vol); Minecraft.getInstance().getSoundManager().play(l); return l; }
-        catch (Throwable t) { System.err.println("[Bonth] sonido " + id + " no disponible: " + t); return null; }
+        catch (Throwable t) { System.err.println("[Bonth] sound " + id + " unavailable: " + t); return null; }
     }
 
     static void stop(Loop l) {
