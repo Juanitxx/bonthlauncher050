@@ -110,16 +110,26 @@ public final class Compat {
             texSearched = true;
             Class<?> dt = null;
             try { dt = Class.forName("net.minecraft.client.renderer.texture.DynamicTexture"); } catch (Throwable e) { }
+            // 26.4: DynamicTexture se elimino; ahora es TextureResources.from2dImage(Supplier<String>, NativeImage)
+            Class<?> tr = null;
+            try { tr = Class.forName("net.minecraft.client.renderer.texture.TextureResources"); } catch (Throwable e) { }
             if (dt != null && (tex = newTex(dt, id, img)) != null) TEX_CLASS = dt;
+            else if (tr != null && (tex = newTex(tr, id, img)) != null) { TEX_CLASS = tr; System.out.println("[Bonth] textura dinamica: TextureResources"); }
             else for (String n : R26.classesNamed("Texture")) {
                 try {
                     Class<?> c = Class.forName(n, false, Compat.class.getClassLoader());
-                    if (c.isInterface() || java.lang.reflect.Modifier.isAbstract(c.getModifiers()) || !base.isAssignableFrom(c)) continue;
+                    if (c.isInterface() || java.lang.reflect.Modifier.isAbstract(c.getModifiers())) continue;
                     if ((tex = newTex(c, id, img)) != null) { TEX_CLASS = c; System.out.println("[Bonth] textura dinamica: " + n); break; }
                 } catch (Throwable e) { }
             }
         } else if (TEX_CLASS != null) tex = newTex(TEX_CLASS, id, img);
         if (tex == null) { diagTex(tm, base); return false; }
+        if (REG == null || !REG.getParameterTypes()[1].isInstance(tex)) {
+            for (java.lang.reflect.Method m : tm.getClass().getMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (p.length == 2 && p[0] == Identifier.class && p[1].isInstance(tex) && m.getName().toLowerCase(java.util.Locale.ROOT).contains("register")) { REG = m; break; }
+            }
+        }
         if (REG != null) { try { REG.invoke(tm, id, tex); return true; } catch (Throwable e) { R26.miss("TextureManager." + REG.getName() + ": " + e); } }
         for (String n : new String[] { "register", "registerAndLoad", "registerTexture", "put" }) if (R26.invoke(tm, n, id, tex)) return true;
         R26.miss("TextureManager.register");
