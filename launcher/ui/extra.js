@@ -1,6 +1,11 @@
 // Bonth Client - funciones nuevas de la pantalla: noticias que se abren, barra de arriba (menu, historial, Discord),
 // ajustes como ventana (estilo Lunar), configuracion de cada version, amigos y mensajes, y cambiador de skin.
 'use strict';
+// append/replaceChildren ignoran null/undefined/false (si no, escriben "null" en pantalla)
+for (const fn of ['append', 'replaceChildren', 'prepend']) {
+  const orig = Element.prototype[fn];
+  Element.prototype[fn] = function (...kids) { return orig.apply(this, kids.filter(k => k !== null && k !== undefined && k !== false)); };
+}
 const DISCORD_URL = 'https://discord.gg/TMe2AQu2M7';
 const L3 = (o, k) => (o && (o[k + '_' + I18N.lang] || (o.tr && o.tr[I18N.lang] && o.tr[I18N.lang][k]))) || (o && o[k]) || '';
 const xDate = ms => { try { return new Date(ms).toLocaleDateString(I18N.lang === 'en' ? 'en-US' : I18N.lang === 'pt' ? 'pt-BR' : 'es-ES', { day: 'numeric', month: 'short', year: 'numeric' }); } catch { return ''; } };
