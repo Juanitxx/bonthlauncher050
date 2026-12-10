@@ -84,8 +84,8 @@ public class Draw {
     public static void item(GuiGraphicsExtractor c, Item item, int x, int y, float scale) {
         Compat.push(c, x, y, scale);
         try {
-            if (stacksReady()) Compat.item(c, new ItemStack(item), 0, 0);
-            else if (!ItemIcons.draw(c, item)) placeholder(c, item);
+            // si esta version no deja dibujar el item real, se usa su imagen (o un cuadro con la inicial)
+            if (!(stacksReady() && Compat.item(c, new ItemStack(item), 0, 0)) && !ItemIcons.draw(c, item)) placeholder(c, item);
         } catch (Throwable t) { placeholder(c, item); }
         Compat.pop(c);
     }

@@ -27,7 +27,7 @@ public class ChatCopy26 extends Screen {
             Object list = R26.field(chat, "allMessages");
             if (list instanceof List<?> l) for (Object m : l) {
                 Object content = R26.call(m, "content");
-                Object str = R26.call(content, "getString");
+                Object str = content == null ? null : V264.str(content);
                 if (str != null) lines.add(0, str.toString()); // allMessages guarda el mas nuevo primero
             }
         } catch (Throwable t) { }

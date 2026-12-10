@@ -17,24 +17,63 @@ public final class Compat {
         "net.minecraft.client.renderer.rendertype.RenderPipelines", "net.minecraft.client.gui.render.RenderPipelines", "com.mojang.blaze3d.pipeline.RenderPipelines" };
     private static void findBlit() {
         blitTried = true;
+        StringBuilder seen = new StringBuilder();
         for (java.lang.reflect.Method m : GuiGraphicsExtractor.class.getMethods()) {
             Class<?>[] t = m.getParameterTypes();
-            if (!m.getName().equals("blit") || t.length != 12 || t[1] != Identifier.class || t[2] != int.class || t[4] != float.class) continue;
-            java.util.List<String> names = new java.util.ArrayList<>(java.util.List.of(PIPE_CLASSES));
-            names.add(0, t[0].getPackageName() + ".RenderPipelines");
-            for (String n : names) {
-                try {
-                    Object f = Class.forName(n).getField("GUI_TEXTURED").get(null);
-                    if (t[0].isInstance(f)) { BLIT = m; PIPE = f; return; }
-                } catch (Throwable e) { }
+            if (!m.getName().equals("blit")) continue;
+            seen.append("\n  ").append(m);
+            if (t.length != 12 || t[1] != Identifier.class) continue;
+            Object pipe = pipeFor(t[0]);
+            if (pipe != null) { BLIT = m; PIPE = pipe; System.out.println("[Bonth] blit: " + m + " con " + pipe); return; }
+        }
+        System.out.println("[Bonth] No encontre como dibujar imagenes (blit). Metodos vistos:" + seen);
+    }
+    /** Busca el valor "GUI_TEXTURED" del tipo que pide blit: en clases conocidas y, si no, revisando las clases del juego. */
+    private static Object pipeFor(Class<?> type) {
+        java.util.List<String> names = new java.util.ArrayList<>(java.util.List.of(PIPE_CLASSES));
+        names.add(0, type.getPackageName() + ".RenderPipelines");
+        for (String n : names) { Object o = staticGui(n, type); if (o != null) return o; }
+        // Funcion Identifier -> tipo de render (versiones donde blit recibe RenderType::guiTextured)
+        if (type == java.util.function.Function.class) {
+            for (String n : new String[] { "net.minecraft.client.renderer.RenderType", "net.minecraft.client.renderer.rendertype.RenderTypes" }) {
+                try { var gm = Class.forName(n).getMethod("guiTextured", Identifier.class); return (java.util.function.Function<Object, Object>) id -> { try { return gm.invoke(null, id); } catch (Throwable e) { return null; } }; } catch (Throwable e) { }
             }
         }
-        System.out.println("[Bonth] No encontre blit con RenderPipelines.GUI_TEXTURED en esta version: las imagenes del HUD no se dibujaran.");
+        // Ultimo recurso: recorrer el jar del juego buscando clases *RenderPipelines*
+        try {
+            java.net.URL loc = net.minecraft.client.Minecraft.class.getProtectionDomain().getCodeSource().getLocation();
+            java.io.File f = new java.io.File(loc.toURI());
+            if (f.isFile()) try (java.util.jar.JarFile jar = new java.util.jar.JarFile(f)) {
+                for (var en = jar.entries(); en.hasMoreElements(); ) {
+                    String e = en.nextElement().getName();
+                    if (!e.endsWith(".class") || e.contains("$") || !(e.contains("RenderPipelines") || e.contains("GuiPipelines"))) continue;
+                    Object o = staticGui(e.substring(0, e.length() - 6).replace('/', '.'), type); if (o != null) return o;
+                }
+            }
+        } catch (Throwable e) { }
+        return null;
     }
+    private static Object staticGui(String cls, Class<?> type) {
+        try {
+            Class<?> c = Class.forName(cls);
+            Object best = null;
+            for (java.lang.reflect.Field f : c.getFields()) {
+                if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !type.isAssignableFrom(f.getType())) continue;
+                if (f.getName().equals("GUI_TEXTURED")) return f.get(null);
+                if (best == null && f.getName().startsWith("GUI_TEXTURED")) best = f.get(null);
+            }
+            return best;
+        } catch (Throwable e) { return null; }
+    }
+    private static boolean blitErr;
     public static void tex(GuiGraphicsExtractor c, Identifier id, int x, int y, int w, int h, float u, float v, int rw, int rh, int tw, int th) {
         if (!blitTried) findBlit();
         if (BLIT == null) return;
-        try { BLIT.invoke(c, PIPE, id, x, y, u, v, w, h, rw, rh, tw, th); } catch (Throwable e) { }
+        try {
+            Class<?>[] t = BLIT.getParameterTypes();
+            if (t[4] == float.class) BLIT.invoke(c, PIPE, id, x, y, u, v, w, h, rw, rh, tw, th);
+            else BLIT.invoke(c, PIPE, id, x, y, (int) u, (int) v, w, h, rw, rh, tw, th);
+        } catch (Throwable e) { if (!blitErr) { blitErr = true; System.out.println("[Bonth] blit fallo: " + e); } }
     }
 
     public static void push(GuiGraphicsExtractor c, float x, float y, float scale) { var m = c.pose(); m.pushMatrix(); m.translate(x, y); m.scale(scale, scale); }
@@ -57,17 +96,26 @@ public final class Compat {
         Object tex = null;
         try {
             Class<?> dt = Class.forName("net.minecraft.client.renderer.texture.DynamicTexture");
+            // Se arma con el constructor que exista: (NativeImage), (Supplier, NativeImage), (String, NativeImage)...
             for (java.lang.reflect.Constructor<?> k : dt.getConstructors()) {
-                Class<?>[] p = k.getParameterTypes();
-                try {
-                    if (p.length == 1 && p[0] == com.mojang.blaze3d.platform.NativeImage.class) { tex = k.newInstance(img); break; }
-                    if (p.length == 2 && p[0] == java.util.function.Supplier.class && p[1] == com.mojang.blaze3d.platform.NativeImage.class) { tex = k.newInstance((java.util.function.Supplier<String>) id::toString, img); break; }
-                } catch (Throwable ignored) { }
+                Class<?>[] p = k.getParameterTypes(); Object[] a = new Object[p.length]; boolean ok = false, bad = false;
+                for (int i = 0; i < p.length; i++) {
+                    if (p[i] == com.mojang.blaze3d.platform.NativeImage.class) { a[i] = img; ok = true; }
+                    else if (p[i] == java.util.function.Supplier.class) a[i] = (java.util.function.Supplier<String>) id::toString;
+                    else if (p[i] == String.class) a[i] = id.toString();
+                    else if (p[i] == Identifier.class) a[i] = id;
+                    else if (p[i] == boolean.class) a[i] = false;
+                    else { bad = true; break; }
+                }
+                if (!ok || bad) continue;
+                try { tex = k.newInstance(a); break; } catch (Throwable ignored) { }
             }
         } catch (Throwable ignored) { }
-        if (tex == null) return false;
-        R26.call(mc.getTextureManager(), "register", id, tex);
-        return true;
+        if (tex == null) { R26.miss("DynamicTexture(NativeImage)"); return false; }
+        Object tm = mc.getTextureManager();
+        for (String n : new String[] { "register", "registerAndLoad", "registerTexture", "put" }) if (R26.invoke(tm, n, id, tex)) return true;
+        R26.miss("TextureManager.register");
+        return false;
     }
 
     /** Cambia la cuenta en uso (Minecraft.user es un campo final: se reemplaza por reflexion). */
@@ -120,9 +168,10 @@ public final class Compat {
     }
 
     /** Dibuja un item (el nombre del metodo cambio entre 1.21.11 y 26.x). */
-    public static void item(GuiGraphicsExtractor c, ItemStack s, int x, int y) {
-        if (R26.invoke(c, "item", s, x, y)) return;
-        R26.invoke(c, "renderItem", s, x, y);
+    private static final String[] ITEM_NAMES = { "item", "renderItem", "fakeItem", "renderFakeItem", "submitItem" };
+    public static boolean item(GuiGraphicsExtractor c, ItemStack s, int x, int y) {
+        for (String n : ITEM_NAMES) if (R26.invoke(c, n, s, x, y)) return true;
+        return false;
     }
     public static void stackOverlay(GuiGraphicsExtractor c, net.minecraft.client.gui.Font f, ItemStack s, int x, int y) {
         if (R26.invoke(c, "itemDecorations", f, s, x, y)) return;
@@ -217,8 +266,7 @@ public final class Compat {
     }
     public static String packTitle(Object pack) {
         Object t = R26.call(pack, "getTitle");
-        Object s = R26.call(t, "getString");
-        return s == null ? "" : s.toString();
+        return t == null ? "" : V264.str(t);
     }
     public static java.util.List<Object> enabledPacks(Minecraft mc) {
         Object repo = R26.call(mc, "getResourcePackRepository");

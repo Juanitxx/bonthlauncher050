@@ -35,6 +35,7 @@ final class R26 {
             try { Field f = c.getDeclaredField(n); f.setAccessible(true); cc.fields.put(n, f); return f.get(o); } catch (NoSuchFieldException e) { } catch (Throwable t) { return null; }
         }
         cc.fields.put(n, MISSING);
+        miss(o.getClass().getSimpleName() + "#" + n);
         return null;
     }
 
@@ -64,9 +65,13 @@ final class R26 {
             try { Object r = m.invoke(o, a); slots[a.length] = m; return r; } catch (java.lang.reflect.InvocationTargetException e) { slots[a.length] = m; return null; } catch (Throwable t) { }
         }
         // Si existe pero nunca acepta estos argumentos, tras unos intentos se deja de buscar (antes recorria la clase entera en cada cuadro).
-        if (!any || giveUp(cc, n, a.length)) slots[a.length] = MISSING;
+        if (!any || giveUp(cc, n, a.length)) { slots[a.length] = MISSING; miss(o.getClass().getSimpleName() + "." + n + "/" + a.length); }
         return null;
     }
+
+    private static final java.util.Set<String> LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Escribe una vez en el registro del juego lo que no existe en esta version (asi se sabe que arreglar). */
+    static void miss(String what) { if (LOGGED.add(what)) System.out.println("[Bonth] Falta en esta version: " + what); }
 
     private static boolean giveUp(Names cc, String n, int args) {
         int[] c = cc.misses.computeIfAbsent(n, k -> new int[MAX_ARGS + 1]);
@@ -94,7 +99,7 @@ final class R26 {
             catch (java.lang.reflect.InvocationTargetException e) { slots[a.length] = m; return true; }
             catch (Throwable t) { }
         }
-        if (!any || giveUp(cc, "#" + n, a.length)) slots[a.length] = MISSING;
+        if (!any || giveUp(cc, "#" + n, a.length)) { slots[a.length] = MISSING; miss(o.getClass().getSimpleName() + "." + n + "/" + a.length); }
         return false;
     }
 
@@ -132,8 +137,7 @@ final class R26 {
     /** Texto de la tecla asignada ("F6", "End"...). */
     static String keyName(Object keyMapping, String def) {
         Object t = call(keyMapping, "getTranslatedKeyMessage");
-        Object s = call(t, "getString");
-        return s == null ? def : s.toString();
+        return t == null ? def : V264.str(t);
     }
 
     /** Puntero de la ventana de GLFW (handle() en versiones nuevas, getWindow() en otras). */
