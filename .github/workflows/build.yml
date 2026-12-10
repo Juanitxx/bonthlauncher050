@@ -122,8 +122,59 @@ jobs:
         with:
           name: mod-${{ matrix.mc }}
           path: bonth-client-${{ matrix.mc }}.jar
+  mod264:
+    # 26.4 recien salio: si todavia no compila, no frena la publicacion del launcher (solo no trae el mod de 26.4).
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mc: '26.4', loom: '1.19-SNAPSHOT', gradle: '9.8.0' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '${{ matrix.gradle }}'
+      - name: Usar espejo de Maven Central (evita 429)
+        run: |
+          mkdir -p $HOME/.gradle/init.d
+          cat > $HOME/.gradle/init.d/mirror.gradle <<'EOF'
+          def MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def fix = { repo ->
+            if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo.maven.apache.org')) { repo.url = MIRROR }
+            if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo1.maven.org')) { repo.url = MIRROR }
+          }
+          beforeSettings { it.pluginManagement.repositories.configureEach(fix) }
+          allprojects {
+            buildscript.repositories.configureEach(fix)
+            repositories.configureEach(fix)
+          }
+          EOF
+      - name: Buscar Fabric Loader y Fabric API para ${{ matrix.mc }}
+        run: |
+          MC=${{ matrix.mc }}
+          LOADER=$(curl -s "https://meta.fabricmc.net/v2/versions/loader/$MC" | jq -r '.[0].loader.version')
+          FAPI=$(curl -s "https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%22$MC%22%5D&loaders=%5B%22fabric%22%5D" | jq -r '.[0].version_number')
+          [ "$LOADER" != "null" ] && [ "$FAPI" != "null" ] || { echo "No hay Fabric para $MC: se omite"; exit 1; }
+          echo "LOADER=$LOADER" >> $GITHUB_ENV; echo "FAPI=$FAPI" >> $GITHUB_ENV
+      - name: Compilar (reintenta si Maven responde 429)
+        run: |
+          for i in 1 2 3 4 5 6; do
+            gradle build -Pmc=${{ matrix.mc }} -Ploom=${{ matrix.loom }} -Ploader=$LOADER -Pfapi=$FAPI && exit 0
+            echo "Intento $i fallo (posible 429 de Maven); espero y reintento"; sleep $((i * 45))
+          done
+          exit 1
+        working-directory: mod26
+      - run: cp mod26/build/libs/bonth-client-0.2.0.jar bonth-client-${{ matrix.mc }}.jar
+      - uses: actions/upload-artifact@v6
+        with:
+          name: mod-${{ matrix.mc }}
+          path: bonth-client-${{ matrix.mc }}.jar
   exe:
-    needs: [mod, mod26]
+    needs: [mod, mod26, mod264]
     if: ${{ !cancelled() }}
     runs-on: windows-latest
     permissions:
