@@ -40,12 +40,12 @@ public class Cloud {
         if (ticks % 200 == 0 && mc.getConnection() != null) {
             for (net.minecraft.client.multiplayer.PlayerInfo e : mc.getConnection().getOnlinePlayers()) {
                 String n = Compat.profileName(e);
-                if (n != null && n.matches("[A-Za-z0-9_]{3,16}") && !n.equalsIgnoreCase(mc.player.getName().getString()) && names.size() < 200 && !names.contains(n)) names.add(n);
+                if (n != null && n.matches("[A-Za-z0-9_]{3,16}") && !n.equalsIgnoreCase(V264.str(mc.player.getName())) && names.size() < 200 && !names.contains(n)) names.add(n);
             }
         }
         for (AbstractClientPlayer p : mc.level.players()) {
             if (p == mc.player) continue;
-            String n = p.getName().getString();
+            String n = V264.str(p.getName());
             if (!n.matches("[A-Za-z0-9_]{3,16}") || names.size() >= 200) continue;
             if (!names.contains(n)) names.add(n);
             Looks.Remote r = Looks.REMOTE.get(n.toLowerCase());

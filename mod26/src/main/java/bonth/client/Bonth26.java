@@ -76,12 +76,12 @@ public class Bonth26 implements ClientModInitializer {
             } catch (Throwable t) { System.err.println("[Bonth] main menu button: " + t); }
         });
         HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath("bonthclient", "hud"),
-            (g, delta) -> {
+            V264.hud((g, delta) -> {
                 Minecraft mc = Minecraft.getInstance();
                 if (mc.player == null) return;
                 if (!logged) { logged = true; System.err.println("[Bonth] HUD 26.x active"); }
                 try { Hud.render(g); } catch (Throwable t) { if (!failed) { failed = true; System.err.println("[Bonth] HUD: " + t); t.printStackTrace(); } }
-            });
+            }));
     }
     private static boolean logged, failed;
     private static int layerTick, fileTick;

@@ -4,12 +4,14 @@
 <title>Bonth Client</title><link rel="stylesheet" href="style.css"></head>
 <body>
 <canvas id="bgfx"></canvas>
+<div id="boot" class="boot"><div class="bootBox"><i class="bootSpin"></i><b id="bootTxt">Cargando launcher…</b><small id="bootSub" class="muted"></small></div></div>
 
 <header id="top">
-  <div class="brand drag"><img src="logo.png" alt=""><b>Bonth Client</b><span id="appVer" class="muted"></span><button id="updBtn" class="updBtn" hidden></button></div>
+  <div class="brand drag"><img src="logo.png" alt=""><div class="crumbs"><button id="crumbMenuBtn" class="crumbBtn"><b>Bonth Client</b> ▾</button><div id="crumbMenu" class="pop crumbPop" hidden></div><button id="navBack" class="navBtn" disabled></button><button id="navFwd" class="navBtn" disabled></button><span id="crumbPath" class="crumbPath"></span></div><span id="appVer" class="muted"></span><button id="updBtn" class="updBtn" hidden></button></div>
   <div class="grow drag"></div>
   <button id="coinPill" class="coinPill" hidden data-i18n-title="shop.getCoins"></button>
   <button id="musicBtn" class="ibtn" data-i18n-title="music"></button>
+  <button id="discordBtn" class="ibtn discordBtn"></button>
   <div id="account"><button id="acctBtn" class="chip"></button><div id="acctMenu" class="pop" hidden></div></div>
   <div class="winctl"><button data-win="min" data-i18n-title="win.min"></button><button data-win="max" data-i18n-title="win.max"></button><button data-win="close" class="close" data-i18n-title="win.close"></button></div>
 </header>
@@ -26,12 +28,14 @@
           <div class="launchRow">
             <button id="play" class="launch"><b data-i18n="play"></b><small id="playSub"></small></button>
             <button id="changeVersion" class="soft" data-i18n="changeVersion"></button>
+            <button id="heroInstSet" class="soft instSetBtn"></button>
           </div>
           <div id="starting" class="starting" hidden><b class="dlTitle" data-i18n="load.down"></b><div class="bigBar"><i id="heroBar"></i><b id="heroPct">0%</b></div><small id="startSub" class="muted"></small></div>
         </div>
         <div class="sectionHead"><h3 data-i18n="news"></h3></div>
         <div id="newsGrid" class="newsGrid"></div>
       </div>
+      <aside class="colSide"><div id="friendsPanel" class="friendsPanel panel"></div></aside>
     </div>
   </section>
 
@@ -50,6 +54,7 @@
       <div class="kv"><span data-i18n="ver.version"></span><select id="verSel"></select></div>
       <div class="kv"><span data-i18n="ver.loader"></span><div id="loaders" class="chips"></div></div>
       <button id="verPlay" class="launch small"><b data-i18n="play"></b></button>
+      <button id="verInstSet" class="soft instSetBtn wide"></button>
     </aside>
   </section>
 
@@ -89,6 +94,10 @@
       <div class="panel viewerPanel"><canvas id="emoCanvas" width="360" height="460"></canvas><div id="emoName" class="center muted" data-i18n="emo.pick"></div></div>
       <div class="splitMain"><div id="wheelStrip" class="wheelStrip"></div><div id="emoCats" class="chips catTabs"></div><div id="emoGrid" class="itemGrid"></div></div>
     </div>
+  </section>
+
+  <section id="skins" class="page">
+    <div id="skinsBody" class="skinsBody"></div>
   </section>
 
   <section id="settings" class="page">
@@ -132,4 +141,5 @@
 <script src="emotes-data.js"></script>
 <script src="viewer3d.js"></script>
 <script src="app.js"></script>
+<script src="extra.js"></script>
 </body></html>

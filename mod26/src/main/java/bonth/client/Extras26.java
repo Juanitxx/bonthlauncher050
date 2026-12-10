@@ -25,7 +25,7 @@ final class Extras26 {
     // ---------- mira personalizada: reemplaza el elemento CROSSHAIR del HUD ----------
     private static void crosshair() {
         try {
-            HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (g, delta) -> {
+            HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> V264.hud((g, delta) -> {
                 Minecraft mc = Minecraft.getInstance();
                 try {
                     if (Module.CROSSHAIR.on() && mc.player != null && isFirstPerson(mc)) {
@@ -34,8 +34,8 @@ final class Extras26 {
                         return;
                     }
                 } catch (Throwable t) { }
-                callOriginal(original, g, delta);
-            });
+                V264.callHud(original, g, delta);
+            }));
         } catch (Throwable t) { System.err.println("[Bonth] crosshair: " + t); }
     }
 

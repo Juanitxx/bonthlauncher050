@@ -13,14 +13,14 @@ const LIST = [
   ['latido', 'capa-latido', 'Capa latido'],
   ['corona-real', 'capa-corona-real', 'Capa corona real'],
   ['gato-luna', 'capa-gato-lunar', 'Capa gato lunar'],
-  ['bosque-aurora', 'capa-aurora-navidena', 'Capa aurora navidena']
+  ['bosque-aurora', 'capa-aurora-navidena', 'Capa aurora navidena 2026']
 ];
 const NAMES = {
   'Capa angel celestial': ['Celestial angel cape', 'Capa anjo celestial'], 'Capa angel caido': ['Fallen angel cape', 'Capa anjo caido'],
   'Capa espada serpiente': ['Serpent sword cape', 'Capa espada serpente'], 'Capa luna carmesi': ['Crimson moon cape', 'Capa lua carmesim'],
   'Capa calavera': ['Skull cape', 'Capa caveira'], 'Capa rosa': ['Rose cape', 'Capa rosa'], 'Capa latido': ['Heartbeat cape', 'Capa batimento'],
   'Capa corona real': ['Royal crown cape', 'Capa coroa real'], 'Capa gato lunar': ['Moon cat cape', 'Capa gato lunar'],
-  'Capa aurora navidena': ['Christmas aurora cape', 'Capa aurora natalina']
+  'Capa aurora navidena 2026': ['Christmas aurora cape 2026', 'Capa aurora natalina 2026']
 };
 const r3 = n => Math.round(n * 1000) / 1000;
 const dark = (h, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');

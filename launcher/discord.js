@@ -44,9 +44,17 @@ function push() {
   } catch {}
 }
 
+// Ajustes (desde la ventana de configuracion): activado, ocultar cuando esta en el launcher sin jugar, idioma.
+let cfg = { enabled: true, hideIdle: false, lang: 'es' }, last = ['Launcher', null];
+const IDLE = { es: 'En el launcher', en: 'In the launcher', pt: 'No launcher' }, PLAY = { es: 'Jugando', en: 'Playing', pt: 'Jogando' };
+function configure(c) { cfg = { ...cfg, ...c }; if (!cfg.enabled) { wantAct = null; push(); return; } set(last[0], last[1]); }
 /** Muestra "Jugando Bonth Client" en Discord. state: texto de la segunda linea (ej. la version). */
 function set(state, since) {
   if (!CLIENT_ID) return;
+  last = [state, since];
+  const L = ['es', 'en', 'pt'].includes(cfg.lang) ? cfg.lang : 'es', idle = !state || state === 'Launcher';
+  if (!cfg.enabled || (idle && cfg.hideIdle)) { wantAct = null; push(); return; }
+  state = idle ? IDLE[L] : String(state).replace(/^Minecraft /, PLAY[L] + ' Minecraft ');
   wantAct = {
     details: 'Bonth Client',
     state: state || undefined,
@@ -58,4 +66,4 @@ function set(state, since) {
 function start() { if (!CLIENT_ID) return; stopped = false; set('Launcher'); }
 function stop() { stopped = true; try { if (sock) sock.destroy(); } catch {} sock = null; ready = false; clearTimeout(timer); timer = null; }
 
-module.exports = { start, set, stop, enabled: !!CLIENT_ID };
+module.exports = { start, set, stop, configure, enabled: !!CLIENT_ID };

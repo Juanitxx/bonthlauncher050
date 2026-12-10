@@ -18,7 +18,9 @@ public abstract class InputBridge extends Screen {
     protected void bRender(GuiGraphicsExtractor c, int mx, int my, float delta) { }
     private double rx, ry;
     private static int logged;
-    @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) { rx = mx; ry = my; bRender(g, mx, my, delta); }
+    // Hasta 26.3 llega con raton y delta; en 26.4 solo con los graficos (el raton se lee aparte). Sin @Override para compilar en ambas.
+    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) { rx = mx; ry = my; bRender(g, mx, my, delta); }
+    public void extractRenderState(GuiGraphicsExtractor g) { int[] m = V264.mouse(); extractRenderState(g, m[0], m[1], 0f); }
 
     // Botones de raton: en 26.3 (SDL) los numeros pueden no ser los de GLFW, asi que se traducen a 0 izquierdo / 1 derecho / 2 central.
     private static int mb(String n, int d) { try { return InputConstants.class.getField(n).getInt(null); } catch (Throwable t) { return d; } }

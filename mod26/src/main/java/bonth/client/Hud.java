@@ -158,7 +158,7 @@ public class Hud {
                 ItemStack held = p.getMainHandItem();
                 int total = 0;
                 if (!held.isEmpty()) for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(held.getItem())) total += p.getInventory().getItem(i).getCount();
-                lines.add(held.isEmpty() ? (editing ? "64x Diamond" : "0 items") : total + "x " + held.getHoverName().getString());
+                lines.add(held.isEmpty() ? (editing ? "64x Diamond" : "0 items") : total + "x " + V264.str(held.getHoverName()));
             }
             case DAYCOUNTER -> lines.add("Dia " + (mc.level == null ? 0 : Compat.dayTime(mc) / 24000L));
             case PLAYTIME -> {

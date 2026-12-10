@@ -1,6 +1,43 @@
 {
   "news": [
-    { "id": "bienvenida", "title": "Bienvenido a Bonth Client", "text": "Menu propio, HUD, cosmeticos y emotes en cada version.", "image": "", "link": "" }
+    {
+      "id": "navidad-2026", "date": "09/12/2026",
+      "image": "https://raw.githubusercontent.com/Juanitxx/bonthlauncher050/main/content/news/christmas-2026.png",
+      "title": "Código CHRISTMAS: capa gratis", "title_en": "Code CHRISTMAS: free cape", "title_pt": "Código CHRISTMAS: capa grátis",
+      "text": "Canjea CHRISTMAS y llévate la Christmas Aurora Cape 2026.", "text_en": "Redeem CHRISTMAS and get the Christmas Aurora Cape 2026.", "text_pt": "Resgate CHRISTMAS e ganhe a Christmas Aurora Cape 2026.",
+      "body": "¡Feliz Navidad de parte de Bonth Client!\nCanjea el código CHRISTMAS y llévate gratis la Christmas Aurora Cape 2026: una capa animada con aurora y nieve cayendo.\nVe a Ajustes → Códigos, escribe CHRISTMAS y listo. Después equípala en Cosméticos.",
+      "body_en": "Merry Christmas from Bonth Client!\nRedeem the code CHRISTMAS and get the Christmas Aurora Cape 2026 for free: an animated cape with an aurora and falling snow.\nGo to Settings → Codes, type CHRISTMAS and you're done. Then equip it in Cosmetics.",
+      "body_pt": "Feliz Natal do Bonth Client!\nResgate o código CHRISTMAS e ganhe grátis a Christmas Aurora Cape 2026: uma capa animada com aurora e neve caindo.\nVá em Ajustes → Códigos, digite CHRISTMAS e pronto. Depois equipe em Cosméticos.",
+      "actions": [
+        { "type": "code", "code": "CHRISTMAS", "label": "Canjear código", "label_en": "Redeem code", "label_pt": "Resgatar código" },
+        { "type": "store", "id": "capa-aurora-navidena", "label": "Ver en la tienda", "label_en": "View in store", "label_pt": "Ver na loja" }
+      ]
+    },
+    {
+      "id": "mc-26-4", "date": "09/12/2026",
+      "image": "https://raw.githubusercontent.com/Juanitxx/bonthlauncher050/main/content/news/minecraft-26-4.png",
+      "title": "Minecraft 26.4 ya disponible", "title_en": "Minecraft 26.4 is here", "title_pt": "Minecraft 26.4 já disponível",
+      "text": "Juega la nueva versión con Fabric, HUD, cosméticos y emotes.", "text_en": "Play the new version with Fabric, HUD, cosmetics and emotes.", "text_pt": "Jogue a nova versão com Fabric, HUD, cosméticos e emotes.",
+      "body": "Minecraft 26.4 ya está en Bonth Client.\nElígela en Versiones y pulsa Jugar: el launcher instala Fabric y Bonth Mod solo, con tu HUD, cosméticos y emotes.\nSi algún mod tuyo todavía no tiene versión para 26.4, espera unos días a que lo actualicen.",
+      "body_en": "Minecraft 26.4 is now on Bonth Client.\nPick it in Versions and press Play: the launcher installs Fabric and Bonth Mod for you, with your HUD, cosmetics and emotes.\nIf one of your mods doesn't have a 26.4 build yet, give it a few days to update.",
+      "body_pt": "O Minecraft 26.4 já está no Bonth Client.\nEscolha em Versões e clique em Jogar: o launcher instala o Fabric e o Bonth Mod sozinho, com seu HUD, cosméticos e emotes.\nSe algum mod seu ainda não tem versão para 26.4, espere alguns dias pela atualização.",
+      "actions": [
+        { "type": "version", "id": "26.4", "label": "Jugar 26.4", "label_en": "Play 26.4", "label_pt": "Jogar 26.4" }
+      ]
+    },
+    {
+      "id": "discord", "date": "09/12/2026",
+      "image": "https://raw.githubusercontent.com/Juanitxx/bonthlauncher050/main/content/news/discord.png",
+      "title": "Únete al Discord oficial", "title_en": "Join the official Discord", "title_pt": "Entre no Discord oficial",
+      "text": "Novedades, códigos, soporte y comunidad de Bonth Client.", "text_en": "Bonth Client news, codes, support and community.", "text_pt": "Novidades, códigos, suporte e comunidade do Bonth Client.",
+      "body": "Bonth Client ya tiene Discord oficial.\nAhí salen primero los códigos, las novedades y los cosméticos nuevos, y puedes pedir ayuda o comprar Bonth Coins.\nTambién lo tienes siempre a mano con el botón de Discord de arriba a la derecha.",
+      "body_en": "Bonth Client now has an official Discord.\nCodes, news and new cosmetics show up there first, and you can ask for help or buy Bonth Coins.\nIt's always one click away with the Discord button at the top right.",
+      "body_pt": "O Bonth Client agora tem Discord oficial.\nLá saem primeiro os códigos, as novidades e os cosméticos novos, e você pode pedir ajuda ou comprar Bonth Coins.\nEle fica sempre à mão no botão do Discord no canto superior direito.",
+      "actions": [
+        { "type": "link", "url": "https://discord.gg/TMe2AQu2M7", "label": "Unirme al Discord", "label_en": "Join the Discord", "label_pt": "Entrar no Discord" }
+      ]
+    },
+    { "id": "bienvenida", "title": "Bienvenido a Bonth Client", "title_en": "Welcome to Bonth Client", "title_pt": "Bem-vindo ao Bonth Client", "text": "Menu propio, HUD, cosmeticos y emotes en cada version.", "text_en": "Custom menu, HUD, cosmetics and emotes on every version.", "text_pt": "Menu próprio, HUD, cosméticos e emotes em cada versão.", "image": "", "link": "" }
   ],
   "cosmetics": [],
   "emotes": []

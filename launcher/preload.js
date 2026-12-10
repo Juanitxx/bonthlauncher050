@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 const names = ['load', 'thumbs', 'save', 'accounts', 'restore', 'addAccount', 'switchAccount', 'removeAccount', 'play', 'search', 'install', 'mods', 'toggleMod', 'removeMod', 'addMods',
-  'optifine', 'optifineWeb', 'openMods', 'openExternal', 'project', 'wardrobe', 'emotes', 'cloudStatus', 'news', 'skin', 'versionArt', 'openLogs', 'claim', 'grants', 'codesList', 'adminUsers', 'store', 'shop', 'buy', 'autostart'];
+  'optifine', 'optifineWeb', 'openMods', 'openExternal', 'project', 'wardrobe', 'emotes', 'cloudStatus', 'news', 'skin', 'versionArt', 'openLogs', 'claim', 'grants', 'codesList', 'adminUsers', 'store', 'shop', 'buy', 'autostart', 'launcherLogs', 'gameLogs', 'uploadLogs', 'restartApp', 'checkUpdate', 'sysInfo', 'discordApply', 'instContent', 'instToggle', 'instRemove', 'instOpen', 'instAdd', 'instWorlds', 'instDatapacks', 'instServers', 'instServersSave', 'instServersImport', 'pingServer', 'instGallery', 'skinProfile', 'skinApply', 'skinReset', 'capeSet', 'skinOfUser', 'skinPick', 'defaultSkins', 'social'];
 const api = Object.fromEntries(names.map(n => [n, (...a) => ipcRenderer.invoke(n, ...a)]));
 const events = ['log', 'progress', 'game-ready', 'game-closed', 'crash', 'settings', 'accounts', 'maximized', 'update', 'grants'];
 api.on = (channel, fn) => { if (events.includes(channel)) ipcRenderer.on(channel, (_e, d) => fn(d)); };

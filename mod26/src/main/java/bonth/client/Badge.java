@@ -51,7 +51,7 @@ public class Badge {
     public static Component hide(Component t) {
         if (t == null || !Module.NICKHIDER.on()) return t;
         String self = Accounts.user();
-        if (self == null || self.isEmpty() || !containsIgnoreCase(t.getString(), self)) return t;
+        if (self == null || self.isEmpty() || !containsIgnoreCase(V264.str(t), self)) return t;
         java.util.regex.Pattern p = pattern(self);
         String fake = java.util.regex.Matcher.quoteReplacement(nick());
         net.minecraft.network.chat.MutableComponent out = Component.literal("");
@@ -61,7 +61,7 @@ public class Badge {
 
     public static Component add(String name, Component original) {
         String self = Accounts.user();
-        if (original != null && original.getString().startsWith("\uE000")) return original;
+        if (original != null && V264.str(original).startsWith("\uE000")) return original;
         if (Module.NICKHIDER.on() && name.equalsIgnoreCase(self)) return Component.literal(nick());
         Looks.Remote rm = Looks.REMOTE.get(name.toLowerCase());
         if (!name.equalsIgnoreCase(self) && !USERS.contains(name.toLowerCase()) && !(rm != null && rm.bonth)) return original;

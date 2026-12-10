@@ -10,11 +10,13 @@ const { spawn } = require('child_process');
 function titleWindow() {}
 function stopTitler() {}
 
+let afterGame = { quit: false, show: true };
 let win, busy = false, watcher = null, gameDir = null, processing = false;
 const root = () => path.join(app.getPath('userData'), 'minecraft');
 const file = n => path.join(app.getPath('userData'), n);
 const bundled = () => app.isPackaged ? path.join(process.resourcesPath, 'bundled') : path.join(__dirname, 'bundled');
-const send = (channel, data) => win && !win.isDestroyed() && win.webContents.send(channel, data);
+const send = (channel, data) => { if (channel === 'log' && xctx.logLine) xctx.logLine(data); return win && !win.isDestroyed() && win.webContents.send(channel, data); };
+const xctx = {};
 const readJson = (n, fallback) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8')); } catch { return fallback; } };
 const writeJson = (n, v) => fs.writeFileSync(file(n), JSON.stringify(v, null, 2));
 const read = () => readJson('settings.json', {});
@@ -26,7 +28,7 @@ const sessions = new Map(); // uuid -> { auth, at }
 const saveStore = () => writeJson('accounts.json', store);
 const seal = t => safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(t).toString('base64') : '';
 const unseal = b => { try { return safeStorage.decryptString(Buffer.from(b, 'base64')); } catch { return ''; } };
-const publicAccounts = () => ({ active: store.active, list: store.list.map(({ uuid, name }) => ({ uuid, name })) });
+const publicAccounts = () => ({ active: store.active, list: store.list.map(({ uuid, name, expired }) => ({ uuid, name, expired: !!expired })) });
 
 function remember(r, activate) {
   const { uuid, name } = r.auth;
@@ -44,8 +46,14 @@ async function ensure(uuid) {
   if (cached && Date.now() - cached.at < 3600e3) return cached.auth;
   const acc = store.list.find(a => a.uuid === uuid);
   const token = acc && unseal(acc.refresh);
-  if (!token) throw new Error(`Vuelve a iniciar sesion con ${acc ? acc.name : 'la cuenta'}`);
-  const r = await auth.refresh(token);
+  if (!token) { if (acc) { acc.expired = true; saveStore(); send('accounts', publicAccounts()); } throw new Error(`Vuelve a iniciar sesion con ${acc ? acc.name : 'la cuenta'}`); }
+  let r;
+  try { r = await auth.refresh(token); }
+  catch (e) {
+    // Microsoft ya no acepta el token (cambio de clave, sesion cerrada...): la cuenta queda marcada en rojo para volver a iniciar sesion.
+    if (/invalid_grant|expir|revoked|not valid|interaction_required|AADSTS/i.test(String(e && e.message))) { acc.expired = true; saveStore(); send('accounts', publicAccounts()); }
+    throw e;
+  }
   remember(r, false);
   return r.auth;
 }
@@ -422,17 +430,25 @@ handle('play', async settings => {
   if (busy) throw new Error('El juego ya esta abierto o iniciando');
   busy = true;
   try {
-    const current = await ensure(store.active);
+    // Ajustes de esta version (memoria, resolucion, servidor al abrir, cuenta) si estan activados en su configuracion; si no, los generales.
+    const key = `${settings.version}-${settings.loader}`, ov = (settings.inst || {})[key] || {}, on = k => ov[k] && ov[k].on;
+    const pick = (k, g) => on(k) ? ov[k] : g;
+    const mem = pick('memory', { mb: settings.ramMb || settings.ram * 1024 }), res = pick('resolution', settings.resolution || {}), win2 = pick('closeQuit', { v: !!settings.quitOnClose }), show = pick('closeShow', { v: settings.showOnClose !== false });
+    settings = { ...settings, effective: { ramMb: mem.mb, width: res.w, height: res.h, fullscreen: !!res.fullscreen, maximized: !!res.maximized, join: on('join') ? String(ov.join.address || '').trim() : '' } };
+    if (res.maximized) { try { const wa = require('electron').screen.getPrimaryDisplay().workAreaSize; settings.effective.width = wa.width; settings.effective.height = wa.height; } catch {} }
+    const useAcc = on('account') && store.list.some(a => a.uuid === ov.account.uuid) ? ov.account.uuid : store.active;
+    const current = await ensure(useAcc);
     const accounts = await gameAccounts();
+    afterGame = { quit: !!win2.v, show: show.v !== false };
     send('progress', { label: 'Preparando...', pct: 2 });
     await game.play({
       root: root(), auth: current, accounts, settings, bundled: bundled(),
       log: m => send('log', m),
       progress: (label, pct) => send('progress', { label, pct }),
-      ready: () => send('game-ready'),
+      ready: () => { send('game-ready'); if (read().launcherOnPlay === 'hide' && win) win.hide(); },
       started: pid => titleWindow(pid, `Minecraft ${settings.version} - Bonth Client`),
       prepare: dir => { try { discord.set('Minecraft ' + settings.version, Date.now()); } catch {} writeGameSettings(dir, settings, true); writeLook(dir, settings); writeCloset(dir, settings); writeSkins(dir); watchGame(dir); writeThumbs(dir); },
-      closed: c => { try { discord.set('Launcher'); } catch {} const gd = gameDir; readGameSettings(gd); busy = false; stopTitler(); unwatchGame(); if (c) diagnose(gd, c); else diagnoseBonth(gd, settings.version); send('log', `Juego cerrado (${c})`); send('game-closed'); updateAfterGame(); }
+      closed: c => { try { discord.set('Launcher'); } catch {} const gd = gameDir; readGameSettings(gd); busy = false; stopTitler(); unwatchGame(); if (c) diagnose(gd, c); else diagnoseBonth(gd, settings.version); send('log', `Juego cerrado (${c})`); send('game-closed'); updateAfterGame(); if (afterGame.quit) { quitting = true; app.quit(); } else if (afterGame.show) showWin(); }
     });
   } catch (e) { busy = false; unwatchGame(); send('game-closed'); throw e; }
 });
@@ -665,3 +681,11 @@ app.whenReady().then(() => {
 // Si cierras el launcher con el juego abierto, la actualizacion NO se instala en ese momento (no se toca el juego); queda para la proxima vez.
 app.on('before-quit', () => { try { discord.stop(); } catch {} quitting = true; if (busy && updater) updater.autoInstallOnAppQuit = false; });
 app.on('window-all-closed', () => { stopTitler(); app.quit(); });
+
+// ---------- Funciones nuevas: registros, contenido de cada version, servidores, capturas, skins y Discord ----------
+Object.assign(xctx, { handle, safe, root, read, game, ensure, store, send, getWin: () => win, manualCheck, app, shell, dialog, nativeImage, clipboard: require('electron').clipboard, discord });
+require('./extras-main')(xctx);
+// Amigos y mensajes: todo pasa por el servidor de Bonth con la sesion de la cuenta activa
+handle('social', safe(async (act, body) => { if (!/^(list|request|accept|decline|cancel|remove|history|send)$/.test(String(act))) throw new Error('act'); return cloud.call(await cloudAcc(), '/social/' + act, body || {}); }));
+xctx.onSkinChanged = () => { try { skinCache && skinCache.clear && skinCache.clear(); } catch {} };
+setTimeout(() => { try { xctx.applyDiscord(); } catch {} }, 1500);

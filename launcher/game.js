@@ -26,7 +26,7 @@ const manifest = () => json('https://piston-meta.mojang.com/mc/game/version_mani
 
 // Solo las versiones que tienen Bonth Mod (Fabric 1.19.4 - 1.21.11). Las demas se quitaron por completo.
 const F = ['fabric', 'vanilla'];
-const IDS = ['26.3', '26.2', '26.1.2', '26.1.1', '26.1', '1.21.11', '1.21.10', '1.21.9', '1.21.8', '1.21.7', '1.21.6', '1.21.5', '1.21.4', '1.21.3', '1.21.2', '1.21.1', '1.21', '1.20.6', '1.20.5', '1.20.4', '1.20.3', '1.20.2', '1.20.1', '1.19.4'];
+const IDS = ['26.4', '26.3', '26.2', '26.1.2', '26.1.1', '26.1', '1.21.11', '1.21.10', '1.21.9', '1.21.8', '1.21.7', '1.21.6', '1.21.5', '1.21.4', '1.21.3', '1.21.2', '1.21.1', '1.21', '1.20.6', '1.20.5', '1.20.4', '1.20.3', '1.20.2', '1.20.1', '1.19.4'];
 const VERSIONS = IDS.map(id => ({ id, loaders: F }));
 
 async function versions() { return VERSIONS; }
@@ -172,7 +172,7 @@ function setOption(dir, key, value) {
 }
 
 async function play({ root, auth, accounts, settings, bundled, uploads, log, progress, ready, prepare, started, closed }) {
-  const { version, loader, ram } = settings;
+  const { version, loader, ram } = settings, eff = settings.effective || {};
   const dir = instanceDir(root, version, loader);
   // El Bonth Mod funciona en Vanilla y en Fabric: Vanilla arranca con Fabric por debajo (solo Bonth + Fabric API) pero conserva su propia carpeta de juego.
     const bonthJar = loader !== 'forge' ? modJar(bundled, version) : null;
@@ -193,13 +193,15 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
   const opts = {
     root, authorization: auth, javaPath,
     version: { number: version, type: 'release' },
-    memory: { max: `${ram}G`, min: '1G' },
+    memory: { max: eff.ramMb ? `${Math.max(1024, Math.round(eff.ramMb))}M` : `${ram}G`, min: '1G' },
     customArgs: [`-XX:ErrorFile=${path.join(dir, 'logs', 'hs_err_%p.log')}`, '-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC', '-XX:G1NewSizePercent=20', '-XX:G1ReservePercent=20', '-XX:MaxGCPauseMillis=50',
       // 26.x (Java 25, LWJGL 3.4): sin esto LWJGL usa su modo viejo de memoria (sun.misc.Unsafe), el que sale en el aviso del log.
       ...(/^26\./.test(version) ? ['--enable-native-access=ALL-UNNAMED'] : [])],
     overrides: { gameDirectory: dir },
-    window: bigWindow()
+    window: eff.width && eff.height ? { width: eff.width, height: eff.height, ...(eff.fullscreen ? { fullscreen: true } : {}) } : { ...bigWindow(), ...(eff.fullscreen ? { fullscreen: true } : {}) }
   };
+  // Entrar directo a un servidor al abrir (Quick Play desde 1.20; antes, --server/--port)
+  if (eff.join) { const v = version.split('.').map(Number); opts.quickPlay = (v[0] > 1 || v[1] >= 20) ? { type: 'multiplayer', identifier: eff.join } : { type: 'legacy', identifier: eff.join }; }
   if (runLoader === 'fabric') {
     log('Preparando Fabric...'); progress('Preparando Fabric...', 16);
     opts.version.custom = await fabricProfile(root, version);

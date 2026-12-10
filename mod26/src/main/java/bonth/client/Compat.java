@@ -159,7 +159,7 @@ public final class Compat {
         Object n = R26.call(e.getEffect(), "getRegisteredName");
         return n == null ? "minecraft:speed" : n.toString();
     }
-    public static String effectName(net.minecraft.world.effect.MobEffectInstance e) { return e.getEffect().value().getDisplayName().getString(); }
+    public static String effectName(net.minecraft.world.effect.MobEffectInstance e) { return V264.str(e.getEffect().value().getDisplayName()); }
     public static boolean effectIcon(net.minecraft.world.effect.MobEffectInstance e) {
         Object v = R26.call(e, "showIcon");
         if (v == null) v = R26.call(e, "isVisible");

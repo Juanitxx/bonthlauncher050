@@ -70,7 +70,7 @@ public class Looks {
     public static Look forPlayer(AbstractClientPlayer p) {
         if (p == Minecraft.getInstance().player) return mine;
         String key = KEYS.get(p.getUUID());
-        if (key == null) { key = p.getName().getString().toLowerCase(); if (KEYS.size() > 600) KEYS.clear(); KEYS.put(p.getUUID(), key); }
+        if (key == null) { key = V264.str(p.getName()).toLowerCase(); if (KEYS.size() > 600) KEYS.clear(); KEYS.put(p.getUUID(), key); }
         Remote r = REMOTE.get(key);
         return r == null ? null : r.look;
     }

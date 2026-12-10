@@ -41,7 +41,7 @@ public class ChatCopy26 extends Screen {
     private int top() { return py() + 52; }
     private int bottom() { return py() + ph() - 8; }
 
-    @Override
+    public void extractRenderState(GuiGraphicsExtractor g) { int[] m = V264.mouse(); extractRenderState(g, m[0], m[1], 0f); }
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         g.fill(0, 0, width, height, 0xC00B0D12);
         int x = px(), y = py(), w = pw(), h = ph();

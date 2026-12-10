@@ -10,10 +10,14 @@ const ICONS = {
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   bag: '<path d="M6 7h12l1.2 13a1 1 0 0 1-1 1.1H5.8a1 1 0 0 1-1-1.1z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',
   music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/>',
+  shirt: '<path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z"/>',
+  discord: '<path d="M8.5 7.5c2.3-.7 4.7-.7 7 0M7.6 16.6c2.8 1.2 6 1.2 8.8 0M9 4.6l-.9 1.6A16 16 0 0 0 4.6 8 17 17 0 0 0 3 16.8 13 13 0 0 0 7.2 19l1-1.6M15 4.6l.9 1.6A16 16 0 0 1 19.4 8a17 17 0 0 1 1.6 8.8 13 13 0 0 1-4.2 2.2l-1-1.6"/><circle cx="9.3" cy="12.6" r="1.3"/><circle cx="14.7" cy="12.6" r="1.3"/>',
+  back: '<path d="M15 18l-6-6 6-6"/>', fwd: '<path d="M9 18l6-6-6-6"/>', folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   min: '<path d="M5 12h14"/>', max: '<rect x="5" y="5" width="14" height="14" rx="1"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>'
 };
 const icon = n => { const sp = document.createElement('span'); sp.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[n]}</svg>`; return sp.firstChild; };
-const TABS = [['launchpad', 'rocket'], ['versions', 'gamepad'], ['mods', 'puzzle'], ['store', 'bag'], ['cosmetics', 'gift'], ['emotes', 'run'], ['gap'], ['settings', 'settings']];
+const TABS = [['launchpad', 'rocket'], ['versions', 'gamepad'], ['mods', 'puzzle'], ['store', 'bag'], ['cosmetics', 'gift'], ['emotes', 'run'], ['gap'], ['chats', 'chat'], ['skins', 'shirt'], ['settings', 'settings']];
 const DEFAULTS = { coins: 0, unlocked: { items: [], emotes: [] }, version: '1.21.1', loader: 'fabric', ram: 4, equipped: {}, emotes: [], profiles: [], accent: '#e0261b', perfMods: true, volume: 0.5, ambient: false, loadMusic: false, gameMusic: true, gameVolume: 0.5, snow: true, emoteSound: true, emoteVolume: 0.8 };
 const ACCENTS = ['#e0261b', '#2fd072', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#22d3ee'];
 
@@ -153,11 +157,12 @@ async function syncGrants() {
 }
 function paintAccounts(data) {
   acc = data; const cur = acc.list.find(a => a.uuid === acc.active); logged = !!cur; try { paintCoins(); } catch {}
-  const b = $('#acctBtn'); b.className = 'chip' + (cur ? '' : ' login');
-  b.replaceChildren(...(cur ? [headImg(cur.name), el('b', { textContent: cur.name }), el('span', { textContent: '▾' })] : [el('span', { textContent: t('acct.add') })]));
+  const b = $('#acctBtn'); b.className = 'chip' + (cur ? '' : ' login') + (cur && cur.expired ? ' expired' : '');
+  b.title = cur && cur.expired ? t('acct.expiredTip') : '';
+  b.replaceChildren(...(cur ? [headImg(cur.name), el('b', { textContent: cur.name }), cur.expired ? el('small', { className: 'reauth', textContent: t('acct.relogin') }) : '', el('span', { textContent: '▾' })] : [el('span', { textContent: t('acct.add') })]));
   $('#acctMenu').replaceChildren(
     ...acc.list.map(a => el('div', { className: 'acctRow' + (a.uuid === acc.active ? ' on' : '') },
-      el('button', { className: 'acctPick', onclick: run(async () => { paintAccounts(await api.switchAccount(a.uuid)); $('#acctMenu').hidden = true; await syncGrants(); toast(t('acct.now', a.name)); }) }, headImg(a.name), el('b', { textContent: a.name }), el('small', { textContent: a.uuid === acc.active ? t('acct.inUse') : '' })),
+      el('button', { className: 'acctPick' + (a.expired ? ' expired' : ''), onclick: run(async () => { if (a.expired) { await addAccount(); return; } paintAccounts(await api.switchAccount(a.uuid)); $('#acctMenu').hidden = true; await syncGrants(); toast(t('acct.now', a.name)); }) }, headImg(a.name), el('b', { textContent: a.name }), el('small', { textContent: a.expired ? t('acct.expired') : a.uuid === acc.active ? t('acct.inUse') : '' })),
       el('button', { className: 'x', title: t('acct.remove'), textContent: '✕', onclick: run(async () => paintAccounts(await api.removeAccount(a.uuid))) }))),
     el('button', { className: 'soft', textContent: t('acct.addMs'), onclick: run(addAccount) }));
   paint(); if ($('#settings').classList.contains('on') && setTab === 'accounts') paintSettings();
@@ -274,17 +279,24 @@ function chooseTarget(title, gv) {
 async function findMods(append) {
   try { installedTitles = new Set((await api.mods(modSel.version, modSel.loader)).map(m => String(m.title || '').toLowerCase())); } catch { installedTitles = new Set(); }
   const r = await api.search({ type: ex.type, query: $('#query').value, version: ex.version, categories: [...ex.cats], sort: ex.sort, offset: ex.offset });
+  // Tarjetas grandes (como CurseForge/Modrinth): icono, nombre, autor, descripcion, categorias, descargas, actualizado y botones.
+  const ago = d => { const m = Math.max(1, Math.round((Date.now() - new Date(d).getTime()) / 60000)); return m < 60 ? t('ago.min', m) : m < 1440 ? t('ago.h', Math.round(m / 60)) : m < 43200 ? t('ago.d', Math.round(m / 1440)) : t('ago.mo', Math.round(m / 43200)); };
   const rows = r.hits.map(h => {
-    const row = modRow(h.icon_url, h.title, h.description, false,
-      el('button', { className: 'primary', textContent: t('mods.install'), onclick: run(async () => {
-        const tg = await chooseTarget(h.title, h.versions); if (!tg) return;
-        toast(t('mods.installing', h.title));
-        const where = await api.install(tg.version, tg.loader, h.project_id, ex.type);
-        toast(typeof where === 'string' ? t('mods.noWorld', where) : t('mods.installedOk', h.title));
-      }) }));
-    row.querySelector('.info').appendChild(el('small', { className: 'meta', textContent: t('mods.downloads', fmtNum(h.downloads || 0)) + ' · ' + t('mods.follows', fmtNum(h.follows || 0)) + ' · ' + (h.categories || []).filter(c => c !== 'fabric').slice(0, 3).map(catName).join(', ') }));
-    if (ex.type === 'mod' && installedTitles.has(String(h.title).toLowerCase())) row.querySelector('.info b').appendChild(el('span', { className: 'tag ok', textContent: t('mods.has') }));
-    row.classList.add('click');
+    const install = el('button', { className: 'primary inst', onclick: run(async () => {
+      const tg = await chooseTarget(h.title, h.versions); if (!tg) return;
+      toast(t('mods.installing', h.title));
+      const where = await api.install(tg.version, tg.loader, h.project_id, ex.type);
+      toast(typeof where === 'string' ? t('mods.noWorld', where) : t('mods.installedOk', h.title));
+    }) }, '⤓ ', t('mods.install'));
+    const ic = h.icon_url && h.icon_url.startsWith('https://cdn.modrinth.com/') ? el('img', { src: h.icon_url, className: 'bigIcon', alt: '' }) : el('div', { className: 'bigIcon', textContent: (h.title || '?')[0].toUpperCase() });
+    const has = ex.type === 'mod' && installedTitles.has(String(h.title).toLowerCase());
+    const row = el('div', { className: 'modCard click' }, ic,
+      el('div', { className: 'mcInfo' }, el('div', { className: 'mcTitle' }, el('b', { textContent: h.title }), has ? el('span', { className: 'tag ok', textContent: t('mods.has') }) : null),
+        el('small', { className: 'mcDesc', textContent: h.description }),
+        el('div', { className: 'mcMeta' }, h.author ? el('span', { className: 'mcAuthor' }, el('i', { className: 'mini', textContent: String(h.author)[0].toUpperCase() }), h.author) : null,
+          ...(h.categories || []).filter(c => !['fabric', 'forge', 'neoforge', 'quilt'].includes(c)).slice(0, 3).map(c => el('span', { className: 'mcTag', textContent: catName(c) })))),
+      el('div', { className: 'mcSide' }, el('small', { className: 'muted', textContent: '⤓ ' + fmtNum(h.downloads || 0) + (h.date_modified ? ' · ⏱ ' + ago(h.date_modified) : '') }),
+        el('div', { className: 'row' }, el('button', { className: 'soft', textContent: '👁 ' + t('mods.view'), onclick: () => openDetail(h) }), install)));
     row.onclick = e => { if (!e.target.closest('button')) openDetail(h); };
     return row;
   });
@@ -707,7 +719,13 @@ function applyAccent() {
 }
 
 // ---------- Navegacion ----------
-function go(tab) {
+function go(tab, nav) {
+  // Ajustes y chats se abren como ventanita encima (como Lunar); lo demas cambia de pagina y queda en el historial (flechas atras/adelante).
+  if (tab === 'settings') { window.openSettings && window.openSettings(); return; }
+  if (tab === 'chats') { window.openChats && window.openChats(); return; }
+  if (!nav && window.navPush) window.navPush(tab);
+  if (window.paintCrumb) window.paintCrumb(tab);
+  if (tab === 'skins') run(() => window.paintSkins && window.paintSkins())();
   document.querySelectorAll('#rail button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === tab));
   if (tab === 'versions') paintVersions();
@@ -725,6 +743,10 @@ const play = run(async () => {
   try { await sendThumbs(); await api.play(s); } catch (e) { hideLoading(); setStarting(false); throw e; }
 });
 
+// Pantalla de arranque: en vez de botones vacios se ve "Cargando launcher" hasta que todo esta listo.
+try { $('#bootTxt').textContent = t('boot.loading'); $('#bootSub').textContent = t('boot.sub'); } catch {}
+const bootDone = () => { const b = $('#boot'); if (b && !b.classList.contains('out')) { b.classList.add('out'); setTimeout(() => b.remove(), 400); } };
+setTimeout(bootDone, 20000);
 async function init() {
   const data = await api.load();
   all = data.versions; bonthVersion = data.bonthVersion; ramGb = data.ramGb || 8;
@@ -812,9 +834,11 @@ async function init() {
   paint(); paintVersions(); paintNews(); applyAmbient();
   api.versionArt(all.map(v => v.id)).then(m => { pics = m || {}; paintVersions(); }).catch(() => {});
   paintAccounts(await api.accounts());
+  bootDone();
+  window.__bootDone = true; try { window.extraInit && window.extraInit(); } catch (e) { console.error(e); }
   await run(async () => { paintAccounts(await api.restore()); await syncGrants(); })();
 }
-init();
+init().catch(e => { console.error(e); bootDone(); });
 
 
 // ---------- Ficha de un mod (como en Modrinth) ----------

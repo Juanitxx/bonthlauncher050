@@ -69,7 +69,7 @@ const GIST_ID = process.env.GIST_ID || '', GH_TOKEN = process.env.GITHUB_TOKEN |
 const STATE_FILE = process.env.STATE_FILE || path.join(__dirname, 'state.json');
 const ADMIN_FILE = process.env.ADMIN_FILE || path.join(__dirname, 'admin.json');
 let admin = { coins: {}, grants: {}, codes: {} };
-let state = { uses: {}, bought: {}, codeCoins: {}, spent: {}, log: [], seen: {} };
+let state = { uses: {}, bought: {}, codeCoins: {}, spent: {}, log: [], seen: {}, social: { friends: {}, req: {}, chats: {}, read: {} } };
 let STORE = { items: {}, emotes: {}, bundles: [], packs: [], featured: [], sections: [] };
 try { STORE = { ...STORE, ...JSON.parse(fs.readFileSync(path.join(__dirname, 'store.json'), 'utf8')) }; } catch (e) { console.log('Aviso: store.json invalido', e.message); }
 const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
@@ -79,6 +79,7 @@ function setAdmin(a) {
   const codes = {};
   for (const [c, v] of Object.entries(a.codes || {})) if (!c.startsWith('_') && v && typeof v === 'object') codes[normCode(c)] = { items: Array.isArray(v.items) ? v.items.map(String) : [], emotes: Array.isArray(v.emotes) ? v.emotes.map(String) : [], coins: Math.max(0, Math.min(1e6, Number(v.coins) || 0)), max: Math.max(0, Number(v.max) || 0) };
   if (!codes.EARLYTESTER) codes.EARLYTESTER = { items: ['capa-early-tester'], emotes: [], coins: 0, max: 0 };
+  if (!codes.CHRISTMAS) codes.CHRISTMAS = { items: ['capa-aurora-navidena'], emotes: [], coins: 0, max: 0 }; // noticia de Navidad 2026
   admin = { coins: lowerKeys(a.coins), grants: lowerKeys(a.grants), codes };
 }
 setAdmin({});
@@ -102,7 +103,7 @@ let saveTimer = null;
 function saveState() {
   try { fs.writeFileSync(STATE_FILE, JSON.stringify(state)); } catch {}
   if (!(GIST_ID && GH_TOKEN) || saveTimer) return;
-  saveTimer = setTimeout(async () => { saveTimer = null; try { const r = await gh('PATCH', { files: { 'state.json': { content: JSON.stringify(state, null, 1) } } }); if (!r.ok) console.log('No se pudo guardar en el Gist', r.status); } catch (e) { console.log('No se pudo guardar en el Gist', e.message); } }, 3000);
+  saveTimer = setTimeout(async () => { saveTimer = null; try { const r = await gh('PATCH', { files: { 'state.json': { content: JSON.stringify(state, null, 1) } } }); if (!r.ok) console.log('No se pudo guardar en el Gist', r.status); } catch (e) { console.log('No se pudo guardar en el Gist', e.message); } }, 8000);
 }
 const ready = loadData(true).then(() => {
   // codigos y regalos viejos (codes.json de antes) pasan al estado nuevo
@@ -236,6 +237,68 @@ http.createServer(async (req, res) => {
         out[key(f)] = u && Date.now() - u.at < TTL ? { online: true, playing: u.playing } : { online: false };
       }
       return reply(200, { friends: out });
+    }
+    // ---------- Amigos y mensajes (launcher) ----------
+    if (url.pathname.startsWith('/social/')) {
+      await touch(k, who.name);
+      const so = state.social ||= { friends: {}, req: {}, chats: {}, read: {} };
+      so.friends ||= {}; so.req ||= {}; so.chats ||= {}; so.read ||= {};
+      const nameOf = x => (state.seen[x] && state.seen[x].name) || x;
+      const fr = x => (so.friends[x] ||= []);
+      const pair = (a, c) => [a, c].sort().join('|');
+      const isOn = x => { const o = online.get(x); return !!(o && Date.now() - o.at < 180000); };
+      const target = key(b.name || '');
+      const act = url.pathname.slice(8);
+      if (act === 'list') {
+        const mine = fr(k), rd = so.read[k] || {};
+        const friends = mine.map(x => { const o = online.get(x), msgs = so.chats[pair(k, x)] || [], lastMsg = msgs[msgs.length - 1];
+          return { name: nameOf(x), online: isOn(x), playing: isOn(x) && o ? o.playing : null, last: (state.seen[x] || {}).last || 0,
+            unread: msgs.filter(m => m.f === x && m.at > (rd[x] || 0)).length, lastMsg: lastMsg ? { text: lastMsg.x.slice(0, 60), at: lastMsg.at, mine: lastMsg.f === k } : null }; })
+          .sort((a, c) => (c.online - a.online) || a.name.localeCompare(c.name));
+        const incoming = (so.req[k] || []).map(nameOf), outgoing = Object.entries(so.req).filter(([to, list]) => list.includes(k)).map(([to]) => nameOf(to));
+        return reply(200, { friends, incoming, outgoing, online: friends.filter(f => f.online).length });
+      }
+      if (!RE.test(b.name || '') || target === k) return reply(400, { error: 'nombre invalido' });
+      if (act === 'request') {
+        if (!state.seen[target]) return reply(404, { error: 'no usa Bonth Client' });
+        if (fr(k).includes(target)) return reply(409, { error: 'ya son amigos' });
+        if ((so.req[k] || []).includes(target)) { // el otro ya te habia enviado: se aceptan los dos
+          so.req[k] = so.req[k].filter(x => x !== target); fr(k).push(target); fr(target).push(k); saveState(); return reply(200, { ok: true, accepted: true });
+        }
+        const list = so.req[target] ||= [];
+        if (list.length >= 100) return reply(429, { error: 'demasiadas solicitudes' });
+        if (!list.includes(k)) list.push(k);
+        saveState(); return reply(200, { ok: true });
+      }
+      if (act === 'accept' || act === 'decline') {
+        const list = so.req[k] || [];
+        if (!list.includes(target)) return reply(404, { error: 'sin solicitud' });
+        so.req[k] = list.filter(x => x !== target);
+        if (act === 'accept' && !fr(k).includes(target)) { fr(k).push(target); fr(target).push(k); }
+        saveState(); return reply(200, { ok: true });
+      }
+      if (act === 'cancel') { so.req[target] = (so.req[target] || []).filter(x => x !== k); saveState(); return reply(200, { ok: true }); }
+      if (act === 'remove') {
+        so.friends[k] = fr(k).filter(x => x !== target); so.friends[target] = fr(target).filter(x => x !== k);
+        saveState(); return reply(200, { ok: true });
+      }
+      if (!fr(k).includes(target)) return reply(403, { error: 'no son amigos' });
+      const id = pair(k, target);
+      if (act === 'history') {
+        (so.read[k] ||= {})[target] = Date.now();
+        return reply(200, { messages: (so.chats[id] || []).slice(-100).map(m => ({ mine: m.f === k, text: m.x, at: m.at })) });
+      }
+      if (act === 'send') {
+        const text = String(b.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 500);
+        if (!text) return reply(400, { error: 'vacio' });
+        const list = so.chats[id] ||= [];
+        const recent = list.filter(m => m.f === k && Date.now() - m.at < 10000).length;
+        if (recent >= 8) return reply(429, { error: 'vas muy rapido' });
+        list.push({ f: k, x: text, at: Date.now() }); if (list.length > 200) list.splice(0, list.length - 200);
+        (so.read[k] ||= {})[target] = Date.now();
+        saveState(); return reply(200, { ok: true });
+      }
+      return reply(404, { error: 'no existe' });
     }
     if (url.pathname === '/look') {
       await touch(k, who.name);

@@ -80,7 +80,7 @@ public class Emotes {
 
     private static Active of(AbstractClientPlayer p) {
         if (p == Minecraft.getInstance().player) return local;
-        Looks.Remote r = Looks.REMOTE.get(p.getName().getString().toLowerCase());
+        Looks.Remote r = Looks.REMOTE.get(V264.str(p.getName()).toLowerCase());
         if (r == null || r.look == null || r.emoteId == null) return null;
         Look.Emote e = r.look.emote(r.emoteId);
         return e == null ? null : new Active(e, r.emoteStart);

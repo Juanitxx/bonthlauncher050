@@ -18,7 +18,7 @@ public class NameTagMixin {
         if (!(self instanceof net.minecraft.client.player.AbstractClientPlayer)) return;
         try {
             Hooks.hit("nametag");
-            cir.setReturnValue(Badge.add(self.getName().getString(), cir.getReturnValue()));
+            cir.setReturnValue(Badge.add(bonth.client.V264.str(self.getName()), cir.getReturnValue()));
         } catch (Throwable t) { }
     }
 }
