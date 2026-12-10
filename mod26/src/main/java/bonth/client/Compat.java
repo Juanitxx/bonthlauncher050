@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
@@ -12,8 +11,30 @@ import net.minecraft.world.item.ItemStack;
 public final class Compat {
     private Compat() { }
 
+    // blit con "pipeline" de textura de interfaz: la clase RenderPipelines cambia de paquete entre versiones (26.4), asi que se busca sola.
+    private static java.lang.reflect.Method BLIT; private static Object PIPE; private static boolean blitTried;
+    private static final String[] PIPE_CLASSES = { "net.minecraft.client.renderer.RenderPipelines", "net.minecraft.client.renderer.pipeline.RenderPipelines",
+        "net.minecraft.client.renderer.rendertype.RenderPipelines", "net.minecraft.client.gui.render.RenderPipelines", "com.mojang.blaze3d.pipeline.RenderPipelines" };
+    private static void findBlit() {
+        blitTried = true;
+        for (java.lang.reflect.Method m : GuiGraphicsExtractor.class.getMethods()) {
+            Class<?>[] t = m.getParameterTypes();
+            if (!m.getName().equals("blit") || t.length != 12 || t[1] != Identifier.class || t[2] != int.class || t[4] != float.class) continue;
+            java.util.List<String> names = new java.util.ArrayList<>(java.util.List.of(PIPE_CLASSES));
+            names.add(0, t[0].getPackageName() + ".RenderPipelines");
+            for (String n : names) {
+                try {
+                    Object f = Class.forName(n).getField("GUI_TEXTURED").get(null);
+                    if (t[0].isInstance(f)) { BLIT = m; PIPE = f; return; }
+                } catch (Throwable e) { }
+            }
+        }
+        System.out.println("[Bonth] No encontre blit con RenderPipelines.GUI_TEXTURED en esta version: las imagenes del HUD no se dibujaran.");
+    }
     public static void tex(GuiGraphicsExtractor c, Identifier id, int x, int y, int w, int h, float u, float v, int rw, int rh, int tw, int th) {
-        c.blit(RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, rw, rh, tw, th);
+        if (!blitTried) findBlit();
+        if (BLIT == null) return;
+        try { BLIT.invoke(c, PIPE, id, x, y, u, v, w, h, rw, rh, tw, th); } catch (Throwable e) { }
     }
 
     public static void push(GuiGraphicsExtractor c, float x, float y, float scale) { var m = c.pose(); m.pushMatrix(); m.translate(x, y); m.scale(scale, scale); }
@@ -109,13 +130,27 @@ public final class Compat {
     }
 
     public static KeyMapping key(String name, int code) { return new KeyMapping(name, code, Bonth26.category()); }
-    public static boolean matches(KeyMapping k, int key, int scan) { return Boolean.TRUE.equals(R26.call(k, "matches", new net.minecraft.client.input.KeyEvent(key, scan, 0))); }
+    public static boolean matches(KeyMapping k, int key, int scan) { Object e = keyEvent(key, scan); return e != null && Boolean.TRUE.equals(R26.call(k, "matches", e)); }
+    /** KeyEvent(key, scan, mods) hasta 26.3; en 26.4 lleva ademas un boolean (repeticion). Se arma con el constructor que exista. */
+    public static Object keyEvent(int key, int scan) {
+        for (java.lang.reflect.Constructor<?> c : net.minecraft.client.input.KeyEvent.class.getConstructors()) {
+            Class<?>[] t = c.getParameterTypes(); Object[] a = new Object[t.length]; int[] ints = { key, scan, 0 }; int i = 0; boolean ok = true;
+            for (int j = 0; j < t.length; j++) {
+                if (t[j] == int.class && i < 3) a[j] = ints[i++];
+                else if (t[j] == boolean.class) a[j] = false;
+                else { ok = false; break; }
+            }
+            if (!ok || i < 2) continue;
+            try { return c.newInstance(a); } catch (Throwable e) { }
+        }
+        return null;
+    }
     public static Object keyOf(int key, int scan) {
         for (java.lang.reflect.Method m : InputConstants.class.getMethods()) {
             if (!m.getName().equals("getKey") || !java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
             try {
                 if (m.getParameterCount() == 2 && m.getParameterTypes()[0] == int.class) return m.invoke(null, key, scan);
-                if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == net.minecraft.client.input.KeyEvent.class) return m.invoke(null, new net.minecraft.client.input.KeyEvent(key, scan, 0));
+                if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == net.minecraft.client.input.KeyEvent.class) { Object e = keyEvent(key, scan); if (e != null) return m.invoke(null, e); }
             } catch (Throwable t) { }
         }
         return null;

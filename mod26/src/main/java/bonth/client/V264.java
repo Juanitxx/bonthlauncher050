@@ -40,8 +40,35 @@ public final class V264 {
             Minecraft mc = Minecraft.getInstance();
             var w = mc.getWindow();
             double sx = (double) w.getGuiScaledWidth() / Math.max(1, w.getScreenWidth()), sy = (double) w.getGuiScaledHeight() / Math.max(1, w.getScreenHeight());
-            return new int[] { (int) (mc.mouseHandler.xpos() * sx), (int) (mc.mouseHandler.ypos() * sy) };
+            double[] xy = cursor(mc);
+            return new int[] { (int) (xy[0] * sx), (int) (xy[1] * sy) };
         } catch (Throwable t) { return new int[] { 0, 0 }; }
+    }
+
+    /** Posicion del cursor en pixeles de la ventana: primero MouseHandler (xpos/ypos o como se llame), si no GLFW directo. */
+    private static double[] cursor(Minecraft mc) {
+        Object mh = mc.mouseHandler;
+        for (String[] n : new String[][] { { "xpos", "ypos" }, { "getXpos", "getYpos" }, { "x", "y" }, { "getX", "getY" } }) {
+            try {
+                var mx = mh.getClass().getMethod(n[0]); var my = mh.getClass().getMethod(n[1]);
+                if (mx.getReturnType() == double.class) return new double[] { (double) mx.invoke(mh), (double) my.invoke(mh) };
+            } catch (Throwable t) { }
+        }
+        for (String[] n : new String[][] { { "xpos", "ypos" }, { "x", "y" } }) {
+            try {
+                var fx = mh.getClass().getDeclaredField(n[0]); var fy = mh.getClass().getDeclaredField(n[1]);
+                fx.setAccessible(true); fy.setAccessible(true);
+                if (fx.getType() == double.class) return new double[] { fx.getDouble(mh), fy.getDouble(mh) };
+            } catch (Throwable t) { }
+        }
+        try {
+            Object w = mc.getWindow(); long h = 0;
+            for (String n : new String[] { "handle", "getWindow", "getHandle" }) {
+                try { var m = w.getClass().getMethod(n); if (m.getReturnType() == long.class) { h = (long) m.invoke(w); break; } } catch (Throwable t) { }
+            }
+            if (h != 0) { double[] x = new double[1], y = new double[1]; org.lwjgl.glfw.GLFW.glfwGetCursorPos(h, x, y); return new double[] { x[0], y[0] }; }
+        } catch (Throwable t) { }
+        return new double[] { 0, 0 };
     }
 
     /** Crea un HudElement sin importar cuantos parametros tenga su metodo (2 hasta 26.3, 1 en 26.4). */
