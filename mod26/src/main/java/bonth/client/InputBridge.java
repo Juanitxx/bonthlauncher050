@@ -52,7 +52,15 @@ public abstract class InputBridge extends Screen {
     @Override public boolean mouseReleased(MouseButtonEvent e) { return bRelease(px(e.x(), e.y()), py(e.x(), e.y()), canon(e.button())) || super.mouseReleased(e); }
     @Override public boolean mouseScrolled(double mx, double my, double h, double v) { return bScroll(px(mx, my), py(mx, my), h, v) || super.mouseScrolled(mx, my, h, v); }
     @Override public boolean keyPressed(KeyEvent e) { return bKey(e.key(), scan(e), e.modifiers()) || super.keyPressed(e); }
-    private static int scan(KeyEvent e) { Object o = R26.call(e, "scancode"); if (o == null) o = R26.call(e, "scanCode"); if (o == null) o = R26.call(e, "scan"); return o instanceof Integer i ? i : 0; }
+    // Codigo de escaneo: el nombre del dato cambia (26.4); se toma el 2o numero del record (tecla, escaneo, modificadores)
+    private static java.lang.reflect.Method SCAN; private static boolean scanTried;
+    private static int scan(KeyEvent e) {
+        if (!scanTried) {
+            scanTried = true;
+            try { var rc = KeyEvent.class.getRecordComponents(); int n = 0; if (rc != null) for (var c : rc) if (c.getType() == int.class && ++n == 2) { SCAN = c.getAccessor(); break; } } catch (Throwable t) { }
+        }
+        try { return SCAN == null ? 0 : (int) SCAN.invoke(e); } catch (Throwable t) { return 0; }
+    }
     @Override public boolean charTyped(CharacterEvent e) {
         String s = new String(Character.toChars(e.codepoint()));
         return (!s.isEmpty() && bChar(s.charAt(0), 0)) || super.charTyped(e);

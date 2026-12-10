@@ -93,34 +93,76 @@ public final class Compat {
     public static void copy(net.minecraft.client.model.geom.ModelPart dst, net.minecraft.client.model.geom.ModelPart src) { dst.loadPose(src.storePose()); }
 
     /** Registra una imagen como textura dinamica (el constructor de DynamicTexture cambia entre versiones). */
+    // Textura propia a partir de una imagen: DynamicTexture hasta 26.3; en 26.4 la clase cambio, asi que se busca sola
+    // (cualquier textura concreta del juego que se pueda crear con una NativeImage y registrar en el TextureManager).
+    private static Class<?> TEX_CLASS; private static boolean texSearched, texDiag;
+    private static java.lang.reflect.Method REG;
     public static boolean registerImage(Identifier id, com.mojang.blaze3d.platform.NativeImage img) {
         Minecraft mc = Minecraft.getInstance();
-        Object tex = null;
-        try {
-            Class<?> dt = R26.find("net.minecraft.client.renderer.texture.DynamicTexture", "DynamicTexture");
-            if (dt == null) { R26.miss("clase DynamicTexture"); return false; }
-            // Se arma con el constructor que exista: (NativeImage), (Supplier, NativeImage), (String, NativeImage)...
-            for (java.lang.reflect.Constructor<?> k : dt.getConstructors()) {
-                Class<?>[] p = k.getParameterTypes(); Object[] a = new Object[p.length]; boolean ok = false, bad = false;
-                for (int i = 0; i < p.length; i++) {
-                    if (p[i] == com.mojang.blaze3d.platform.NativeImage.class) { a[i] = img; ok = true; }
-                    else if (p[i] == java.util.function.Supplier.class) a[i] = (java.util.function.Supplier<String>) id::toString;
-                    else if (p[i] == String.class) a[i] = id.toString();
-                    else if (p[i] == Identifier.class) a[i] = id;
-                    else if (p[i] == boolean.class) a[i] = false;
-                    else if (p[i].getName().endsWith("NativeImage")) { a[i] = img; ok = true; }
-                    else { bad = true; break; }
-                }
-                if (!ok || bad) continue;
-                try { tex = k.newInstance(a); break; } catch (Throwable ignored) { }
-            }
-            if (tex == null) R26.miss("DynamicTexture(NativeImage): " + java.util.Arrays.toString(dt.getConstructors()));
-        } catch (Throwable ignored) { }
-        if (tex == null) return false;
         Object tm = mc.getTextureManager();
+        if (REG == null) for (java.lang.reflect.Method m : tm.getClass().getMethods()) {
+            Class<?>[] p = m.getParameterTypes();
+            if (p.length == 2 && p[0] == Identifier.class && !p[1].isPrimitive() && m.getName().toLowerCase(java.util.Locale.ROOT).contains("register")) { REG = m; break; }
+        }
+        Class<?> base = REG != null ? REG.getParameterTypes()[1] : Object.class;
+        Object tex = null;
+        if (TEX_CLASS == null && !texSearched) {
+            texSearched = true;
+            Class<?> dt = null;
+            try { dt = Class.forName("net.minecraft.client.renderer.texture.DynamicTexture"); } catch (Throwable e) { }
+            if (dt != null && (tex = newTex(dt, id, img)) != null) TEX_CLASS = dt;
+            else for (String n : R26.classesNamed("Texture")) {
+                try {
+                    Class<?> c = Class.forName(n, false, Compat.class.getClassLoader());
+                    if (c.isInterface() || java.lang.reflect.Modifier.isAbstract(c.getModifiers()) || !base.isAssignableFrom(c)) continue;
+                    if ((tex = newTex(c, id, img)) != null) { TEX_CLASS = c; System.out.println("[Bonth] textura dinamica: " + n); break; }
+                } catch (Throwable e) { }
+            }
+        } else if (TEX_CLASS != null) tex = newTex(TEX_CLASS, id, img);
+        if (tex == null) { diagTex(tm, base); return false; }
+        if (REG != null) { try { REG.invoke(tm, id, tex); return true; } catch (Throwable e) { R26.miss("TextureManager." + REG.getName() + ": " + e); } }
         for (String n : new String[] { "register", "registerAndLoad", "registerTexture", "put" }) if (R26.invoke(tm, n, id, tex)) return true;
         R26.miss("TextureManager.register");
         return false;
+    }
+    /** Crea la textura con el constructor (o metodo estatico) que reciba una NativeImage. */
+    private static Object newTex(Class<?> c, Identifier id, com.mojang.blaze3d.platform.NativeImage img) {
+        for (java.lang.reflect.Constructor<?> k : c.getConstructors()) {
+            Object[] a = texArgs(k.getParameterTypes(), id, img);
+            if (a != null) try { return k.newInstance(a); } catch (Throwable ignored) { }
+        }
+        for (java.lang.reflect.Method m : c.getMethods()) {
+            if (!java.lang.reflect.Modifier.isStatic(m.getModifiers()) || !c.isAssignableFrom(m.getReturnType())) continue;
+            Object[] a = texArgs(m.getParameterTypes(), id, img);
+            if (a != null) try { return m.invoke(null, a); } catch (Throwable ignored) { }
+        }
+        return null;
+    }
+    private static Object[] texArgs(Class<?>[] p, Identifier id, com.mojang.blaze3d.platform.NativeImage img) {
+        Object[] a = new Object[p.length]; boolean ok = false;
+        for (int i = 0; i < p.length; i++) {
+            if (p[i].isInstance(img)) { a[i] = img; ok = true; }
+            else if (p[i] == java.util.function.Supplier.class) a[i] = (java.util.function.Supplier<String>) id::toString;
+            else if (p[i] == String.class) a[i] = id.toString();
+            else if (p[i] == Identifier.class) a[i] = id;
+            else if (p[i] == boolean.class) a[i] = false;
+            else return null;
+        }
+        return ok ? a : null;
+    }
+    /** Una sola vez: escribe en el registro que hay en esta version para crear texturas (para arreglarlo si no se encontro). */
+    private static void diagTex(Object tm, Class<?> base) {
+        if (texDiag) return; texDiag = true;
+        StringBuilder sb = new StringBuilder("[Bonth] No pude crear texturas propias. Registro: " + REG + " | base: " + base);
+        try { sb.append("\n  jar: ").append(Minecraft.class.getProtectionDomain().getCodeSource().getLocation()); } catch (Throwable e) { }
+        for (java.lang.reflect.Method m : tm.getClass().getMethods()) if (m.getDeclaringClass() != Object.class && m.getParameterCount() >= 1 && m.getParameterCount() <= 3) sb.append("\n  TM: ").append(m);
+        int n = 0;
+        for (String c : R26.classesNamed("Texture")) {
+            if (!(c.contains("client.renderer.texture") || c.contains("renderpearl") || c.contains("blaze3d"))) continue;
+            try { Class<?> k = Class.forName(c, false, Compat.class.getClassLoader()); sb.append("\n  C: ").append(c).append(" ").append(java.util.Arrays.toString(k.getConstructors())); } catch (Throwable e) { sb.append("\n  C: ").append(c); }
+            if (++n > 60) break;
+        }
+        System.out.println(sb);
     }
 
     /** Cambia la cuenta en uso (Minecraft.user es un campo final: se reemplaza por reflexion). */
