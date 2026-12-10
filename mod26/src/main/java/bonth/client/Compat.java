@@ -124,6 +124,16 @@ public final class Compat {
             }
         } else if (TEX_CLASS != null) tex = newTex(TEX_CLASS, id, img);
         if (tex == null) { diagTex(tm, base); return false; }
+        // 26.4: TextureManager.registerProvider(Identifier, TextureProvider): la textura se envuelve en ExternalTextureProvider(TextureResources)
+        if (REG != null && !REG.getParameterTypes()[1].isInstance(tex)) {
+            try {
+                Class<?> ext = Class.forName("net.minecraft.client.renderer.texture.ExternalTextureProvider");
+                for (java.lang.reflect.Constructor<?> k : ext.getConstructors()) {
+                    Class<?>[] p = k.getParameterTypes();
+                    if (p.length == 1 && p[0].isInstance(tex) && REG.getParameterTypes()[1].isAssignableFrom(ext)) { tex = k.newInstance(tex); break; }
+                }
+            } catch (Throwable e) { R26.miss("ExternalTextureProvider: " + e); }
+        }
         if (REG == null || !REG.getParameterTypes()[1].isInstance(tex)) {
             for (java.lang.reflect.Method m : tm.getClass().getMethods()) {
                 Class<?>[] p = m.getParameterTypes();
