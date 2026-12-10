@@ -66,7 +66,11 @@ public final class V264 {
             for (String n : new String[] { "handle", "getWindow", "getHandle" }) {
                 try { var m = w.getClass().getMethod(n); if (m.getReturnType() == long.class) { h = (long) m.invoke(w); break; } } catch (Throwable t) { }
             }
-            if (h != 0) { double[] x = new double[1], y = new double[1]; org.lwjgl.glfw.GLFW.glfwGetCursorPos(h, x, y); return new double[] { x[0], y[0] }; }
+            if (h != 0) {
+                double[] x = new double[1], y = new double[1];
+                Class.forName("org.lwjgl.glfw.GLFW").getMethod("glfwGetCursorPos", long.class, double[].class, double[].class).invoke(null, h, x, y);
+                return new double[] { x[0], y[0] };
+            }
         } catch (Throwable t) { }
         return new double[] { 0, 0 };
     }

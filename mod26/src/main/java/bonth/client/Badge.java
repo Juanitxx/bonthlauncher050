@@ -55,9 +55,16 @@ public class Badge {
         java.util.regex.Pattern p = pattern(self);
         String fake = java.util.regex.Matcher.quoteReplacement(nick());
         net.minecraft.network.chat.MutableComponent out = Component.literal("");
-        // Trozos planos del texto, cada uno con su estilo (no usa visit(), que cambio en 26.4)
-        for (Component part : t.toFlatList(net.minecraft.network.chat.Style.EMPTY)) out.append(Component.literal(p.matcher(V264.str(part)).replaceAll(fake)).setStyle(part.getStyle()));
+        // Se recorre el texto pieza por pieza con su estilo (no usa visit() ni toFlatList(), que cambiaron en 26.4)
+        flat(t, net.minecraft.network.chat.Style.EMPTY, p, fake, out);
         return out;
+    }
+
+    private static void flat(Component c, net.minecraft.network.chat.Style parent, java.util.regex.Pattern p, String fake, net.minecraft.network.chat.MutableComponent out) {
+        net.minecraft.network.chat.Style st = c.getStyle().applyTo(parent);
+        String own = V264.str(c.plainCopy());
+        if (!own.isEmpty()) out.append(Component.literal(p.matcher(own).replaceAll(fake)).setStyle(st));
+        for (Component k : c.getSiblings()) flat(k, st, p, fake, out);
     }
 
     public static Component add(String name, Component original) {
