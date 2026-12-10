@@ -69,6 +69,52 @@ final class R26 {
         return null;
     }
 
+    /** Nombres de clases del juego cuyo nombre simple contiene alguno de estos textos (revisa el jar de Minecraft). */
+    static java.util.List<String> classesNamed(String... parts) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        try {
+            java.io.File f = new java.io.File(net.minecraft.client.Minecraft.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            if (!f.isFile()) return out;
+            try (java.util.jar.JarFile jar = new java.util.jar.JarFile(f)) {
+                for (var en = jar.entries(); en.hasMoreElements(); ) {
+                    String e = en.nextElement().getName();
+                    if (!e.endsWith(".class") || e.contains("$")) continue;
+                    String simple = e.substring(e.lastIndexOf('/') + 1, e.length() - 6);
+                    for (String p : parts) if (simple.contains(p)) { out.add(e.substring(0, e.length() - 6).replace('/', '.')); break; }
+                }
+            }
+        } catch (Throwable t) { }
+        return out;
+    }
+    /** Carga una clase por su nombre conocido o, si se movio de paquete, por su nombre simple exacto. */
+    static Class<?> find(String known, String simple) {
+        try { return Class.forName(known); } catch (Throwable t) { }
+        for (String n : classesNamed(simple)) if (n.endsWith("." + simple)) { try { return Class.forName(n); } catch (Throwable t) { } }
+        return null;
+    }
+    /** Primer metodo sin parametros (o campo) que devuelva este tipo. */
+    static Object ofType(Object o, Class<?> type) {
+        if (o == null) return null;
+        for (Method m : o.getClass().getMethods()) if (m.getParameterCount() == 0 && type.isAssignableFrom(m.getReturnType())) { try { return m.invoke(o); } catch (Throwable t) { } }
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) for (Field f : c.getDeclaredFields()) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !type.isAssignableFrom(f.getType())) continue;
+            try { f.setAccessible(true); return f.get(o); } catch (Throwable t) { }
+        }
+        return null;
+    }
+    /** Valor de un campo boolean (o metodo sin parametros que devuelva boolean / OptionInstance) cuyo nombre contenga alguno de estos textos. */
+    static Object boolNamed(Object o, String... parts) {
+        if (o == null) return null;
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) for (Field f : c.getDeclaredFields()) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+            String n = f.getName().toLowerCase(java.util.Locale.ROOT);
+            for (String p : parts) if (n.contains(p)) {
+                try { f.setAccessible(true); Object v = f.get(o); if (v instanceof Boolean) return v; Object g = call(v, "get"); if (g instanceof Boolean) return g; } catch (Throwable t) { }
+            }
+        }
+        return null;
+    }
+
     private static final java.util.Set<String> LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Escribe una vez en el registro del juego lo que no existe en esta version (asi se sabe que arreglar). */
     static void miss(String what) { if (LOGGED.add(what)) System.out.println("[Bonth] Falta en esta version: " + what); }

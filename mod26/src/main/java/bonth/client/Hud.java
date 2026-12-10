@@ -38,6 +38,8 @@ public class Hud {
     private static boolean hidden(Minecraft mc) {
         Object h = R26.call(mc.options, "hideGui");
         if (h == null) h = R26.field(mc.options, "hideGui");
+        if (h == null) h = R26.boolNamed(mc.options, "hidegui", "hidehud"); // 26.4: otro nombre
+        if (h == null) h = R26.boolNamed(mc.gui, "hidegui", "hidden", "hidehud");
         return Boolean.TRUE.equals(h);
     }
 

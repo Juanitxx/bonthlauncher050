@@ -24,7 +24,10 @@ module.exports = function extras(ctx) {
   handle('gameLogs', (v, l) => shell.openPath(subDir(v, l, 'logs')));
   // Sube el ultimo registro del juego a mclo.gs (para pedir ayuda) y copia el enlace.
   handle('uploadLogs', safe(async (v, l) => {
-    const f = path.join(subDir(v, l, 'logs'), 'latest.log');
+    const d = subDir(v, l, 'logs');
+    let f = path.join(d, 'latest.log');
+    if (!fs.existsSync(f)) f = path.join(d, 'launcher-output.txt'); // consola del juego que guarda el launcher
+    if (!fs.existsSync(f)) f = logFile; // registro del launcher: tambien trae la consola del juego
     if (!fs.existsSync(f)) throw new Error('nolog');
     const content = fs.readFileSync(f, 'utf8').slice(-9e5);
     const r = await fetch('https://api.mclo.gs/1/log', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ content }), signal: AbortSignal.timeout(20000) });

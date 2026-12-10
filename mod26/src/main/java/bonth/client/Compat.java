@@ -15,6 +15,7 @@ public final class Compat {
     private static java.lang.reflect.Method BLIT; private static Object PIPE; private static boolean blitTried;
     private static final String[] PIPE_CLASSES = { "net.minecraft.client.renderer.RenderPipelines", "net.minecraft.client.renderer.pipeline.RenderPipelines",
         "net.minecraft.client.renderer.rendertype.RenderPipelines", "net.minecraft.client.gui.render.RenderPipelines", "com.mojang.blaze3d.pipeline.RenderPipelines" };
+    private static java.lang.reflect.Method BLIT9; // blit(Identifier, x0, y0, x1, y1, u0, u1, v0, v1) sin pipeline (26.4)
     private static void findBlit() {
         blitTried = true;
         StringBuilder seen = new StringBuilder();
@@ -22,53 +23,54 @@ public final class Compat {
             Class<?>[] t = m.getParameterTypes();
             if (!m.getName().equals("blit")) continue;
             seen.append("\n  ").append(m);
-            if (t.length != 12 || t[1] != Identifier.class) continue;
+            if (t.length == 9 && t[0] == Identifier.class && t[1] == int.class && t[5] == float.class) BLIT9 = m;
+            if (BLIT != null || t.length != 12 || t[1] != Identifier.class) continue;
             Object pipe = pipeFor(t[0]);
-            if (pipe != null) { BLIT = m; PIPE = pipe; System.out.println("[Bonth] blit: " + m + " con " + pipe); return; }
+            if (pipe != null) { BLIT = m; PIPE = pipe; }
         }
-        System.out.println("[Bonth] No encontre como dibujar imagenes (blit). Metodos vistos:" + seen);
+        if (BLIT != null) System.out.println("[Bonth] blit con pipeline: " + PIPE);
+        else if (BLIT9 != null) System.out.println("[Bonth] blit sin pipeline: " + BLIT9);
+        else System.out.println("[Bonth] No encontre como dibujar imagenes (blit). Metodos vistos:" + seen);
     }
-    /** Busca el valor "GUI_TEXTURED" del tipo que pide blit: en clases conocidas y, si no, revisando las clases del juego. */
+    /** Busca el valor "GUI_TEXTURED" del tipo que pide blit (RenderPipeline hasta 26.3, GuiPipeline en 26.4). */
     private static Object pipeFor(Class<?> type) {
         java.util.List<String> names = new java.util.ArrayList<>(java.util.List.of(PIPE_CLASSES));
-        names.add(0, type.getPackageName() + ".RenderPipelines");
+        names.add(0, type.getName());
+        names.add(1, type.getName() + "s");
+        names.add(2, type.getPackageName() + ".RenderPipelines");
+        names.add(3, type.getPackageName() + ".GuiPipelines");
         for (String n : names) { Object o = staticGui(n, type); if (o != null) return o; }
-        // Funcion Identifier -> tipo de render (versiones donde blit recibe RenderType::guiTextured)
         if (type == java.util.function.Function.class) {
             for (String n : new String[] { "net.minecraft.client.renderer.RenderType", "net.minecraft.client.renderer.rendertype.RenderTypes" }) {
                 try { var gm = Class.forName(n).getMethod("guiTextured", Identifier.class); return (java.util.function.Function<Object, Object>) id -> { try { return gm.invoke(null, id); } catch (Throwable e) { return null; } }; } catch (Throwable e) { }
             }
         }
-        // Ultimo recurso: recorrer el jar del juego buscando clases *RenderPipelines*
-        try {
-            java.net.URL loc = net.minecraft.client.Minecraft.class.getProtectionDomain().getCodeSource().getLocation();
-            java.io.File f = new java.io.File(loc.toURI());
-            if (f.isFile()) try (java.util.jar.JarFile jar = new java.util.jar.JarFile(f)) {
-                for (var en = jar.entries(); en.hasMoreElements(); ) {
-                    String e = en.nextElement().getName();
-                    if (!e.endsWith(".class") || e.contains("$") || !(e.contains("RenderPipelines") || e.contains("GuiPipelines"))) continue;
-                    Object o = staticGui(e.substring(0, e.length() - 6).replace('/', '.'), type); if (o != null) return o;
-                }
-            }
-        } catch (Throwable e) { }
+        for (String n : R26.classesNamed("RenderPipelines", "GuiPipeline")) { Object o = staticGui(n, type); if (o != null) return o; }
         return null;
     }
     private static Object staticGui(String cls, Class<?> type) {
         try {
             Class<?> c = Class.forName(cls);
-            Object best = null;
+            Object best = null, any = null;
             for (java.lang.reflect.Field f : c.getFields()) {
                 if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !type.isAssignableFrom(f.getType())) continue;
-                if (f.getName().equals("GUI_TEXTURED")) return f.get(null);
-                if (best == null && f.getName().startsWith("GUI_TEXTURED")) best = f.get(null);
+                String n = f.getName();
+                if (n.equals("GUI_TEXTURED")) return f.get(null);
+                if (best == null && (n.equals("TEXTURED") || n.startsWith("GUI_TEXTURED"))) best = f.get(null);
+                if (any == null && n.contains("TEXTURED") && !n.contains("PREMULT") && !n.contains("OVERLAY")) any = f.get(null);
             }
-            return best;
+            return best != null ? best : any;
         } catch (Throwable e) { return null; }
     }
     private static boolean blitErr;
     public static void tex(GuiGraphicsExtractor c, Identifier id, int x, int y, int w, int h, float u, float v, int rw, int rh, int tw, int th) {
         if (!blitTried) findBlit();
-        if (BLIT == null) return;
+        if (BLIT == null) {
+            if (BLIT9 == null) return;
+            try { BLIT9.invoke(c, id, x, y, x + w, y + h, u / tw, (u + rw) / tw, v / th, (v + rh) / th); }
+            catch (Throwable e) { if (!blitErr) { blitErr = true; System.out.println("[Bonth] blit fallo: " + e); } }
+            return;
+        }
         try {
             Class<?>[] t = BLIT.getParameterTypes();
             if (t[4] == float.class) BLIT.invoke(c, PIPE, id, x, y, u, v, w, h, rw, rh, tw, th);
@@ -95,7 +97,8 @@ public final class Compat {
         Minecraft mc = Minecraft.getInstance();
         Object tex = null;
         try {
-            Class<?> dt = Class.forName("net.minecraft.client.renderer.texture.DynamicTexture");
+            Class<?> dt = R26.find("net.minecraft.client.renderer.texture.DynamicTexture", "DynamicTexture");
+            if (dt == null) { R26.miss("clase DynamicTexture"); return false; }
             // Se arma con el constructor que exista: (NativeImage), (Supplier, NativeImage), (String, NativeImage)...
             for (java.lang.reflect.Constructor<?> k : dt.getConstructors()) {
                 Class<?>[] p = k.getParameterTypes(); Object[] a = new Object[p.length]; boolean ok = false, bad = false;
@@ -105,13 +108,15 @@ public final class Compat {
                     else if (p[i] == String.class) a[i] = id.toString();
                     else if (p[i] == Identifier.class) a[i] = id;
                     else if (p[i] == boolean.class) a[i] = false;
+                    else if (p[i].getName().endsWith("NativeImage")) { a[i] = img; ok = true; }
                     else { bad = true; break; }
                 }
                 if (!ok || bad) continue;
                 try { tex = k.newInstance(a); break; } catch (Throwable ignored) { }
             }
+            if (tex == null) R26.miss("DynamicTexture(NativeImage): " + java.util.Arrays.toString(dt.getConstructors()));
         } catch (Throwable ignored) { }
-        if (tex == null) { R26.miss("DynamicTexture(NativeImage)"); return false; }
+        if (tex == null) return false;
         Object tm = mc.getTextureManager();
         for (String n : new String[] { "register", "registerAndLoad", "registerTexture", "put" }) if (R26.invoke(tm, n, id, tex)) return true;
         R26.miss("TextureManager.register");
@@ -233,6 +238,8 @@ public final class Compat {
     public static net.minecraft.client.Camera camera(Minecraft mc) {
         Object cam = R26.call(mc.gameRenderer, "getMainCamera");
         if (cam == null) cam = R26.call(mc.gameRenderer, "getCamera");
+        if (cam == null) cam = R26.ofType(mc.gameRenderer, net.minecraft.client.Camera.class); // 26.4: otro nombre
+        if (cam == null) cam = R26.ofType(mc, net.minecraft.client.Camera.class);
         return cam instanceof net.minecraft.client.Camera c ? c : null;
     }
     private static float num(Object o, float def) { return o instanceof Number n ? n.floatValue() : def; }

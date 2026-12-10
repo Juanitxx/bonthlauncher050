@@ -31,7 +31,7 @@ public final class KeySafe {
             Object map = all.get(null);
             if (!(map instanceof Map<?, ?> m)) { broken = true; System.err.println("[Bonth] KeySafe: key list not found"); return true; }
             Minecraft mc = Minecraft.getInstance();
-            Object win = isDown.getParameterTypes()[0] == long.class ? (Object) R26.window(mc) : mc.getWindow();
+            Class<?>[] pt = isDown.getParameterTypes();
             int unknown = InputConstants.UNKNOWN.getValue();
             for (Object o : m.values()) {
                 if (!(o instanceof KeyMapping k)) continue;
@@ -41,7 +41,14 @@ public final class KeySafe {
                 if (focus instanceof Boolean b ? !b : !keyboard(key)) continue;
                 boolean down = false;
                 try {
-                    down = Boolean.TRUE.equals(isDown.invoke(null, win, key.getValue()));
+                    Object[] args = new Object[pt.length];
+                    for (int i = 0; i < pt.length; i++) {
+                        if (pt[i] == long.class) args[i] = R26.window(mc);
+                        else if (pt[i] == int.class) args[i] = key.getValue();
+                        else if (pt[i] == InputConstants.Key.class) args[i] = key;
+                        else args[i] = mc.getWindow();
+                    }
+                    down = Boolean.TRUE.equals(isDown.invoke(java.lang.reflect.Modifier.isStatic(isDown.getModifiers()) ? null : mc.getWindow(), args));
                 } catch (Throwable t) {
                     String id = R26.call(k, "getName") + "=" + key.getValue();
                     if (logged.add(id)) System.err.println("[Bonth] key not valid in this Minecraft (ignored): " + id + " -> " + cause(t));
@@ -86,6 +93,9 @@ public final class KeySafe {
         for (Method m : InputConstants.class.getMethods()) {
             if (m.getName().equals("isKeyDown") && m.getParameterCount() == 2 && m.getParameterTypes()[1] == int.class) { isDown = m; break; }
         }
+        // 26.4: la firma cambio (o se movio a la ventana): se acepta cualquier isKeyDown con ventana / tecla
+        if (isDown == null) for (Method m : InputConstants.class.getMethods()) if (m.getName().equals("isKeyDown") && Modifier.isStatic(m.getModifiers())) { isDown = m; break; }
+        if (isDown == null) for (Method m : Minecraft.getInstance().getWindow().getClass().getMethods()) if (m.getName().equals("isKeyDown") && m.getParameterCount() == 1) { isDown = m; break; }
         if (all == null || keyField == null || isDown == null) throw new IllegalStateException("map=" + all + " key=" + keyField + " isKeyDown=" + isDown);
         keyField.setAccessible(true);
     }
