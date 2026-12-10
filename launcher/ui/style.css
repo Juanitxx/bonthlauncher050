@@ -534,3 +534,10 @@ textarea{font:inherit;color:var(--t);background:rgba(8,9,13,.8);border:1px solid
 .newsBody{padding:18px 22px 22px;display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto}
 .newsBody h2{font-size:22px}.newsBody p{color:#cfd3de;line-height:1.5;user-select:text}.newsBody .row{margin-top:8px;gap:10px}
 .newsBody .row button{padding:11px 20px}
+.frTabs button{display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 10px;font-size:12.5px}
+.frReqView{display:flex;flex-direction:column;gap:4px}
+.frSub{font-size:11px;color:var(--m);text-transform:uppercase;letter-spacing:1px;margin:8px 0 2px}
+.frNone{padding:4px 8px 6px}
+.frReqHint{background:rgba(224,38,27,.14);color:#ffb1aa;font-size:12px;padding:7px 10px;text-align:left}
+.soft.small{padding:6px 10px;font-size:12px}
+.frRow.req{cursor:default}

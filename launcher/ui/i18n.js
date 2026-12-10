@@ -520,7 +520,17 @@
     'sk.lookName': ["Nombre del look", "Look name", "Nome do look"],
     'sk.lookDefault': ["Look {0}", "Look {0}", "Look {0}"],
     'sk.lookSaved': ["Look guardado", "Look saved", "Look salvo"],
-    'sk.saveLook': ["Guardar look", "Save look", "Salvar look"]
+    'sk.saveLook': ["Guardar look", "Save look", "Salvar look"],
+    'fr.tabFriends': ["Amigos ({0})", "Friends ({0})", "Amigos ({0})"],
+    'fr.tabRequests': ["Solicitudes", "Requests", "Pedidos"],
+    'fr.received': ["Recibidas ({0})", "Received ({0})", "Recebidos ({0})"],
+    'fr.sentTitle': ["Enviadas ({0})", "Sent ({0})", "Enviados ({0})"],
+    'fr.noReceived': ["No tienes solicitudes nuevas.", "No new requests.", "Nenhum pedido novo."],
+    'fr.noSent': ["No has enviado solicitudes.", "You haven't sent any requests.", "Você não enviou pedidos."],
+    'fr.wantsFriend': ["Quiere ser tu amigo", "Wants to be your friend", "Quer ser seu amigo"],
+    'fr.waiting': ["Esperando respuesta", "Waiting for reply", "Aguardando resposta"],
+    'fr.cancelReq': ["Cancelar", "Cancel", "Cancelar"],
+    'fr.canceled': ["Solicitud a {0} cancelada", "Request to {0} canceled", "Pedido para {0} cancelado"]
   };
   const saved = (() => { try { return localStorage.getItem('lang'); } catch { return null; } })();
   let lang = LANGS.some(l => l[0] === saved) ? saved : (LANGS.find(l => (navigator.language || '').toLowerCase().startsWith(l[0])) || LANGS[0])[0];

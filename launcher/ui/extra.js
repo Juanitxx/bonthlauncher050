@@ -345,24 +345,38 @@ function badge() {
   let dot = b.querySelector('.railBadge'); if (!dot) { dot = el('i', { className: 'railBadge' }); b.append(dot); }
   dot.textContent = n > 9 ? '9+' : n; dot.hidden = !n;
 }
+let frTab = 'friends';
+// Lista de solicitudes: recibidas (aceptar / rechazar) y enviadas (cancelar)
+function requestsView(after) {
+  const done = () => loadSocial().then(() => after && after());
+  const recv = social.incoming.map(n => el('div', { className: 'frRow req' }, headImg(n), el('div', { className: 'info' }, el('b', { textContent: n }), el('small', { className: 'muted', textContent: t('fr.wantsFriend') })),
+    el('button', { className: 'iconBtn ok', title: t('fr.accept'), textContent: '✓', onclick: run(async () => { await api.social('accept', { name: n }); toast(t('fr.accepted', n)); done(); }) }),
+    el('button', { className: 'iconBtn', title: t('fr.decline'), textContent: '✕', onclick: run(async () => { await api.social('decline', { name: n }); done(); }) })));
+  const sent = social.outgoing.map(n => el('div', { className: 'frRow req' }, headImg(n), el('div', { className: 'info' }, el('b', { textContent: n }), el('small', { className: 'muted', textContent: t('fr.waiting') })),
+    el('button', { className: 'soft small', textContent: t('fr.cancelReq'), onclick: run(async () => { await api.social('cancel', { name: n }); toast(t('fr.canceled', n)); done(); }) })));
+  return el('div', { className: 'frReqView' },
+    el('h4', { className: 'frSub', textContent: t('fr.received', social.incoming.length) }),
+    ...(recv.length ? recv : [el('small', { className: 'muted frNone', textContent: t('fr.noReceived') })]),
+    el('h4', { className: 'frSub', textContent: t('fr.sentTitle', social.outgoing.length) }),
+    ...(sent.length ? sent : [el('small', { className: 'muted frNone', textContent: t('fr.noSent') })]));
+}
 function paintFriends() {
   const p = $('#friendsPanel'); if (!p) return;
   const add = el('button', { className: 'iconBtn', title: t('fr.add'), textContent: '+', onclick: addFriend });
   const head = el('div', { className: 'frHead' }, el('b', { textContent: t('fr.head', social.online) }), add);
-  const req = social.incoming.length ? el('div', { className: 'frReqs' }, el('small', { className: 'muted', textContent: t('fr.requests', social.incoming.length) }),
-    ...social.incoming.map(n => el('div', { className: 'frRow req' }, headImg(n), el('b', { textContent: n }),
-      el('button', { className: 'iconBtn ok', title: t('fr.accept'), textContent: '✓', onclick: run(async () => { await api.social('accept', { name: n }); toast(t('fr.accepted', n)); loadSocial(); }) }),
-      el('button', { className: 'iconBtn', title: t('fr.decline'), textContent: '✕', onclick: run(async () => { await api.social('decline', { name: n }); loadSocial(); }) })))) : null;
-  const list = social.friends.length ? el('div', { className: 'frList' }, ...social.friends.map(f => {
-    const row = el('div', { className: 'frRow' + (f.online ? ' on' : ''), onclick: () => chatWith(f.name), oncontextmenu: e => { e.preventDefault(); friendMenu(e, f); } },
+  if (!logged) { p.replaceChildren(head, el('div', { className: 'frEmpty' }, el('div', { className: 'bLogoWrap', innerHTML: B_LOGO }), el('small', { className: 'muted', textContent: t('fr.login') }))); return; }
+  const nReq = social.incoming.length;
+  const tabs = el('div', { className: 'seg wide frTabs' },
+    el('button', { className: frTab === 'friends' ? 'on' : '', onclick: () => { frTab = 'friends'; paintFriends(); } }, t('fr.tabFriends', social.friends.length)),
+    el('button', { className: frTab === 'requests' ? 'on' : '', onclick: () => { frTab = 'requests'; paintFriends(); } }, t('fr.tabRequests'), nReq ? el('i', { className: 'unread', textContent: nReq }) : null));
+  if (frTab === 'requests') { p.replaceChildren(head, tabs, requestsView()); return; }
+  const list = social.friends.length ? el('div', { className: 'frList' }, ...social.friends.map(f => el('div', { className: 'frRow' + (f.online ? ' on' : ''), onclick: () => chatWith(f.name), oncontextmenu: e => { e.preventDefault(); friendMenu(e, f); } },
       el('div', { className: 'frHeadWrap' }, headImg(f.name), el('i', { className: 'st' })),
       el('div', { className: 'info' }, el('b', { textContent: f.name }), el('small', { className: 'muted', textContent: f.online ? (f.playing ? t('fr.playing', f.playing) : t('fr.on')) : f.last ? t('fr.lastSeen', agoTxt(f.last)) : t('fr.offline') })),
-      f.unread ? el('i', { className: 'unread', textContent: f.unread }) : null);
-    return row;
-  })) : el('div', { className: 'frEmpty' }, el('div', { className: 'bLogoWrap', innerHTML: B_LOGO }), el('small', { className: 'muted', textContent: t('fr.empty') }));
-  const sent = social.outgoing.length ? el('small', { className: 'muted frSent', textContent: t('fr.pending', social.outgoing.join(', ')) }) : null;
-  p.replaceChildren(head, req, list, sent);
-  if (!logged) p.replaceChildren(head, el('div', { className: 'frEmpty' }, el('div', { className: 'bLogoWrap', innerHTML: B_LOGO }), el('small', { className: 'muted', textContent: t('fr.login') })));
+      f.unread ? el('i', { className: 'unread', textContent: f.unread }) : null)))
+    : el('div', { className: 'frEmpty' }, el('div', { className: 'bLogoWrap', innerHTML: B_LOGO }), el('small', { className: 'muted', textContent: t('fr.empty') }));
+  const hint = nReq ? el('button', { className: 'frReqHint', onclick: () => { frTab = 'requests'; paintFriends(); } }, t('fr.requests', nReq), ' →') : null;
+  p.replaceChildren(head, tabs, hint, list);
 }
 function friendMenu(e, f) {
   document.querySelectorAll('.ctxMenu').forEach(m => m.remove());
@@ -394,17 +408,14 @@ function openChats() {
   const draw = () => {
     body.replaceChildren(
       el('div', { className: 'row' }, el('button', { className: 'primary', onclick: () => { d.close(); addFriend(); } }, '+ ', t('fr.add'))),
-      social.incoming.length ? el('h4', { textContent: t('fr.requests', social.incoming.length) }) : null,
-      ...social.incoming.map(n => el('div', { className: 'frRow req' }, headImg(n), el('b', { textContent: n }), el('span', { className: 'grow' }),
-        el('button', { className: 'primary', textContent: t('fr.accept'), onclick: run(async () => { await api.social('accept', { name: n }); await loadSocial(); draw(); }) }),
-        el('button', { className: 'soft', textContent: t('fr.decline'), onclick: run(async () => { await api.social('decline', { name: n }); await loadSocial(); draw(); }) }))),
+      (social.incoming.length || social.outgoing.length) ? requestsView(draw) : null,
       el('h4', { textContent: t('chats.conv') }),
       ...(social.friends.length ? [...social.friends].sort((a, b) => ((b.lastMsg && b.lastMsg.at) || 0) - ((a.lastMsg && a.lastMsg.at) || 0)).map(f => el('div', { className: 'frRow click' + (f.online ? ' on' : ''), onclick: () => { d.close(); chatWith(f.name); } },
         el('div', { className: 'frHeadWrap' }, headImg(f.name), el('i', { className: 'st' })),
         el('div', { className: 'info' }, el('b', { textContent: f.name }), el('small', { className: 'muted', textContent: f.lastMsg ? (f.lastMsg.mine ? t('chats.you') + ' ' : '') + f.lastMsg.text : t('chats.noMsgs') })),
         f.unread ? el('i', { className: 'unread', textContent: f.unread }) : null))
         : [el('div', { className: 'frEmpty' }, el('div', { className: 'bLogoWrap', innerHTML: B_LOGO }), el('small', { className: 'muted', textContent: t('fr.empty') }))]),
-      social.outgoing.length ? el('small', { className: 'muted', textContent: t('fr.pending', social.outgoing.join(', ')) }) : null);
+  );
   };
   d.append(body); draw(); d.showModal();
   loadSocial().then(draw);
