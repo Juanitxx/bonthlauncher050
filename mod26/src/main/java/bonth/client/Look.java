@@ -32,6 +32,9 @@ public class Look {
     public int cubeCount;
     /** Lleva una capa de Bonth: se oculta la de Minecraft. */
     public boolean cape;
+    /** Capa con imagen: nombre de la imagen, cuantos cuadros y ms por cuadro (null = capa normal de cubos). */
+    public String capeImg; public int capeFrames = 1, capeMs = 180;
+    public List<Cube> imgCube;
 
     /** Cajas de una parte ya separadas (fijas / capa / ala izquierda / ala derecha) para no crear listas en cada fotograma. */
     public static final class Parts {
@@ -106,6 +109,16 @@ public class Look {
                     if (l.cubeCount >= MAX_CUBES) break;
                     JsonObject c = e.getAsJsonObject();
                     String part = c.get("p").getAsString();
+                    if (c.has("x")) { // capa con imagen: "nombre:cuadros:ms"
+                        String[] xs = c.get("x").getAsString().split(":");
+                        if (xs.length == 3 && xs[0].matches("[a-z0-9-]{1,40}")) {
+                            try {
+                                l.capeImg = xs[0]; l.capeFrames = Math.max(1, Math.min(64, Integer.parseInt(xs[1]))); l.capeMs = Math.max(30, Math.min(5000, Integer.parseInt(xs[2])));
+                                l.imgCube = java.util.List.of(new Cube(-5f, 8f, 4.05f, 5f, 24f, 4.06f, 0xFFFFFFFF, l.capeFrames, l.capeMs, 1 | (1 << 30)));
+                            } catch (NumberFormatException ignored) { l.capeImg = null; }
+                        }
+                        continue;
+                    }
                     if (!PARTS.contains(part)) continue;
                     if (c.has("v")) { // poligono (cuadrilatero) con color por vertice
                         JsonArray v = c.getAsJsonArray("v"), pc = c.getAsJsonArray("c");

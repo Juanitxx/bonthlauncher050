@@ -15,7 +15,10 @@ const LIST = [
   ['gato-luna', 'capa-gato-lunar', 'Capa gato lunar'],
   ['bosque-aurora', 'capa-aurora-navidena', 'Capa aurora navidena 2026'],
   // Secreta: no sale en la tienda; solo el owner y quien canjee un codigo que la incluya
-  ['valentine-2026', 'capa-valentine-2026', "Valentine's Day 2026", { secret: true }]
+  ['valentine-2026', 'capa-valentine-2026', "Valentine's Day 2026", { secret: true }],
+  // Capas con imagen de verdad (ilustracion animada): la tira de cuadros esta en ui/capes/<img>.png
+  ['', 'capa-angel-sakura', 'Capa angel sakura', { img: 'anime-sakura-angel', frames: 9, d: 180 }],
+  ['', 'capa-tarde-sakura', 'Capa tarde de sakura', { img: 'anime-sakura-school', frames: 9, d: 180 }]
 ];
 const NAMES = {
   'Capa angel celestial': ['Celestial angel cape', 'Capa anjo celestial'], 'Capa angel caido': ['Fallen angel cape', 'Capa anjo caido'],
@@ -23,7 +26,8 @@ const NAMES = {
   'Capa calavera': ['Skull cape', 'Capa caveira'], 'Capa rosa': ['Rose cape', 'Capa rosa'], 'Capa latido': ['Heartbeat cape', 'Capa batimento'],
   'Capa corona real': ['Royal crown cape', 'Capa coroa real'], 'Capa gato lunar': ['Moon cat cape', 'Capa gato lunar'],
   'Capa aurora navidena 2026': ['Christmas aurora cape 2026', 'Capa aurora natalina 2026'],
-  "Valentine's Day 2026": ["Valentine's Day 2026", "Valentine's Day 2026"]
+  "Valentine's Day 2026": ["Valentine's Day 2026", "Valentine's Day 2026"],
+  'Capa angel sakura': ['Moonlit Sakura Angel cape', 'Capa anjo sakura'], 'Capa tarde de sakura': ['Sakura Afternoon cape', 'Capa tarde de sakura']
 };
 const r3 = n => Math.round(n * 1000) / 1000;
 const dark = (h, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
@@ -41,7 +45,12 @@ function capeOf(key, src = ART) {
   (a.f || []).forEach((fr, i) => out.push(...boxes(fr, a.pal, 4.05, 4.07, { af: i, an: a.f.length, ...(a.d ? { ad: a.d } : {}) })));
   return out;
 }
-const ITEMS = LIST.map(([key, id, name, o = {}]) => ({ id, slot: 'cape', name, cubes: capeOf(key), tier: o.secret ? 'secret' : 'premium', excl: true, ...(o.secret ? { secret: true } : {}), ...(ART[key] && ART[key].f ? { anim: 1 } : {}) }));
+// Tela lisa por dentro y una cara con la imagen por fuera (el mod y el visor la pintan con la textura).
+const imgCape = o => [
+  { part: 'Body', from: [-5, 8, 3.0], to: [5, 24, 4.0], color: o.lining || '#2a2030', m: 2, thin: 1 },
+  { part: 'Body', from: [-5, 8, 4.02], to: [5, 24, 4.04], color: '#ffffff', thin: 1, img: `${o.img}:${o.frames || 1}:${o.d || 180}` }
+];
+const ITEMS = LIST.map(([key, id, name, o = {}]) => ({ id, slot: 'cape', name, cubes: o.img ? imgCape(o) : capeOf(key), tier: o.secret ? 'secret' : 'premium', excl: true, ...(o.secret ? { secret: true } : {}), ...((ART[key] && ART[key].f) || o.frames > 1 ? { anim: 1 } : {}) }));
 // Capas de paises en alta definicion (60x96, banderas redibujadas con escudos suaves).
 const FLAGS = require('./flags-art.json');
 const flagCape = k => (FLAGS[k] ? capeOf(k, FLAGS) : null);

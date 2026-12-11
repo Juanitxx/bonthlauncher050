@@ -35,6 +35,8 @@
  ],
  "items": {
   "capa-aurora-navidena": 1200,
+  "capa-angel-sakura": 1500,
+  "capa-tarde-sakura": 1500,
   "capa-rosa": 1000,
   "capa-angel-celestial": 900,
   "capa-angel-caido": 900,
@@ -164,6 +166,7 @@
  "featured": [
   "navidad-2026",
   "capa-aurora-navidena",
+  "capa-angel-sakura",
   "capa-rosa",
   "mascota-dragon",
   "samurai"
@@ -192,6 +195,8 @@
    "name_en": "Latest",
    "name_pt": "Novidades",
    "ids": [
+    "capa-angel-sakura",
+    "capa-tarde-sakura",
     "capa-rosa",
     "capa-angel-celestial",
     "capa-angel-caido",

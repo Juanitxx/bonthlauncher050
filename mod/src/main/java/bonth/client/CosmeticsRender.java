@@ -121,6 +121,10 @@ public class CosmeticsRender {
                     matrices.push();
                     rot(matrices, 0f, 0f, 2f / 16f, swing, lean);
                     sink.part(matrices, parts.cape, pv[0], pv[1]);
+                    if (look.capeImg != null && look.imgCube != null && "Body".equals(e.getKey())) {
+                        Identifier it = CapeImages.get(look.capeImg);
+                        if (it != null) { override = it; try { sink.part(matrices, look.imgCube, pv[0], pv[1]); } finally { override = null; } }
+                    }
                     matrices.pop();
                 } else {
                     // Elitros: la misma capa se parte en dos alas que se abren al planear.
@@ -136,7 +140,10 @@ public class CosmeticsRender {
         }
     }
 
-    public static Identifier texture() { return WHITE; }
+    /** Textura con la que se dibuja la siguiente parte (la de una capa con imagen, o la blanca de los cubos). */
+    private static Identifier override;
+    static final Identifier WHITE_TEX = WHITE;
+    public static Identifier texture() { return override != null ? override : WHITE; }
 
     public static void boxes(MatrixStack.Entry en, VertexConsumer vc, int light, List<Look.Cube> cubes, float px, float py) {
         // Presupuesto por fotograma: con muchos jugadores muy detallados juntos, los ultimos se dibujan mas sencillos en vez de bajar los FPS.
@@ -145,6 +152,7 @@ public class CosmeticsRender {
         budget -= cubes.size();
         long ms = System.nanoTime() / 1_000_000L;
         for (Look.Cube c : cubes) {
+            if ((c.kind() & (1 << 30)) != 0) { imgQuad(en, vc, light, c, px, py, ms); continue; }
             int n = (c.kind() >> 14) & 63;
             if (n > 1 && ((c.kind() >> 8) & 63) != (int) ((ms / (((c.kind() >> 20) & 255) * 25L)) % n)) continue; // capa animada: solo el cuadro actual
             box(en, vc, light, c, px, py);
@@ -181,6 +189,18 @@ public class CosmeticsRender {
         if (len < 1e-9f) return;
         nx /= len; ny /= len; nz /= len;
         for (int i = 0; i < 4; i++) vert(en, vc, light, col[i], nx, ny, nz, X[i], Y[i], Z[i], i == 0 || i == 3 ? 0f : 1f, i < 2 ? 0f : 1f);
+    }
+
+    /** Capa con imagen: una sola cara por fuera con el cuadro actual de la tira (spin = cuadros, bob = ms por cuadro). */
+    private static void imgQuad(MatrixStack.Entry en, VertexConsumer vc, int light, Look.Cube c, float px, float py, long ms) {
+        float x0 = -(c.x1() - px) / 16f, x1 = -(c.x0() - px) / 16f, y0 = (py - c.y1()) / 16f, y1 = (py - c.y0()) / 16f, z = c.z1() / 16f;
+        int n = Math.max(1, (int) c.spin()), fr = (int) ((ms / Math.max(30L, (long) c.bob())) % n);
+        float v0 = fr / (float) n, v1 = (fr + 1) / (float) n;
+        // (x1 = izquierda del jugador = columna 0 de la imagen; arriba = y menor)
+        vert(en, vc, light, 0xFFFFFFFF, 0, 0, 1, x1, y0, z, 0f, v0);
+        vert(en, vc, light, 0xFFFFFFFF, 0, 0, 1, x1, y1, z, 0f, v1);
+        vert(en, vc, light, 0xFFFFFFFF, 0, 0, 1, x0, y1, z, 1f, v1);
+        vert(en, vc, light, 0xFFFFFFFF, 0, 0, 1, x0, y0, z, 1f, v0);
     }
 
     private static void boxRaw(MatrixStack.Entry en, VertexConsumer vc, int light, Look.Cube c, float px, float py) {

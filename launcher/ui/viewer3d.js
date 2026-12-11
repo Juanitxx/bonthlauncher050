@@ -48,6 +48,25 @@
     { n: [0, 1, 0], v: b => [[b[0], b[4], b[2]], [b[3], b[4], b[2]], [b[3], b[4], b[5]], [b[0], b[4], b[5]]] },
     { n: [0, -1, 0], v: b => [[b[0], b[1], b[5]], [b[3], b[1], b[5]], [b[3], b[1], b[2]], [b[0], b[1], b[2]]] }
   ];
+  // Capas con imagen (ilustraciones animadas): tira vertical de cuadros en ui/capes/<nombre>.png. spec = "nombre:cuadros:ms".
+  const CAPE_IMG = new Map(), PENDING = [];
+  function capeImg(spec) {
+    const [name, fr, ms] = String(spec).split(':');
+    if (!/^[a-z0-9-]{1,40}$/.test(name)) return null;
+    let e = CAPE_IMG.get(name);
+    if (!e) {
+      e = { px: null, w: 0, h: 0 }; CAPE_IMG.set(name, e);
+      const im = new Image();
+      im.onload = () => {
+        try { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0); e.px = cx.getImageData(0, 0, im.width, im.height).data; e.w = im.width; e.h = im.height; } catch {}
+        // las miniaturas que se hicieron sin la imagen se rehacen y se cambian en pantalla
+        const todo = PENDING.splice(0);
+        for (const t of todo) { cache.delete(t.key); const url = thumb(t.item, t.size); for (const el of document.querySelectorAll('img')) if (el.src === t.url) el.src = url; }
+      };
+      im.src = (window.CAPE_DATA && window.CAPE_DATA[name]) || ('capes/' + name + '.png');
+    }
+    return e.px ? { e, n: Math.max(1, +fr || 1), ms: Math.max(30, +ms || 180) } : null;
+  }
   const rx = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c]; };
   const ry = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]; };
   const rz = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]]; };
@@ -131,7 +150,8 @@
           const cx = (vs[0][0] + vs[2][0]) / 2, cy = (vs[0][1] + vs[2][1]) / 2, cz = (vs[0][2] + vs[2][2]) / 2;
           if (n[0] * (0 - cx) + n[1] * (0 - cy) + n[2] * (-cam - cz) <= 0) continue; // cara que mira hacia otro lado
           const light = 0.5 + 0.5 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
-          faces.push({ vs, z: cz - late * 0.45 - (b.over ? 0.6 : 0), late, light, rect: b.tex && SK ? texRect(b.tex, fi) : null, fill: `rgb(${col.map(x => Math.round(x * light)).join(',')})` });
+          const ci = b.img && fi === 1 ? capeImg(b.img) : null;
+          faces.push({ vs, z: cz - late * 0.45 - (b.over ? 0.6 : 0), late, light, ci, cf: ci ? Math.floor(now / ci.ms) % ci.n : 0, rect: b.tex && SK ? texRect(b.tex, fi) : null, fill: `rgb(${col.map(x => Math.round(x * light)).join(',')})` });
         }
       }
       // ---- Dibujo con buffer de profundidad: cada pixel muestra lo que de verdad esta mas cerca, asi que las texturas
@@ -159,7 +179,13 @@
           // coordenadas (u,v) de la cara con correccion de perspectiva
           const w0 = l0 * A[2], w1 = l1 * Bv[2], w2 = l2 * Cv[2], ws = w0 + w1 + w2;
           let r, gg, bl;
-          if (f.rect) {
+          if (f.ci) {
+            const pu = (w0 * PV[ia][0] + w1 * PV[ib][0] + w2 * PV[ic][0]) / ws, pv = (w0 * PV[ia][1] + w1 * PV[ib][1] + w2 * PV[ic][1]) / ws;
+            const E = f.ci.e, fh = Math.floor(E.h / f.ci.n);
+            const tx = Math.min(E.w - 1, Math.max(0, Math.floor((1 - pu) * E.w))), ty = f.cf * fh + Math.min(fh - 1, Math.max(0, Math.floor((1 - pv) * fh)));
+            const q = (ty * E.w + tx) * 4, m = 0.82 + 0.18 * f.light;
+            r = E.px[q] * m; gg = E.px[q + 1] * m; bl = E.px[q + 2] * m;
+          } else if (f.rect) {
             const pu = (w0 * PV[ia][0] + w1 * PV[ib][0] + w2 * PV[ic][0]) / ws, pv = (w0 * PV[ia][1] + w1 * PV[ib][1] + w2 * PV[ic][1]) / ws;
             const [sx, sy, sw, sh] = f.rect;
             const tx = Math.min(sx + sw - 1, Math.max(sx, Math.floor(sx + sw - pu * sw))), ty = Math.min(sy + sh - 1, Math.max(sy, Math.floor(sy + sh - pv * sh)));
@@ -229,7 +255,10 @@
     if (head) v.pitch = /^halo/.test(item.id) ? 0.42 : 0.26;
     v.set({ items: [item], aura: item.particle ? item.color : null });
     v.draw(performance.now() + 700, 0);
-    const url = cv.toDataURL(); cache.set(key, url); return url;
+    const url = cv.toDataURL();
+    const miss = (item.cubes || []).some(c => c.img && !capeImg(c.img));
+    if (miss) PENDING.push({ key, item, size, url }); else cache.set(key, url);
+    return url;
   }
 
   // Carga la skin de la cuenta; los muñecos (y las miniaturas) pasan a usarla.
@@ -258,7 +287,10 @@
     const vw = new Viewer(cv, { auto: false, ss: 1, yaw: 0.6, focus: { cy: 20, size: 47 } });
     vw.set({ emote: e });
     vw.draw(performance.now() + bestTime(e) * 1000, 0);
-    const url = cv.toDataURL(); cache.set(key, url); return url;
+    const url = cv.toDataURL();
+    const miss = (item.cubes || []).some(c => c.img && !capeImg(c.img));
+    if (miss) PENDING.push({ key, item, size, url }); else cache.set(key, url);
+    return url;
   }
   // Hoja de fotogramas (para el mod): `frames` imagenes del personaje con su skin y su outfit, ya sea girando (yaw) o haciendo un emote.
   function sheet({ items = [], emote = null, frames = 12, cols = 4, fw = 128, fh = 170, yawStart = 0.45, spin = false, size = 46, cy = 19 }) {

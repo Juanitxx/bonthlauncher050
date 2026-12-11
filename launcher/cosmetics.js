@@ -625,7 +625,7 @@ function lookData(equipped, extra, emoteIds, slim) {
       // Skin slim: el brazo mide 3 px en vez de 4, asi que lo que va en el brazo se acerca 1 px por el lado de afuera.
       if (slim && q.part === 'RightArm') t[0] = Math.max(f[0] + 0.4, t[0] - 1);
       if (slim && q.part === 'LeftArm') f[0] = Math.min(t[0] - 0.4, f[0] + 1);
-      cubes.push({ p: q.part, f, t, c: hexOf(q.color), ...(slot === 'cape' ? { k: 1 } : q.wing ? { k: 2 } : {}), ...(q.spin ? { s: Math.round(q.spin * 10) / 10 } : {}), ...(q.bob ? { b: q.bob } : {}), ...(q.m ? { m: q.m } : {}), ...(q.an ? { a: q.af, n: q.an, ...(q.ad ? { d: q.ad } : {}) } : {}) });
+      cubes.push({ p: q.part, f, t, c: hexOf(q.color), ...(slot === 'cape' ? { k: 1 } : q.wing ? { k: 2 } : {}), ...(q.spin ? { s: Math.round(q.spin * 10) / 10 } : {}), ...(q.bob ? { b: q.bob } : {}), ...(q.m ? { m: q.m } : {}), ...(q.an ? { a: q.af, n: q.an, ...(q.ad ? { d: q.ad } : {}) } : {}), ...(q.img ? { x: q.img } : {}) });
     }
   }
   const emotes = (emoteIds || []).map(id => allEmotes().find(e => e.id === id)).filter(Boolean).slice(0, 8)

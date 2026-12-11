@@ -28,14 +28,28 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         if (p == null || p.isInvisible()) return;
         Look al = Looks.accessories(p);
         if (al == null || al.cubeCount == 0 || !CosmeticsRender.motion(p, al)) return;
-        final RenderType rt = type();
-        if (rt == null) return;
+        if (type() == null) return;
         Hooks.hit("cosmeticsDraw");
         CosmeticsRender.draw(getParentModel(), al, poseStack,
-            (m, cubes, px, py) -> collector.submitCustomGeometry(m, rt, (entry, vc) -> CosmeticsRender.boxes(entry, vc, light, cubes, px, py)));
+            (m, cubes, px, py) -> { RenderType rt = typeFor(CosmeticsRender.texture()); if (rt != null) collector.submitCustomGeometry(m, rt, (entry, vc) -> CosmeticsRender.boxes(entry, vc, light, cubes, px, py)); });
     }
 
     private static RenderType cached;
+    private static java.lang.reflect.Method factory;
+    private static final java.util.Map<Identifier, RenderType> BY_TEX = new java.util.HashMap<>();
+
+    /** RenderType para otra textura (capas con imagen), con la misma fabrica que encontro type(). */
+    static RenderType typeFor(Identifier tex) {
+        RenderType base = type();
+        if (base == null || factory == null || tex == null || tex.equals(CosmeticsRender.WHITE_TEX)) return base;
+        RenderType r = BY_TEX.get(tex);
+        if (r != null) return r;
+        try { r = (RenderType) (factory.getParameterCount() == 1 ? factory.invoke(null, tex) : factory.invoke(null, tex, true)); } catch (Throwable t) { r = null; }
+        if (r == null) return base;
+        if (BY_TEX.size() > 64) BY_TEX.clear();
+        BY_TEX.put(tex, r);
+        return r;
+    }
     private static boolean typeLogged;
 
     /** RenderType de entidad para la textura blanca. El nombre de la fabrica cambia entre versiones: se prueban los conocidos y, si no sirve ninguno, cualquiera que parezca de entidad con una textura. */
@@ -58,7 +72,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             for (java.lang.reflect.Method m : order) {
                 try {
                     RenderType r = (RenderType) (m.getParameterCount() == 1 ? m.invoke(null, tex) : m.invoke(null, tex, true));
-                    if (r != null) { System.err.println("[Bonth] cosmetics: RenderType = RenderTypes." + m.getName()); return cached = r; }
+                    if (r != null) { System.err.println("[Bonth] cosmetics: RenderType = RenderTypes." + m.getName()); factory = m; return cached = r; }
                 } catch (Throwable ignored) { }
             }
         } catch (Throwable t) { seen.add("error: " + t); }
