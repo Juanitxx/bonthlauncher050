@@ -1,5 +1,7 @@
 {
  "_ayuda": "Precios de la tienda en Bonth Coins (BC). Cambialos aqui y sube a GitHub: el servidor se actualiza solo y los jugadores ven el cambio al reiniciar el launcher.",
+ "_expira": "Promociones con fecha de fin (hora UTC; 06:00Z = 12 am de Guatemala). Al pasar la fecha el pack, la seccion o el destacado dejan de salir; los cosmeticos siguen en la tienda normal.",
+ "expira": { "navidad-2026": "2027-01-01T06:00:00Z", "navidad": "2027-01-01T06:00:00Z", "capa-aurora-navidena": "2027-01-01T06:00:00Z" },
  "currency": "Bonth Coins",
  "buyLink": "https://discord.gg/TMe2AQu2M7",
  "packs": [

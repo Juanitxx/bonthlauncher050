@@ -45,4 +45,4 @@ const ITEMS = LIST.map(([key, id, name, o = {}]) => ({ id, slot: 'cape', name, c
 // Capas de paises en alta definicion (60x96, banderas redibujadas con escudos suaves).
 const FLAGS = require('./flags-art.json');
 const flagCape = k => (FLAGS[k] ? capeOf(k, FLAGS) : null);
-module.exports = { ITEMS, NAMES, flagCape };
+module.exports = { ITEMS, NAMES, flagCape, capeOf };

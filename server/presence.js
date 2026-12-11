@@ -71,6 +71,8 @@ const ADMIN_FILE = process.env.ADMIN_FILE || path.join(__dirname, 'admin.json');
 let admin = { coins: {}, grants: {}, codes: {} };
 let state = { uses: {}, bought: {}, codeCoins: {}, spent: {}, log: [], seen: {}, social: { friends: {}, req: {}, chats: {}, read: {} } };
 let STORE = { items: {}, emotes: {}, bundles: [], packs: [], featured: [], sections: [] };
+// Promociones con fecha de fin (store.json "expira": id -> fecha ISO). Pasada la fecha, el pack/seccion/destacado ya no sale.
+const expired = id => { const t = STORE.expira && STORE.expira[id]; return !!t && Date.now() >= Date.parse(t); };
 try { STORE = { ...STORE, ...JSON.parse(fs.readFileSync(path.join(__dirname, 'store.json'), 'utf8')) }; } catch (e) { console.log('Aviso: store.json invalido', e.message); }
 const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
 const lowerKeys = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => !k.startsWith('_')).map(([k, v]) => [key(k), v]));
@@ -190,7 +192,9 @@ http.createServer(async (req, res) => {
       return reply(200, { players: out });
     }
     if (req.method === 'GET' && url.pathname === '/store') {
-      const visible = id => items.has(id), out = { ...STORE };
+      const visible = id => items.has(id), out = { ...STORE }, live = x => !expired(typeof x === 'string' ? x : x && x.id);
+      out.bundles = (STORE.bundles || []).filter(live); out.sections = (STORE.sections || []).filter(live); out.featured = (STORE.featured || []).filter(live);
+      delete out.expira; delete out._expira;
       out.items = Object.fromEntries(Object.entries(STORE.items || {}).filter(([id]) => !id.startsWith('_') && visible(id)));
       out.emotes = Object.fromEntries(Object.entries(STORE.emotes || {}).filter(([id]) => emoteMap.has(id)));
       delete out._ayuda;
@@ -316,7 +320,7 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/buy') {
       await ready;
       const id = String(b.id || ''), g = grantOf(k), own = OWNERS.has(k);
-      const bundle = (STORE.bundles || []).find(x => x.id === id);
+      const bundle = (STORE.bundles || []).find(x => x.id === id && !expired(x.id));
       let price, addI = [], addE = [];
       if (bundle) { price = Number(bundle.price); addI = (bundle.items || []).filter(x => items.has(x)); addE = (bundle.emotes || []).filter(x => emoteMap.has(x)); }
       else if (STORE.items[id] !== undefined && items.has(id)) { price = Number(STORE.items[id]); addI = [id]; }

@@ -1,7 +1,7 @@
 {
   "news": [
     {
-      "id": "navidad-2026", "date": "09/12/2026",
+      "id": "navidad-2026", "date": "09/12/2026", "until": "2027-01-01T06:00:00Z",
       "image": "https://raw.githubusercontent.com/Juanitxx/bonthlauncher050/main/content/news/christmas-2026.png",
       "title": "Código CHRISTMAS: capa gratis", "title_en": "Code CHRISTMAS: free cape", "title_pt": "Código CHRISTMAS: capa grátis",
       "text": "Canjea CHRISTMAS y llévate la Christmas Aurora Cape 2026.", "text_en": "Redeem CHRISTMAS and get the Christmas Aurora Cape 2026.", "text_pt": "Resgate CHRISTMAS e ganhe a Christmas Aurora Cape 2026.",
@@ -36,8 +36,7 @@
       "actions": [
         { "type": "link", "url": "https://discord.gg/TMe2AQu2M7", "label": "Unirme al Discord", "label_en": "Join the Discord", "label_pt": "Entrar no Discord" }
       ]
-    },
-    { "id": "bienvenida", "title": "Bienvenido a Bonth Client", "title_en": "Welcome to Bonth Client", "title_pt": "Bem-vindo ao Bonth Client", "text": "Menu propio, HUD, cosmeticos y emotes en cada version.", "text_en": "Custom menu, HUD, cosmetics and emotes on every version.", "text_pt": "Menu próprio, HUD, cosméticos e emotes em cada versão.", "image": "", "link": "" }
+    }
   ],
   "cosmetics": [],
   "emotes": []

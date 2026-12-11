@@ -47,7 +47,7 @@ add('alas-mariposa-noche', 'back', 'Alas de mariposa nocturna', 'Night butterfly
 const C = R.cloth;
 const stripes = (a, b, n = 10) => (p, u, v) => (Math.floor(u * n) % 2 ? b : a);
 add('capa-azul-real', 'cape', 'Capa azul real', 'Royal blue cape', 'Capa azul real', C({ top: '#2f56d6', bot: '#0b1a5e', trim: '#f6f2ea', collar: '#f6f2ea' }));
-add('capa-early-tester', 'cape', 'Capa Early Tester', 'Early Tester cape', 'Capa Early Tester', R.earlyCape());
+add('capa-early-tester', 'cape', 'Capa Early Tester', 'Early Tester cape', 'Capa Early Tester', require('./capesart').capeOf('early-tester'));
 add('capa-carmesi', 'cape', 'Capa carmesi', 'Crimson cape', 'Capa carmesim', C({ top: '#c0182a', bot: '#4a0710', trim: '#f2c94c', collar: '#f2c94c' }));
 add('capa-esmeralda', 'cape', 'Capa esmeralda', 'Emerald cape', 'Capa esmeralda', C({ top: '#19b57a', bot: '#054030', trim: '#e9d98a', collar: '#e9d98a' }));
 add('capa-negra', 'cape', 'Capa negra elegante', 'Elegant black cape', 'Capa preta elegante', C({ top: '#2a2a33', bot: '#08080b', trim: '#c7ced9', collar: '#c7ced9', wave: 0.38 }));

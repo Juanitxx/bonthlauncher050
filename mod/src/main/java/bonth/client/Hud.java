@@ -45,6 +45,7 @@ public class Hud {
         for (Module m : Module.values()) if (m.hud && m.on() && !(m == Module.SATURATION && !m.flag("text"))) draw(c, m, false);
         if (Module.SATURATION.on()) saturationBar(c, mc);
         Waypoints.render(c);
+        HitRange.render(c);
         Hitboxes.render(c);
         Capturas.render(c);
     }
@@ -156,7 +157,7 @@ public class Hud {
             case CLOCK -> lines.add(LocalTime.now().format(DateTimeFormatter.ofPattern(m.flag("h24") ? "HH:mm" : "hh:mm a")));
             case MEMORY -> {
                 Runtime r = Runtime.getRuntime();
-                lines.add("RAM " + (r.totalMemory() - r.freeMemory()) / 1048576 + " MB");
+                long mb = (r.totalMemory() - r.freeMemory()) / 1048576; lines.add("RAM " + (mb >= 1024 ? String.format(java.util.Locale.ROOT, "%.1f GB", mb / 1024.0) : mb + " MB"));
             }
             case BIOME -> {
                 String name = mc.world == null ? "?" : mc.world.getBiome(p.getBlockPos()).getKey().map(k -> k.getValue().getPath()).orElse("?");
@@ -270,7 +271,16 @@ public class Hud {
         List<ItemStack> stacks = new ArrayList<>();
         java.util.HashSet<Item> seen = new java.util.HashSet<>();
         for (Item it : COOLDOWN_ITEMS) if (seen.add(it)) stacks.add(new ItemStack(it));
-        for (int i = 0; i < 9; i++) { ItemStack s = p.getInventory().getStack(i); if (!s.isEmpty() && seen.add(s.getItem())) stacks.add(s); }
+        // todo el inventario (no solo la barra) y cualquier objeto que tenga cooldown aunque no lo lleves
+        for (int i = 0; i < p.getInventory().size(); i++) { ItemStack s = p.getInventory().getStack(i); if (!s.isEmpty() && seen.add(s.getItem())) stacks.add(s); }
+        try {
+            Object mgr = p.getItemCooldownManager();
+            for (Class<?> k = mgr.getClass(); k != null && k != Object.class; k = k.getSuperclass()) for (java.lang.reflect.Field f : k.getDeclaredFields()) {
+                if (!java.util.Map.class.isAssignableFrom(f.getType())) continue;
+                f.setAccessible(true);
+                for (Object key : ((java.util.Map<?, ?>) f.get(mgr)).keySet()) if (key instanceof Item it2 && seen.add(it2)) stacks.add(new ItemStack(it2));
+            }
+        } catch (Throwable ignored) {}
         ItemStack off = p.getOffHandStack();
         if (!off.isEmpty() && seen.add(off.getItem())) stacks.add(off);
         List<Object[]> rows = new ArrayList<>(); // {ItemStack, texto, color}

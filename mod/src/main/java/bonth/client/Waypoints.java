@@ -41,13 +41,10 @@ public class Waypoints {
         return new double[]{a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t};
     }
 
-    /** Dibuja las marcas: un haz de luz como el de un beacon (del color del waypoint) anclado al bloque, el contorno del bloque y el nombre. Todo se proyecta con la camara real, asi no se mueve al acercarte. */
-    public static void render(DrawContext c) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.world == null || !Module.WAYPOINTS.on() || !Module.WAYPOINTS.flag("world")) return;
+    /** Prepara la camara para pasar puntos del mundo a la pantalla (waypoints y hit range). */
+    static boolean setupCamera(DrawContext c, MinecraftClient mc) {
         Camera cam = mc.gameRenderer.getCamera();
-        if (cam == null) return;
-        String dim = dimension(mc);
+        if (cam == null) return false;
         W = c.getScaledWindowWidth(); H = c.getScaledWindowHeight();
         double fovDeg = fov > 1 ? fov : mc.options.getFov().getValue();
         tv = Math.tan(Math.toRadians(fovDeg) / 2); th = tv * W / (double) H;
@@ -57,6 +54,18 @@ public class Waypoints {
         ux = -rz * fy; uy = rz * fx - rx * fz; uz = rx * fy;
         Vec3d eye = Compat.camPos(cam);
         ex = eye.x; ey = eye.y; ez = eye.z;
+        return true;
+    }
+
+    /** {x, y, profundidad} en pantalla, o null si queda detras de la camara. */
+    static double[] project(double x, double y, double z) { return proj(x, y, z); }
+
+    /** Dibuja las marcas: un haz de luz como el de un beacon (del color del waypoint) anclado al bloque, el contorno del bloque y el nombre. Todo se proyecta con la camara real, asi no se mueve al acercarte. */
+    public static void render(DrawContext c) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null || mc.world == null || !Module.WAYPOINTS.on() || !Module.WAYPOINTS.flag("world")) return;
+        if (!setupCamera(c, mc)) return;
+        String dim = dimension(mc);
         int top = 320; // altura fija: getTopY() cambia entre versiones
         for (Config.Waypoint w : Config.data.waypoints) {
             if (!w.enabled || !w.dim.equals(dim)) continue;

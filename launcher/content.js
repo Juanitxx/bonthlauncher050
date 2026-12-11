@@ -31,7 +31,8 @@ function trs(o) { const r = {}; for (const l of ['en', 'pt']) { const x = { titl
 const IMG = /^https:\/\/(raw\.githubusercontent\.com|user-images\.githubusercontent\.com)\//;
 async function news(dir) {
   const c = await raw(dir);
-  return (Array.isArray(c.news) ? c.news : []).slice(0, 24).map((n, i) => ({ id: txt(n.id || i, 30), title: txt(n.title, 80), text: txt(n.text, 160),
+  // "until": fecha ISO en la que la noticia deja de salir (promociones con fin)
+  return (Array.isArray(c.news) ? c.news : []).filter(n => !(n && n.until && Date.now() >= Date.parse(n.until))).slice(0, 24).map((n, i) => ({ id: txt(n.id || i, 30), title: txt(n.title, 80), text: txt(n.text, 160),
     tr: trs(n), image: IMG.test(n.image || '') ? n.image : '', link: /^https:\/\//i.test(n.link || '') ? n.link : '', body: txt(n.body, 1500), date: txt(n.date, 20),
     // Botones de la noticia: canjear un codigo, ver algo en la tienda, abrir un link o elegir una version
     actions: (Array.isArray(n.actions) ? n.actions : []).slice(0, 3).map(a => ({ type: txt(a.type, 10), code: txt(a.code, 24), id: txt(a.id, 60), url: /^https:\/\//i.test(a.url || '') ? a.url : '', label: txt(a.label, 40), label_en: txt(a.label_en, 40), label_pt: txt(a.label_pt, 40) }))
