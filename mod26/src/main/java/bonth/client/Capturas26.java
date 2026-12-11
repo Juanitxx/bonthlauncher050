@@ -64,7 +64,7 @@ public class Capturas26 {
     private static void copy(Minecraft mc, File f) {
         new Thread(() -> {
             try {
-                if (!System.getProperty("os.name", "").toLowerCase().contains("win")) throw new IllegalStateException("solo ruta");
+                if (copyImageNative(f)) { status = "Captura copiada"; shownAt = System.currentTimeMillis(); return; }
                 java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(f);
                 java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new ImgSel(img), null);
                 status = "Captura copiada";
@@ -86,5 +86,26 @@ public class Capturas26 {
         g.fill(x, y + 6, x + 2, y + h - 6, 0xFFD42A2A);
         g.text(mc.font, title, x + 10, y + 6, 0xFFFFFFFF);
         if (last != null && (status.isEmpty() || status.startsWith("Captura copiada") || status.startsWith("Ruta"))) g.text(mc.font, keys, x + 10, y + 20, 0xFF8EC5FF);
+    }
+
+    /** Copia la imagen (no la ruta) con la herramienta del sistema: Minecraft corre sin AWT, asi que el portapapeles de Java no sirve. */
+    static boolean copyImageNative(File f) {
+        try {
+            String os = System.getProperty("os.name", "").toLowerCase();
+            String p = f.getAbsolutePath();
+            ProcessBuilder pb;
+            if (os.contains("win")) {
+                String ps = "Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing; "
+                    + "$i = [System.Drawing.Image]::FromFile('" + p.replace("'", "''") + "'); [System.Windows.Forms.Clipboard]::SetImage($i); $i.Dispose()";
+                pb = new ProcessBuilder("powershell.exe", "-NoProfile", "-NonInteractive", "-STA", "-WindowStyle", "Hidden", "-Command", ps);
+            } else if (os.contains("mac")) {
+                pb = new ProcessBuilder("osascript", "-e", "set the clipboard to (read (POSIX file \"" + p.replace("\"", "\\\"") + "\") as \u00abclass PNGf\u00bb)");
+            } else {
+                pb = new ProcessBuilder("sh", "-c", "xclip -selection clipboard -t image/png -i \"$0\" || wl-copy --type image/png < \"$0\"", p);
+            }
+            Process pr = pb.redirectErrorStream(true).start();
+            pr.getInputStream().readAllBytes();
+            return pr.waitFor(15, java.util.concurrent.TimeUnit.SECONDS) && pr.exitValue() == 0;
+        } catch (Throwable t) { return false; }
     }
 }
