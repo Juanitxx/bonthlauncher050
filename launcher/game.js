@@ -93,6 +93,18 @@ async function fabricProfile(root, version) {
   return profile.id;
 }
 
+// Mods de rendimiento que NO cambian como se juega (solo hacen que el juego vaya mas fluido / use menos memoria).
+// Cada uno se instala solo si existe para esa version; si no, se salta sin romper nada.
+// - sodium: render mucho mas rapido (mismo aspecto)          - lithium: logica del juego optimizada (mismo comportamiento)
+// - ferrite-core: menos memoria                               - immediatelyfast: dibuja HUD, texto y mapas mas rapido
+// - entityculling: no dibuja entidades que no se ven          - moreculling: no dibuja caras de bloques ocultas
+// - modernfix: arranque mas rapido y menos memoria            - dynamic-fps: baja los FPS cuando la ventana no esta enfocada o minimizada
+// - fastquit: salir de un mundo sin esperar al guardado
+// En 26.x el render cambio por completo: solo van los que no tocan el render (los demas pueden tirar el juego).
+const PERF_MODS = version => /^26\./.test(version)
+  ? ['lithium', 'ferrite-core', 'modernfix', 'fastquit']
+  : ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'moreculling', 'modernfix', 'dynamic-fps', 'fastquit'];
+
 function readMeta(dir) {
   try { return JSON.parse(fs.readFileSync(path.join(dir, 'bonth-mods.json'), 'utf8')); } catch { return {}; }
 }
@@ -107,11 +119,19 @@ async function installMod(root, version, loader, id, seen = new Set(), dirLoader
   if (!list.length) throw new Error(`Ese mod no tiene version para ${version} ${loader}`);
   const file = list[0].files.find(f => f.primary) || list[0].files[0];
   const target = path.join(instanceDir(root, version, dirLoader), 'mods', path.basename(file.filename));
-  if (!fs.existsSync(target)) await download(file.url, target);
+  // si lo desactivaste (.disabled) no se vuelve a bajar
+  if (!fs.existsSync(target) && !fs.existsSync(target + '.disabled')) await download(file.url, target);
   const info = await json(`https://api.modrinth.com/v2/project/${encodeURIComponent(id)}`);
   const index = path.join(path.dirname(target), 'bonth-mods.json');
   const meta = readMeta(path.dirname(target));
-  meta[path.basename(target)] = { title: info.title, icon: info.icon_url, id: info.id, desc: info.description, ver: list[0].version_number };
+  // Si el mod se actualizo, se borra el archivo viejo (dos copias del mismo mod no dejan abrir el juego)
+  for (const [f, m] of Object.entries(meta)) {
+    if (m && m.id === info.id && f !== path.basename(target)) {
+      for (const g of [f, f + '.disabled']) fs.rmSync(path.join(path.dirname(target), g), { force: true });
+      delete meta[f];
+    }
+  }
+  meta[path.basename(target)] = { title: info.title, icon: info.icon_url, id: info.id, slug: info.slug, desc: info.description, ver: list[0].version_number };
   fs.writeFileSync(index, JSON.stringify(meta));
   for (const d of list[0].dependencies) if (d.dependency_type === 'required' && d.project_id) await installMod(root, version, loader, d.project_id, seen, dirLoader);
 }
@@ -174,6 +194,7 @@ function setOption(dir, key, value) {
 async function play({ root, auth, accounts, settings, bundled, uploads, log, progress, ready, prepare, started, closed }) {
   const { version, loader, ram } = settings, eff = settings.effective || {};
   const dir = instanceDir(root, version, loader);
+  const maxMb = eff.ramMb ? Math.max(1024, Math.round(eff.ramMb)) : Math.max(1, ram) * 1024;
   // El Bonth Mod funciona en Vanilla y en Fabric: Vanilla arranca con Fabric por debajo (solo Bonth + Fabric API) pero conserva su propia carpeta de juego.
     const bonthJar = loader !== 'forge' ? modJar(bundled, version) : null;
   const bonth = !!bonthJar;
@@ -193,8 +214,13 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
   const opts = {
     root, authorization: auth, javaPath,
     version: { number: version, type: 'release' },
-    memory: { max: eff.ramMb ? `${Math.max(1024, Math.round(eff.ramMb))}M` : `${ram}G`, min: '1G' },
+    memory: { max: `${maxMb}M`, min: `${Math.min(maxMb, 2048)}M` },
     customArgs: [`-XX:ErrorFile=${path.join(dir, 'logs', 'hs_err_%p.log')}`, '-XX:+UnlockExperimentalVMOptions', '-XX:+UseG1GC', '-XX:G1NewSizePercent=20', '-XX:G1ReservePercent=20', '-XX:MaxGCPauseMillis=50',
+      // Recolector de memoria con pausas cortas (menos tirones), sin cambiar nada del juego
+      '-XX:+ParallelRefProcEnabled', '-XX:+DisableExplicitGC', '-XX:G1HeapRegionSize=16M', '-XX:G1MixedGCCountTarget=4', '-XX:InitiatingHeapOccupancyPercent=15',
+      '-XX:G1MixedGCLiveThresholdPercent=90', '-XX:G1RSetUpdatingPauseTimePercent=5', '-XX:SurvivorRatio=32', '-XX:MaxTenuringThreshold=1', '-XX:+PerfDisableSharedMem', '-XX:+UseStringDeduplication',
+      // Java 25 (26.x): objetos mas pequenos en memoria
+      ...(/^26\./.test(version) ? ['-XX:+UseCompactObjectHeaders'] : []),
       // 26.x (Java 25, LWJGL 3.4): sin esto LWJGL usa su modo viejo de memoria (sun.misc.Unsafe), el que sale en el aviso del log.
       ...(/^26\./.test(version) ? ['--enable-native-access=ALL-UNNAMED'] : [])],
     overrides: { gameDirectory: dir },
@@ -218,10 +244,19 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
   // En 26.x solo van los que no tocan el render: Lithium (logica del juego, menos tirones) y FerriteCore (menos memoria = menos pausas del recolector).
   if (runLoader === 'fabric') { // siempre activado (ya no se puede apagar)
     progress('Instalando mejoras de FPS...', 34);
-    const perf = /^26\./.test(version) ? ['lithium', 'ferrite-core'] : ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling'];
+    const perf = PERF_MODS(version);
+    // Se revisan actualizaciones una vez al dia; los demas arranques no esperan a Modrinth.
+    const cacheFile = path.join(dir, 'mods', '.bonth-perf.json');
+    let cache = {}; try { cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch {}
+    const meta = readMeta(path.join(dir, 'mods')), have = id => Object.entries(meta).some(([f, m]) => m && (m.slug === id || m.id === id || (m.title || '').toLowerCase().replace(/\s+/g, '-') === id) && (fs.existsSync(path.join(dir, 'mods', f)) || fs.existsSync(path.join(dir, 'mods', f + '.disabled'))));
+    const day = 864e5, now = Date.now();
+    // Uno por uno: todos escriben la misma lista de mods (bonth-mods.json)
     for (const id of perf) {
-      try { await installMod(root, version, 'fabric', id, new Set(), loader); } catch (e) { log(`Mejora de FPS omitida (${id}): ${e.message}`); }
+      if (cache[id] && now - cache[id].at < day && (cache[id].none || have(id))) continue;
+      try { await installMod(root, version, 'fabric', id, new Set(), loader); cache[id] = { at: now, ok: true }; }
+      catch (e) { cache[id] = { at: now, none: /no tiene version/.test(e.message) }; log(`Mejora de FPS omitida (${id}): ${e.message}`); }
     }
+    try { fs.writeFileSync(cacheFile, JSON.stringify(cache)); } catch {}
   }
   // Primera vez en esta instancia: GUI scale en 2 y sin limite de FPS ni VSync.
   const initFile = path.join(dir, '.bonth-init');
@@ -245,6 +280,8 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
   log('Iniciando Minecraft...'); progress('Iniciando Minecraft...', 90);
   const child = await client.launch(opts);
   if (!child) throw new Error('Minecraft no pudo iniciar');
+  // Mas prioridad de CPU para el juego (Windows: por encima de lo normal) = FPS mas estables
+  try { require('os').setPriority(child.pid, require('os').constants.priority.PRIORITY_ABOVE_NORMAL); } catch {}
   if (started) started(child.pid);
 }
 
