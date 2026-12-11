@@ -37,6 +37,7 @@
   "capa-aurora-navidena": 1200,
   "capa-angel-sakura": 1500,
   "capa-tarde-sakura": 1500,
+  "capa-anime-girl": 1500,
   "capa-rosa": 1000,
   "capa-angel-celestial": 900,
   "capa-angel-caido": 900,
@@ -197,6 +198,7 @@
    "ids": [
     "capa-angel-sakura",
     "capa-tarde-sakura",
+    "capa-anime-girl",
     "capa-rosa",
     "capa-angel-celestial",
     "capa-angel-caido",
