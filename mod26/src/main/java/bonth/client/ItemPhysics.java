@@ -5,7 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
-import org.joml.Quaternionf;
+import org.joml.Matrix4f;
 
 import java.util.HashMap;
 
@@ -59,14 +59,14 @@ public final class ItemPhysics {
         float yaw = (float) Math.toRadians((d[2] * 47) % 360);
         if (ground) {
             m.translate(0.0F, -bobY - (block ? 0.0F : 0.13F), 0.0F);
-            m.mulPose(new Quaternionf().rotationY(yaw));
-            if (!block) m.mulPose(new Quaternionf().rotationX((float) (Math.PI / 2)));
+            m.mulPose(new Matrix4f().rotationY(yaw));
+            if (!block) m.mulPose(new Matrix4f().rotationX((float) (Math.PI / 2)));
         } else {
             m.translate(0.0F, -bobY, 0.0F);
             double speed = Module.ITEMPHYSICS.num("speed");
             float t = (float) ((System.nanoTime() / 1.0e9 * speed * Math.PI * 2 + d[2]) % (Math.PI * 2));
-            m.mulPose(new Quaternionf().rotationY(yaw));
-            m.mulPose(new Quaternionf().rotationX(t));
+            m.mulPose(new Matrix4f().rotationY(yaw));
+            m.mulPose(new Matrix4f().rotationX(t));
         }
         return true;
     }

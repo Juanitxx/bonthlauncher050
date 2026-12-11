@@ -4,6 +4,7 @@ import bonth.client.ItemPhysics;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
+import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,4 +22,8 @@ public class ItemPhysicsMixin {
 
     @WrapOperation(method = "submit", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;mulPose(Lorg/joml/Quaternionf;)V", ordinal = 0), require = 0)
     private void bonth$rotF(PoseStack m, Quaternionf q, Operation<Void> op) { if (!ItemPhysics.rotate(m)) op.call(m, q); }
+
+    // 26.3+: PoseStack ya no recibe cuaterniones, el giro llega como matriz
+    @WrapOperation(method = "submit", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;mulPose(Lorg/joml/Matrix4fc;)V", ordinal = 0), require = 0)
+    private void bonth$rotM(PoseStack m, Matrix4fc q, Operation<Void> op) { if (!ItemPhysics.rotate(m)) op.call(m, q); }
 }
