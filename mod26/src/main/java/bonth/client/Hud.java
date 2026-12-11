@@ -353,7 +353,8 @@ public class Hud {
         if (p.isCreative() || p.isSpectator() || p.getVehicle() instanceof net.minecraft.world.entity.LivingEntity) return;
         float sat = Compat.saturation(p);
         if (sat <= 0) return;
-        int left = c.guiWidth() / 2 + 82, y = c.guiHeight() - 39;
+        // en la fila de arriba de la comida (y una mas arriba si estan las burbujas de aire)
+        int left = c.guiWidth() / 2 + 82, y = c.guiHeight() - 49 - (p.getAirSupply() < p.getMaxAirSupply() ? 10 : 0);
         for (int i = 0; i < 10; i++) {
             float have = sat - i * 2;
             if (have <= 0) break;

@@ -325,7 +325,8 @@ public class Hud {
         if (p.isCreative() || p.isSpectator() || p.getVehicle() instanceof net.minecraft.entity.LivingEntity) return;
         float sat = p.getHungerManager().getSaturationLevel();
         if (sat <= 0) return;
-        int left = c.getScaledWindowWidth() / 2 + 82, y = c.getScaledWindowHeight() - 39;
+        // en la fila de arriba de la comida (y una mas arriba si estan las burbujas de aire)
+        int left = c.getScaledWindowWidth() / 2 + 82, y = c.getScaledWindowHeight() - 49 - (p.getAir() < p.getMaxAir() ? 10 : 0);
         for (int i = 0; i < 10; i++) {
             float have = sat - i * 2;
             if (have <= 0) break;

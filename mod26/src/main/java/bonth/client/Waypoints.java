@@ -59,6 +59,8 @@ public class Waypoints {
 
     /** {x, y, profundidad} en pantalla, o null si queda detras de la camara. */
     static double[] project(double x, double y, double z) { return proj(x, y, z); }
+    /** Posicion de la camara (la que dejo setupCamera). */
+    static double[] cam() { return new double[]{ex, ey, ez}; }
 
     /** Dibuja las marcas: un haz de luz como el de un beacon (del color del waypoint) anclado al bloque, el contorno del bloque y el nombre. Todo se proyecta con la camara real, asi no se mueve al acercarte. */
     public static void render(GuiGraphicsExtractor c) {
