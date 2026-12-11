@@ -61,10 +61,12 @@ public class Badge {
 
     public static Text add(String name, Text original) {
         String self = MinecraftClient.getInstance().getSession().getUsername();
-        if (original != null && original.getString().startsWith("\uE000")) return original;
         if (Module.NICKHIDER.on() && name.equalsIgnoreCase(self)) return Text.literal(nick());
-        Looks.Remote rm = Looks.REMOTE.get(name.toLowerCase());
-        if (!name.equalsIgnoreCase(self) && !USERS.contains(name.toLowerCase()) && !(rm != null && rm.bonth)) return original;
+        // Primero lo barato (con mucha gente esto se llama miles de veces por segundo): si no es de Bonth, no se toca el texto
+        String low = name.toLowerCase();
+        Looks.Remote rm = Looks.REMOTE.get(low);
+        if (!name.equalsIgnoreCase(self) && !USERS.contains(low) && !(rm != null && rm.bonth)) return original;
+        if (original != null && original.getString().startsWith("\uE000")) return original;
         Text icon = Text.literal("\uE000").styled(s -> Compat.font(s, "bonthclient:badge").withColor(Formatting.WHITE));
         return Text.empty().append(icon).append(" ").append(original);
     }

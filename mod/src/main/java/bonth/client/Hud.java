@@ -51,12 +51,21 @@ public class Hud {
     }
 
     /** Dibuja un modulo con su tamano y devuelve {ancho, alto} ya escalados. */
+    private static final java.util.EnumMap<Module, int[]> LAST = new java.util.EnumMap<>(Module.class);
+
     public static int[] draw(DrawContext c, Module m, boolean editing) {
         float sc = (float) m.num("scale");
-        Compat.push(c, m.state().x, m.state().y, sc);
+        // Que nunca quede fuera de la pantalla (con escala de GUI grande o ventana chica las posiciones guardadas pueden quedar afuera)
+        Config.State st = m.state();
+        int[] last = LAST.getOrDefault(m, new int[]{20, 20});
+        int x = Math.max(0, Math.min(st.x, c.getScaledWindowWidth() - Math.max(1, last[0]))), y = Math.max(0, Math.min(st.y, c.getScaledWindowHeight() - Math.max(1, last[1])));
+        if (editing) { st.x = x; st.y = y; }
+        Compat.push(c, x, y, sc);
         int[] size = content(c, m, editing);
         Compat.pop(c);
-        return new int[]{Math.round(size[0] * sc), Math.round(size[1] * sc)};
+        int[] out = new int[]{Math.round(size[0] * sc), Math.round(size[1] * sc)};
+        if (out[0] > 0 && out[1] > 0) LAST.put(m, out);
+        return out;
     }
 
     private static int textColor(Module m) { return Config.COLORS[Math.floorMod((int) m.num("color"), Config.COLORS.length)]; }
@@ -293,6 +302,7 @@ public class Hud {
         if (rows.isEmpty() && editing) {
             rows.add(new Object[]{new ItemStack(Items.ENDER_PEARL), "4.2s", col});
             rows.add(new Object[]{new ItemStack(Items.GOLDEN_APPLE), "0.8s", 0xFF55FF55});
+            rows.add(new Object[]{new ItemStack(Items.SHIELD), "3.5s", col});
         }
         if (rows.isEmpty()) return new int[]{0, 0};
         int w = 0, rowH = 22;

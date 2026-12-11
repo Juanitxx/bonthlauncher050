@@ -69,10 +69,12 @@ public class Badge {
 
     public static Component add(String name, Component original) {
         String self = Accounts.user();
-        if (original != null && V264.str(original).startsWith("\uE000")) return original;
         if (Module.NICKHIDER.on() && name.equalsIgnoreCase(self)) return Component.literal(nick());
-        Looks.Remote rm = Looks.REMOTE.get(name.toLowerCase());
-        if (!name.equalsIgnoreCase(self) && !USERS.contains(name.toLowerCase()) && !(rm != null && rm.bonth)) return original;
+        // Primero lo barato (con mucha gente esto se llama miles de veces por segundo): si no es de Bonth, no se toca el texto
+        String low = name.toLowerCase();
+        Looks.Remote rm = Looks.REMOTE.get(low);
+        if (!name.equalsIgnoreCase(self) && !USERS.contains(low) && !(rm != null && rm.bonth)) return original;
+        if (original != null && V264.str(original).startsWith("\uE000")) return original;
         Component icon = Component.literal("\uE000").withStyle(s -> Compat.font(s, "bonthclient:badge").withColor(ChatFormatting.WHITE));
         return Component.empty().append(icon).append(" ").append(original);
     }

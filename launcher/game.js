@@ -103,7 +103,7 @@ async function fabricProfile(root, version) {
 // En 26.x el render cambio por completo: solo van los que no tocan el render (los demas pueden tirar el juego).
 const PERF_MODS = version => /^26\./.test(version)
   ? ['lithium', 'ferrite-core', 'modernfix', 'fastquit']
-  : ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'moreculling', 'modernfix', 'dynamic-fps', 'fastquit'];
+  : ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'moreculling', 'modernfix', 'dynamic-fps', 'fastquit', 'badoptimizations'];
 
 function readMeta(dir) {
   try { return JSON.parse(fs.readFileSync(path.join(dir, 'bonth-mods.json'), 'utf8')); } catch { return {}; }

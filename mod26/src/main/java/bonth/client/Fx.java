@@ -34,6 +34,7 @@ public class Fx {
     public static void tick(Minecraft mc) {
         Emotes.tick(mc);
         Cloud.tick(mc);
+        ItemPhysics.tick(mc);
         if (mc.level == null || mc.player == null) return;
         t++;
         if (t % 3 != 0) return;

@@ -12,7 +12,8 @@
     "ScreenBackgroundMixin",
     "SplashOverlayMixin",
     "WindowMixin",
-    "KeyMappingMixin"
+    "KeyMappingMixin",
+    "ItemPhysicsMixin"
   ],
   "injectors": {
     "defaultRequire": 0
