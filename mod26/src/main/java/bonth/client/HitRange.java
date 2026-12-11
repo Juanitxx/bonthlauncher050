@@ -31,6 +31,7 @@ public class HitRange {
         float pt = (float) Math.min(1.0, (now - tickAt) / 50_000_000.0);
         Vec3 eye = mc.player.getEyePosition(pt);
         int shown = 0;
+        if (Module.HITRANGE.flag("self")) { Vec3 me = mc.player.getPosition(pt); circle(c, mc, mc.player.getId(), me.x, me.y + 0.02, me.z, REACH, 0xFF5AB4FF); }
         for (Player p : mc.level.players()) {
             if (p == mc.player || p.isInvisible() || !p.isAlive() || p.isSpectator()) continue;
             if (mc.player.distanceToSqr(p) > RANGE * RANGE || ++shown > MAXP) continue;
