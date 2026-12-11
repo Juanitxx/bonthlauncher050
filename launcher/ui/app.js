@@ -687,14 +687,17 @@ function thanks(coins, items) {
   d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }
 function openCoins() {
+  // La compra de Bonth Coins llega pronto; mientras tanto se consiguen en sorteos del Discord y con codigos
   const d = $('#shopDlg'), packs = (shop && shop.packs) || [];
-  const link = (shop && shop.buyLink) || 'https://discord.gg/TMe2AQu2M7', go = () => api.openExternal(link);
-  const how = el('div', { className: 'howBuy' }, el('p', { className: 'help', textContent: t('shop.howCoins') }), el('button', { className: 'primary', textContent: t('shop.buyCoins'), onclick: go }));
+  const discord = () => api.openExternal('https://discord.gg/TMe2AQu2M7');
+  const how = el('div', { className: 'howBuy soon' }, el('b', { textContent: t('shop.soonTitle') }), el('p', { className: 'help', textContent: t('shop.soonText') }),
+    el('div', { className: 'row center' }, el('button', { className: 'primary', textContent: t('shop.giveaways'), onclick: discord }),
+      el('button', { className: 'soft', textContent: t('shop.redeem'), onclick: () => { d.close(); window.openSettings ? window.openSettings('codes') : go('settings'); } })));
   d.replaceChildren(el('div', { className: 'coinsDlg' }, el('div', { className: 'coinsHead' }, coin('huge'), el('div', {}, el('h2', { textContent: 'Bonth Coins' }), el('p', { className: 'muted', textContent: t('shop.coinsSub') }))),
-    el('div', { className: 'packs' }, ...packs.map((p, i) => el('div', { className: 'pack click' + (p.tag ? ' ' + p.tag : ''), title: t('shop.buyCoins'), onclick: go }, p.tag ? el('i', { className: 'ptag', textContent: t('shop.tag.' + p.tag) }) : null,
+    el('div', { className: 'packs' }, ...packs.map((p, i) => el('div', { className: 'pack disabled' + (p.tag ? ' ' + p.tag : ''), title: t('shop.soonTitle') }, el('i', { className: 'ptag soonTag', textContent: t('shop.soon') }),
       el('div', { className: 'stack s' + Math.min(5, i + 1) }, ...Array.from({ length: Math.min(5, i + 1) }, () => coin())),
       el('b', { className: 'amt', textContent: fmtCoins(p.coins + (p.bonus || 0)) }), p.bonus ? el('small', { className: 'bonus', textContent: '+' + fmtCoins(p.bonus) + ' ' + t('shop.bonus') }) : el('small', { className: 'bonus muted', textContent: ' ' }),
-      el('span', { className: 'usd', textContent: p.price })))),
+      el('span', { className: 'usd', textContent: t('shop.soon') })))),
     how, el('button', { className: 'soft', textContent: t('crash.close'), onclick: () => d.close() })));
   if (!d.open) d.showModal();
 }

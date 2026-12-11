@@ -564,6 +564,9 @@ function setupTray() {
   } catch (e) { console.log('tray: ' + e.message); }
 }
 const loginArgs = { name: 'BonthClient', path: process.execPath, args: ['--hidden'] };
+// Version de la Microsoft Store (paquete MSIX): sin registro de Windows ni auto-actualizador (eso lo hace la Store).
+const STORE = !!process.windowsStore;
+const STORE_ID = ''; // ID de producto de la Store (Partner Center -> Identidad del producto), p. ej. 9NXXXXXXXXXX
 // Iniciar con Windows: se escribe directo en el registro (HKCU\...\Run). La API de Electron a veces no lo guardaba o decia que estaba apagado.
 // Tambien se limpia el "deshabilitado" del Administrador de tareas (StartupApproved), si no Windows lo ignora aunque este en Run.
 const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', APPROVED_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run';
@@ -574,6 +577,8 @@ async function autoStartOn() {
   return r.ok && r.out.toLowerCase().includes(path.basename(process.execPath).toLowerCase());
 }
 handle('autostart', async v => {
+  // En la Store, el inicio con Windows se activa en Configuracion > Aplicaciones > Inicio (tarea de inicio del paquete)
+  if (STORE) { if (typeof v === 'boolean') shell.openExternal('ms-settings:startupapps'); return 'store'; }
   if (typeof v === 'boolean' && app.isPackaged) {
     if (process.platform === 'win32') {
       if (v) { await regRun(['add', RUN_KEY, '/v', 'BonthClient', '/t', 'REG_SZ', '/d', `"${process.execPath}" --hidden`, '/f']); await regRun(['delete', APPROVED_KEY, '/v', 'BonthClient', '/f']); }
@@ -597,6 +602,7 @@ function afterUpdateNotice() {
 let manual = false;
 const note = body => { if (Notification.isSupported()) { try { new Notification({ title: 'Bonth Client', body, icon: path.join(__dirname, 'build', 'icon.png') }).show(); } catch {} } };
 function manualCheck() {
+  if (STORE) { shell.openExternal(STORE_ID ? 'ms-windows-store://pdp/?productid=' + STORE_ID : 'ms-windows-store://downloadsandupdates'); return; }
   if (!updater) { note(app.isPackaged ? bt('fail') : bt('uptodate', app.getVersion())); return; }
   manual = true;
   updater.checkForUpdates().catch(() => { manual = false; note(bt('fail')); });
@@ -629,7 +635,7 @@ function tryApplyUpdate() {
 // Al cerrar el juego: es buen momento para buscar e instalar lo nuevo.
 function updateAfterGame() { applyNext = true; checkNow(); tryApplyUpdate(); }
 function startUpdater() {
-  if (!app.isPackaged) return;
+  if (!app.isPackaged || STORE) return;
   try {
     updater = require('electron-updater').autoUpdater;
     updater.autoDownload = true; updater.autoInstallOnAppQuit = true;

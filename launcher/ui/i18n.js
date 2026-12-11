@@ -530,7 +530,14 @@
     'fr.wantsFriend': ["Quiere ser tu amigo", "Wants to be your friend", "Quer ser seu amigo"],
     'fr.waiting': ["Esperando respuesta", "Waiting for reply", "Aguardando resposta"],
     'fr.cancelReq': ["Cancelar", "Cancel", "Cancelar"],
-    'fr.canceled': ["Solicitud a {0} cancelada", "Request to {0} canceled", "Pedido para {0} cancelado"]
+    'fr.canceled': ["Solicitud a {0} cancelada", "Request to {0} canceled", "Pedido para {0} cancelado"],
+    'shop.soon': ["Pronto", "Soon", "Em breve"],
+    'shop.soonTitle': ["La compra de Bonth Coins llega pronto", "Buying Bonth Coins is coming soon", "A compra de Bonth Coins chega em breve"],
+    'shop.soonText': ["Mientras tanto, gana Bonth Coins en los sorteos de nuestro Discord y con los códigos que publicamos.", "In the meantime, win Bonth Coins in our Discord giveaways and with the codes we post.", "Enquanto isso, ganhe Bonth Coins nos sorteios do nosso Discord e com os códigos que publicamos."],
+    'shop.giveaways': ["Ver sorteos en Discord", "See Discord giveaways", "Ver sorteios no Discord"],
+    'shop.redeem': ["Canjear código", "Redeem code", "Resgatar código"],
+    'set.autostartStore': ["En la versión de la Microsoft Store, el inicio con Windows se activa desde la configuración de Windows (Aplicaciones de inicio).", "In the Microsoft Store version, start with Windows is turned on in Windows Settings (Startup apps).", "Na versão da Microsoft Store, iniciar com o Windows é ativado nas Configurações do Windows (Aplicativos de inicialização)."],
+    'set.autostartOpen': ["Abrir aplicaciones de inicio", "Open startup apps", "Abrir aplicativos de inicialização"]
   };
   const saved = (() => { try { return localStorage.getItem('lang'); } catch { return null; } })();
   let lang = LANGS.some(l => l[0] === saved) ? saved : (LANGS.find(l => (navigator.language || '').toLowerCase().startsWith(l[0])) || LANGS[0])[0];

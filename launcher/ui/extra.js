@@ -155,8 +155,11 @@ async function settingsCat(c) {
   }
   if (c === 'general') {
     const asOn = await api.autostart();
-    const asChk = el('input', { type: 'checkbox', checked: !!asOn }); asChk.onchange = async () => { asChk.checked = await api.autostart(asChk.checked); };
-    out.push(sect(t('set.autostart'), t('set.autostartDesc'), el('label', { className: 'inline' }, asChk, ' ', t('set.autostart'))));
+    if (asOn === 'store') out.push(sect(t('set.autostart'), t('set.autostartStore'), el('button', { className: 'soft', textContent: t('set.autostartOpen'), onclick: () => api.autostart(true) })));
+    else {
+      const asChk = el('input', { type: 'checkbox', checked: !!asOn }); asChk.onchange = async () => { asChk.checked = await api.autostart(asChk.checked); };
+      out.push(sect(t('set.autostart'), t('set.autostartDesc'), el('label', { className: 'inline' }, asChk, ' ', t('set.autostart'))));
+    }
     const lang = el('select', {}, ...I18N.LANGS.map(([cc, n]) => el('option', { value: cc, textContent: n, selected: cc === I18N.lang })));
     lang.onchange = async () => { I18N.set(lang.value); s.lang = lang.value; await api.save(s); location.reload(); };
     out.push(sect(t('set.language'), t('set.languageDesc'), lang));

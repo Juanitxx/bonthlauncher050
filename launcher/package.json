@@ -7,7 +7,8 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win"
+    "dist": "electron-builder --win",
+    "dist:store": "electron-builder --win appx --publish never"
   },
   "dependencies": {
     "minecraft-launcher-core": "3.18.2",
@@ -83,6 +84,21 @@
         "repo": "bonthlauncher050",
         "releaseType": "release"
       }
-    ]
+    ],
+    "appx": {
+      "applicationId": "BonthClient",
+      "displayName": "Bonth Client",
+      "identityName": "BonthClient",
+      "publisher": "CN=REEMPLAZAR",
+      "publisherDisplayName": "Bonth",
+      "backgroundColor": "#0b0c10",
+      "languages": [
+        "es-ES",
+        "en-US",
+        "pt-BR"
+      ],
+      "addAutoLaunchExtension": true,
+      "artifactName": "BonthClient-Store.${ext}"
+    }
   }
 }

@@ -206,3 +206,23 @@ jobs:
         with:
           name: BonthClient-Windows
           path: launcher/dist/*.exe
+      # Archivos de winget (para que se pueda instalar con "winget install Bonth.BonthClient" sin el aviso de Windows)
+      - if: ${{ needs.mod.result == 'success' && needs.mod26.result == 'success' && github.event_name == 'push' }}
+        run: node winget/make-manifest.js
+        working-directory: launcher
+      - if: ${{ needs.mod.result == 'success' && needs.mod26.result == 'success' && github.event_name == 'push' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: BonthClient-winget
+          path: launcher/dist/winget
+      # Paquete para la Microsoft Store: solo se arma si pusiste las variables STORE_* en GitHub
+      # (Settings > Secrets and variables > Actions > Variables). La Store lo firma al subirlo.
+      - if: ${{ vars.STORE_IDENTITY != '' }}
+        continue-on-error: true
+        run: npx electron-builder --win appx --publish never "-c.appx.identityName=${{ vars.STORE_IDENTITY }}" "-c.appx.publisher=${{ vars.STORE_PUBLISHER }}" "-c.appx.publisherDisplayName=${{ vars.STORE_PUBLISHER_NAME }}"
+        working-directory: launcher
+      - if: ${{ vars.STORE_IDENTITY != '' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: BonthClient-Store
+          path: launcher/dist/*.appx

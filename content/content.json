@@ -30,9 +30,9 @@
       "image": "https://raw.githubusercontent.com/Juanitxx/bonthlauncher050/main/content/news/discord.png",
       "title": "Únete al Discord oficial", "title_en": "Join the official Discord", "title_pt": "Entre no Discord oficial",
       "text": "Novedades, códigos, soporte y comunidad de Bonth Client.", "text_en": "Bonth Client news, codes, support and community.", "text_pt": "Novidades, códigos, suporte e comunidade do Bonth Client.",
-      "body": "Bonth Client ya tiene Discord oficial.\nAhí salen primero los códigos, las novedades y los cosméticos nuevos, y puedes pedir ayuda o comprar Bonth Coins.\nTambién lo tienes siempre a mano con el botón de Discord de arriba a la derecha.",
-      "body_en": "Bonth Client now has an official Discord.\nCodes, news and new cosmetics show up there first, and you can ask for help or buy Bonth Coins.\nIt's always one click away with the Discord button at the top right.",
-      "body_pt": "O Bonth Client agora tem Discord oficial.\nLá saem primeiro os códigos, as novidades e os cosméticos novos, e você pode pedir ajuda ou comprar Bonth Coins.\nEle fica sempre à mão no botão do Discord no canto superior direito.",
+      "body": "Bonth Client ya tiene Discord oficial.\nAhí salen primero los códigos, las novedades y los cosméticos nuevos, y puedes pedir ayuda y ganar Bonth Coins en los sorteos.\nTambién lo tienes siempre a mano con el botón de Discord de arriba a la derecha.",
+      "body_en": "Bonth Client now has an official Discord.\nCodes, news and new cosmetics show up there first, and you can ask for help and win Bonth Coins in giveaways.\nIt's always one click away with the Discord button at the top right.",
+      "body_pt": "O Bonth Client agora tem Discord oficial.\nLá saem primeiro os códigos, as novidades e os cosméticos novos, e você pode pedir ajuda e ganhar Bonth Coins nos sorteios.\nEle fica sempre à mão no botão do Discord no canto superior direito.",
       "actions": [
         { "type": "link", "url": "https://discord.gg/TMe2AQu2M7", "label": "Unirme al Discord", "label_en": "Join the Discord", "label_pt": "Entrar no Discord" }
       ]

@@ -541,3 +541,6 @@ textarea{font:inherit;color:var(--t);background:rgba(8,9,13,.8);border:1px solid
 .frReqHint{background:rgba(224,38,27,.14);color:#ffb1aa;font-size:12px;padding:7px 10px;text-align:left}
 .soft.small{padding:6px 10px;font-size:12px}
 .frRow.req{cursor:default}
+.pack.disabled{cursor:default;opacity:.55;filter:saturate(.6)}.pack.disabled:hover{transform:none}
+.ptag.soonTag{background:#3a3f52;color:#cfd3de}
+.howBuy.soon{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
