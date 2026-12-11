@@ -110,12 +110,13 @@ function readMeta(dir) {
 }
 
 // Instala un mod de Modrinth y sus dependencias obligatorias.
-async function installMod(root, version, loader, id, seen = new Set(), dirLoader = loader) {
+async function installMod(root, version, loader, id, seen = new Set(), dirLoader = loader, versionId = null) {
   if (loader === 'vanilla') throw new Error('Elige Fabric o Forge para usar mods');
   if (seen.has(id)) return;
   seen.add(id);
   const q = `loaders=${encodeURIComponent(JSON.stringify([loader]))}&game_versions=${encodeURIComponent(JSON.stringify([version]))}`;
-  const list = await json(`https://api.modrinth.com/v2/project/${encodeURIComponent(id)}/version?${q}`);
+  // Si otro mod pide una version concreta (version_id), se usa esa
+  const list = versionId ? [await json(`https://api.modrinth.com/v2/version/${encodeURIComponent(versionId)}`)] : await json(`https://api.modrinth.com/v2/project/${encodeURIComponent(id)}/version?${q}`);
   if (!list.length) throw new Error(`Ese mod no tiene version para ${version} ${loader}`);
   const file = list[0].files.find(f => f.primary) || list[0].files[0];
   const target = path.join(instanceDir(root, version, dirLoader), 'mods', path.basename(file.filename));
@@ -133,7 +134,50 @@ async function installMod(root, version, loader, id, seen = new Set(), dirLoader
   }
   meta[path.basename(target)] = { title: info.title, icon: info.icon_url, id: info.id, slug: info.slug, desc: info.description, ver: list[0].version_number };
   fs.writeFileSync(index, JSON.stringify(meta));
-  for (const d of list[0].dependencies) if (d.dependency_type === 'required' && d.project_id) await installMod(root, version, loader, d.project_id, seen, dirLoader);
+  for (const d of list[0].dependencies) if (d.dependency_type === 'required' && d.project_id) await installMod(root, version, loader, d.project_id, seen, dirLoader, d.version_id || null);
+}
+
+// Arregla versiones que no cuadran entre mods (p. ej. Sodium Extra beta pide un Sodium beta exacto):
+// lee el fabric.mod.json de cada jar y, si un mod pide una version EXACTA de otro que tenemos distinta, baja esa version de Modrinth.
+async function fixDeps(root, version, dirLoader, log) {
+  let AdmZip; try { AdmZip = require('adm-zip'); } catch { return; }
+  const mods = path.join(instanceDir(root, version, dirLoader), 'mods');
+  if (!fs.existsSync(mods)) return;
+  const jars = fs.readdirSync(mods).filter(f => f.endsWith('.jar'));
+  const info = {};
+  for (const f of jars) {
+    try {
+      const e = new AdmZip(path.join(mods, f)).getEntry('fabric.mod.json'); if (!e) continue;
+      const j = JSON.parse(e.getData().toString('utf8').replace(/^\uFEFF/, ''));
+      info[f] = { id: j.id, version: String(j.version || ''), depends: j.depends || {} };
+    } catch {}
+  }
+  const byId = {}; for (const [f, i] of Object.entries(info)) byId[i.id] = { file: f, version: i.version };
+  const meta = readMeta(mods);
+  const exact = r => typeof r === 'string' && r && !/[<>=~^*| ]/.test(r);
+  const done = new Set();
+  for (const i of Object.values(info)) {
+    for (const [dep, req] of Object.entries(i.depends)) {
+      const have = byId[dep];
+      if (!have || done.has(dep) || !exact(req) || req === have.version) continue;
+      done.add(dep);
+      const slug = (meta[have.file] && (meta[have.file].slug || meta[have.file].id)) || dep;
+      try {
+        const q = `loaders=${encodeURIComponent('["fabric"]')}&game_versions=${encodeURIComponent(JSON.stringify([version]))}`;
+        const list = await json(`https://api.modrinth.com/v2/project/${encodeURIComponent(slug)}/version?${q}`);
+        const base = req.split('+')[0];
+        const v = list.find(x => x.version_number === req || x.version_number.includes(base));
+        if (!v) { log(`No encontre ${dep} ${req} en Modrinth`); continue; }
+        const file = v.files.find(x => x.primary) || v.files[0];
+        const target = path.join(mods, path.basename(file.filename));
+        if (!fs.existsSync(target)) await download(file.url, target);
+        if (path.basename(target) !== have.file) fs.rmSync(path.join(mods, have.file), { force: true });
+        const m = meta[have.file] || {}; delete meta[have.file]; meta[path.basename(target)] = { ...m, ver: v.version_number, pinned: true };
+        fs.writeFileSync(path.join(mods, 'bonth-mods.json'), JSON.stringify(meta));
+        log(`${dep} cambiado a ${req} (lo pide ${i.id})`);
+      } catch (e) { log(`No pude ajustar ${dep}: ${e.message}`); }
+    }
+  }
 }
 
 const SORTS = { relevance: 'relevance', downloads: 'downloads', updated: 'updated', newest: 'newest' };
@@ -252,12 +296,13 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
     const day = 864e5, now = Date.now();
     // Uno por uno: todos escriben la misma lista de mods (bonth-mods.json)
     for (const id of perf) {
-      if (cache[id] && now - cache[id].at < day && (cache[id].none || have(id))) continue;
+      if (have(id) || (cache[id] && now - cache[id].at < day && cache[id].none)) continue; // ya esta: no se toca (otro mod puede pedir esa version exacta)
       try { await installMod(root, version, 'fabric', id, new Set(), loader); cache[id] = { at: now, ok: true }; }
       catch (e) { cache[id] = { at: now, none: /no tiene version/.test(e.message) }; log(`Mejora de FPS omitida (${id}): ${e.message}`); }
     }
     try { fs.writeFileSync(cacheFile, JSON.stringify(cache)); } catch {}
   }
+  if (runLoader === 'fabric') { progress('Revisando mods...', 37); await fixDeps(root, version, loader, log); }
   // Primera vez en esta instancia: GUI scale en 2 y sin limite de FPS ni VSync.
   const initFile = path.join(dir, '.bonth-init');
   if (!fs.existsSync(initFile)) {

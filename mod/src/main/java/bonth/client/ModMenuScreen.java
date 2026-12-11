@@ -29,7 +29,8 @@ public class ModMenuScreen extends BScreen {
     private int dragX, dragW;
 
     public ModMenuScreen() { this(null); }
-    public ModMenuScreen(Screen parent) { super("Bonth Client"); this.parent = parent; }
+    public ModMenuScreen(Screen parent) { super("Bonth Client"); this.parent = parent; if (Social.ready() && System.currentTimeMillis() - Social.lastLoad > 15000) Social.refresh(); }
+    private int chipX, chipY, chipW, chipH;
 
     // ---------- Dibujo ----------
     private void t(DrawContext c, String s, int x, int y, int color) { Draw.textShadow(c, s, x, y, color); }
@@ -65,6 +66,21 @@ public class ModMenuScreen extends BScreen {
         else settings(c, mx, my);
         if (!message.isEmpty() && System.currentTimeMillis() < messageUntil) t(c, message, CX, PH - 11, 0xFFFFD166);
         Compat.pop(c);
+        profileChip(c, mxs, mys);
+    }
+
+    /** Arriba a la derecha: tu cabeza, tu nombre y tus amigos en linea. Abre el panel de amigos y chat. */
+    private void profileChip(DrawContext c, int mxs, int mys) {
+        String me = Looks.myName.isEmpty() ? "Perfil" : Looks.myName;
+        String sub = Social.loaded ? Social.online + Tr.t(" amigos en linea") : Tr.t("Amigos");
+        int n = Social.unread();
+        chipW = Math.max(Draw.width(me), Draw.width(sub)) + 40 + (n > 0 ? 18 : 0); chipH = 26; chipX = width - chipW - 6; chipY = 6;
+        boolean hov = Draw.in(mxs, mys, chipX, chipY, chipW, chipH);
+        Draw.round(c, chipX, chipY, chipW, chipH, 7, hov ? 0xF0262A3C : 0xE6141720);
+        if (!Skins.head(c, me, chipX + 5, chipY + 5, 16)) c.fill(chipX + 5, chipY + 5, chipX + 21, chipY + 21, 0xFF2A2E40);
+        Draw.textShadow(c, me, chipX + 27, chipY + 4, -1);
+        Draw.text(c, sub, chipX + 27, chipY + 14, Social.online > 0 ? 0xFF2FD072 : 0xFF8A90A4);
+        if (n > 0) { String u = n > 9 ? "9+" : String.valueOf(n); Draw.round(c, chipX + chipW - 18, chipY + 7, 13, 12, 6, Draw.alpha(Config.color(), 0xFF)); Draw.center(c, u, chipX + chipW - 11, chipY + 9, -1); }
     }
 
     /** Estado de los mods antes de apagarlos todos (para poder deshacer). */
@@ -256,6 +272,7 @@ public class ModMenuScreen extends BScreen {
             Crosshair.draw(c, bx + bw / 2, y + bh / 2, Crosshair.current());
             t(c, "Vista previa", bx + 12, y + bh + 3, 0xFF8A8FA3);
         }
+        if (y + bh + 16 >= top && y + bh + 32 <= bottom) pbtn(c, mx, my, bx, y + bh + 15, bw, 16, "Dibujar mira", Draw.alpha(Config.color(), 0xE0), () -> client.setScreen(new CrosshairEditorScreen(this)));
         int px = CX + 102;
         t(c, "EJEMPLOS (clic para usar)", px, y - 2, 0xFF8A8AA0);
         for (int i = 0; i < Crosshair.PRESETS.length; i++) {
@@ -270,7 +287,7 @@ public class ModMenuScreen extends BScreen {
             clipHit(cx, cy, 72, 36, top, bottom, () -> { Crosshair.apply(pr); Module.CROSSHAIR.state().enabled = true; say("Mira: " + nm); });
         }
         int rows = (Crosshair.PRESETS.length + 3) / 4;
-        return y + Math.max(bh + 18, 12 + rows * 40 + 10);
+        return y + Math.max(bh + 38, 12 + rows * 40 + 10);
     }
 
     private void toggleRow(DrawContext c, int mx, int my, String label, int y, boolean value, java.util.function.Consumer<Boolean> set) {
@@ -349,6 +366,7 @@ public class ModMenuScreen extends BScreen {
 
     public boolean bClick(double mxs, double mys, int btn) {
         if (btn != 0) return false;
+        if (Draw.in(mxs, mys, chipX, chipY, chipW, chipH)) { Config.save(); client.setScreen(new SocialScreen(this)); return true; }
         double px = (mxs - ox) / sc, py = (mys - oy) / sc;
         lastMouse = px;
         searchFocus = false; nickFocus = false;

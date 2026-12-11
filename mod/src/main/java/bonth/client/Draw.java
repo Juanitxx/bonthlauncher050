@@ -54,6 +54,13 @@ public class Draw {
 
     public static int width(String s) { return MinecraftClient.getInstance().textRenderer.getWidth(Tr.t(s)); }
 
+    /** Recorta el texto para que quepa en w pixeles. */
+    public static String trim(String s, int w) {
+        if (s == null) return "";
+        while (!s.isEmpty() && width(s) > w) s = s.substring(0, s.length() - 1);
+        return s;
+    }
+
     public static void center(DrawContext c, String s, int cx, int y, int color) { textShadow(c, s, cx - width(s) / 2, y, color); }
 
     public static void scaledText(DrawContext c, String s, int x, int y, float scale, int color) {

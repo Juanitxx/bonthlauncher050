@@ -4,7 +4,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Mira personalizada: varios estilos con tamano, hueco, grosor, color, contorno y transparencia. Se usa en el juego y en la vista previa del menu. */
 public class Crosshair {
-    public static final String[] STYLES = {"Cruz", "Punto", "Cruz con punto", "Cruz en T", "Cuadrado", "Circulo", "Diamante"};
+    public static final String[] STYLES = {"Cruz", "Punto", "Cruz con punto", "Cruz en T", "Cuadrado", "Circulo", "Diamante", "Dibujada"};
+    public static final int G = 15, DRAWN = 7;
     public record P(int style, int size, int gap, int thick, int color, boolean outline, boolean dot, int alpha) {}
     /** Ejemplos listos para elegir: {nombre, estilo, largo, hueco, grosor, color, contorno, punto, opacidad}. */
     public static final Object[][] PRESETS = {
@@ -48,11 +49,45 @@ public class Crosshair {
 
     public static void draw(GuiGraphicsExtractor c, int cx, int cy, P p) {
         int col = (Math.max(10, Math.min(100, p.alpha)) * 255 / 100) << 24 | (p.color & 0xFFFFFF);
+        if (p.style == DRAWN) { drawGrid(c, cx, cy, grid(), Math.max(1, p.thick), col, p.outline); return; }
         if (p.outline) shape(c, cx, cy, p, 0xFF000000, 1);
         shape(c, cx, cy, p, col, 0);
     }
 
     private static void r(GuiGraphicsExtractor c, int x0, int y0, int x1, int y1, int col, int grow) { c.fill(x0 - grow, y0 - grow, x1 + grow, y1 + grow, col); }
+
+    /** Cuadricula de la mira dibujada (si esta vacia, una cruz). */
+    public static boolean[] grid() {
+        boolean[] g = new boolean[G * G];
+        String s = Config.data.crossPix;
+        if (s == null || s.length() != G * G || s.indexOf('1') < 0) return pattern(0);
+        for (int i = 0; i < G * G; i++) g[i] = s.charAt(i) == '1';
+        return g;
+    }
+    public static void setGrid(boolean[] g) { StringBuilder b = new StringBuilder(); for (boolean v : g) b.append(v ? '1' : '0'); Config.data.crossPix = b.toString(); }
+    public static final String[] PATTERNS = {"Cruz", "Punto", "Cuadro", "Equis", "Circulo", "Esquinas", "Flecha", "Mas grande"};
+    /** Dibujos de ejemplo para empezar a editar. */
+    public static boolean[] pattern(int k) {
+        boolean[] g = new boolean[G * G]; int c = G / 2;
+        java.util.function.BiConsumer<Integer, Integer> p = (x, y) -> { if (x >= 0 && y >= 0 && x < G && y < G) g[y * G + x] = true; };
+        switch (k) {
+            case 0 -> { for (int i = 2; i <= 5; i++) { p.accept(c - i, c); p.accept(c + i, c); p.accept(c, c - i); p.accept(c, c + i); } }
+            case 1 -> { p.accept(c, c); p.accept(c - 1, c); p.accept(c + 1, c); p.accept(c, c - 1); p.accept(c, c + 1); }
+            case 2 -> { for (int i = -4; i <= 4; i++) { p.accept(c + i, c - 4); p.accept(c + i, c + 4); p.accept(c - 4, c + i); p.accept(c + 4, c + i); } p.accept(c, c); }
+            case 3 -> { for (int i = 2; i <= 5; i++) { p.accept(c - i, c - i); p.accept(c + i, c - i); p.accept(c - i, c + i); p.accept(c + i, c + i); } }
+            case 4 -> { for (int a = 0; a < 48; a++) { double t = a * Math.PI * 2 / 48; p.accept(c + (int) Math.round(Math.cos(t) * 5), c + (int) Math.round(Math.sin(t) * 5)); } p.accept(c, c); }
+            case 5 -> { for (int s1 : new int[]{-1, 1}) for (int s2 : new int[]{-1, 1}) { p.accept(c + 4 * s1, c + 4 * s2); p.accept(c + 3 * s1, c + 4 * s2); p.accept(c + 4 * s1, c + 3 * s2); } p.accept(c, c); }
+            case 6 -> { p.accept(c, c); for (int i = 1; i <= 4; i++) { p.accept(c - i, c + i); p.accept(c + i, c + i); } }
+            default -> { for (int i = 1; i <= 7; i++) { p.accept(c - i, c); p.accept(c + i, c); p.accept(c, c - i); p.accept(c, c + i); } p.accept(c - 1, c - 1); p.accept(c + 1, c - 1); p.accept(c - 1, c + 1); p.accept(c + 1, c + 1); }
+        }
+        return g;
+    }
+    /** Dibuja la cuadricula: cada celda = px pixeles. */
+    public static void drawGrid(GuiGraphicsExtractor c, int cx, int cy, boolean[] g, int px, int col, boolean outline) {
+        int x0 = cx - (G * px) / 2, y0 = cy - (G * px) / 2;
+        if (outline) for (int i = 0; i < G * G; i++) if (g[i]) c.fill(x0 + (i % G) * px - 1, y0 + (i / G) * px - 1, x0 + (i % G) * px + px + 1, y0 + (i / G) * px + px + 1, 0xFF000000);
+        for (int i = 0; i < G * G; i++) if (g[i]) c.fill(x0 + (i % G) * px, y0 + (i / G) * px, x0 + (i % G) * px + px, y0 + (i / G) * px + px, col);
+    }
 
     private static void shape(GuiGraphicsExtractor c, int cx, int cy, P p, int col, int g) {
         int t = Math.max(1, p.thick), h = t / 2, s = Math.max(1, p.size), gap = Math.max(0, p.gap);

@@ -40,6 +40,7 @@ public class Hud {
         trackClicks(mc);
         CosmeticsRender.frame++;
         if (CosmeticsRender.frame % 1200 == 0) CosmeticsRender.prune(mc);
+        LowHealth.render(c, mc, mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
         if (mc.currentScreen instanceof HudEditorScreen) return;
         for (Module m : Module.values()) if (m.hud && m.on() && !(m == Module.SATURATION && !m.flag("text"))) draw(c, m, false);
         if (Module.SATURATION.on()) saturationBar(c, mc);

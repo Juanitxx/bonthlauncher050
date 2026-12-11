@@ -1,0 +1,122 @@
+package bonth.client;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+/** Amigos y mensajes de Bonth Client dentro del juego: habla directo con el servidor (/social/*) con la sesion que deja el launcher. */
+public class Social {
+    public record Friend(String name, boolean online, String playing, long last, int unread, String lastMsg, boolean lastMine) {}
+    public record Msg(String text, long at, boolean mine) {}
+
+    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build();
+    public static volatile List<Friend> friends = List.of();
+    public static volatile List<String> incoming = List.of(), outgoing = List.of();
+    public static volatile int online;
+    public static volatile boolean loaded, busy;
+    public static volatile String error = "";
+    public static volatile long lastLoad;
+
+    public static boolean ready() { return !Looks.url.isEmpty() && !Looks.token.isEmpty(); }
+
+    /** Pide al servidor; la respuesta llega en otro hilo y se entrega en el hilo del juego. */
+    private static void call(String act, JsonObject body, Consumer<JsonObject> ok) {
+        if (!ready()) { error = "Abre el juego desde Bonth Client para usar amigos."; return; }
+        try {
+            HttpRequest req = HttpRequest.newBuilder(URI.create(Looks.url + "/social/" + act)).timeout(Duration.ofSeconds(8))
+                .header("Content-Type", "application/json").header("Authorization", "Bearer " + Looks.token)
+                .POST(HttpRequest.BodyPublishers.ofString(body == null ? "{}" : body.toString())).build();
+            HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).thenAccept(r -> {
+                JsonObject o;
+                try { o = JsonParser.parseString(r.body()).getAsJsonObject(); } catch (Exception e) { o = new JsonObject(); o.addProperty("error", "respuesta invalida"); }
+                if (r.statusCode() == 401) o.addProperty("error", "La sesion vencio: vuelve a abrir el juego desde el launcher.");
+                final JsonObject res = o;
+                net.minecraft.client.MinecraftClient.getInstance().execute(() -> {
+                    if (res.has("error")) error = res.get("error").getAsString(); else error = "";
+                    if (ok != null) ok.accept(res);
+                });
+            }).exceptionally(e -> { error = "Sin conexion con el servidor"; return null; });
+        } catch (Exception e) { error = "Sin conexion con el servidor"; }
+    }
+
+    private static JsonObject body(String k, String v) { JsonObject o = new JsonObject(); o.addProperty(k, v); return o; }
+    private static String str(JsonObject o, String k) { JsonElement e = o.get(k); return e == null || e.isJsonNull() ? null : e.getAsString(); }
+    private static List<String> names(JsonObject o, String k) {
+        List<String> out = new ArrayList<>();
+        if (o.has(k) && o.get(k).isJsonArray()) for (JsonElement e : o.getAsJsonArray(k)) out.add(e.getAsString());
+        return out;
+    }
+
+    /** Lista de amigos, solicitudes y conectados. */
+    public static void refresh() {
+        if (busy) return;
+        busy = true;
+        call("list", null, o -> {
+            busy = false; lastLoad = System.currentTimeMillis();
+            if (o.has("error")) return;
+            List<Friend> fs = new ArrayList<>();
+            if (o.has("friends") && o.get("friends").isJsonArray()) for (JsonElement e : o.getAsJsonArray("friends")) {
+                JsonObject f = e.getAsJsonObject();
+                JsonObject lm = f.has("lastMsg") && f.get("lastMsg").isJsonObject() ? f.getAsJsonObject("lastMsg") : null;
+                fs.add(new Friend(str(f, "name"), f.has("online") && f.get("online").getAsBoolean(), str(f, "playing"),
+                    f.has("last") && !f.get("last").isJsonNull() ? f.get("last").getAsLong() : 0, f.has("unread") ? f.get("unread").getAsInt() : 0,
+                    lm == null ? null : str(lm, "text"), lm != null && lm.has("mine") && lm.get("mine").getAsBoolean()));
+            }
+            fs.sort((a, b) -> a.online() != b.online() ? (a.online() ? -1 : 1) : a.name().compareToIgnoreCase(b.name()));
+            friends = fs; incoming = names(o, "incoming"); outgoing = names(o, "outgoing");
+            online = o.has("online") ? o.get("online").getAsInt() : (int) fs.stream().filter(Friend::online).count();
+            loaded = true;
+        });
+        // si el servidor no responde, no se queda bloqueado
+        new Thread(() -> { try { Thread.sleep(9000); } catch (InterruptedException ignored) {} busy = false; }, "bonth-social").start();
+    }
+
+    public static void history(String name, Consumer<List<Msg>> done) {
+        call("history", body("name", name), o -> {
+            List<Msg> out = new ArrayList<>();
+            if (o.has("messages") && o.get("messages").isJsonArray()) for (JsonElement e : (JsonArray) o.get("messages")) {
+                JsonObject m = e.getAsJsonObject();
+                out.add(new Msg(str(m, "text"), m.has("at") ? m.get("at").getAsLong() : 0, m.has("mine") && m.get("mine").getAsBoolean()));
+            }
+            done.accept(out);
+        });
+    }
+
+    public static void send(String name, String text, Runnable done) {
+        JsonObject b = body("name", name); b.addProperty("text", text);
+        call("send", b, o -> { if (done != null) done.run(); });
+    }
+
+    /** request / accept / decline / cancel / remove: todas reciben el nombre. */
+    public static void act(String act, String name, Consumer<JsonObject> done) { call(act, body("name", name), o -> { refresh(); if (done != null) done.accept(o); }); }
+
+    public static int unread() { int n = incoming.size(); for (Friend f : friends) n += f.unread(); return n; }
+
+    /** "hace 5 min", "hace 3 h"... */
+    public static String ago(long at) {
+        if (at <= 0) return "";
+        long m = Math.max(1, (System.currentTimeMillis() - at) / 60000);
+        String h = Tr.t("hace"); return (m < 60 ? h + " " + m + " min" : m < 1440 ? h + " " + (m / 60) + " h" : h + " " + (m / 1440) + " d").trim();
+    }
+
+    /** Errores del servidor en palabras claras. */
+    public static String nice(String e) {
+        if (e == null) return "";
+        return switch (e) {
+            case "no usa Bonth Client" -> "Ese jugador no usa Bonth Client todavia.";
+            case "ya son amigos" -> "Ya son amigos.";
+            case "nombre invalido" -> "Nombre no valido.";
+            case "vas muy rapido", "demasiado rapido" -> "Vas muy rapido, espera un momento.";
+            default -> e;
+        };
+    }
+}

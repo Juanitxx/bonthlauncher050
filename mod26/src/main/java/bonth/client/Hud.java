@@ -47,6 +47,7 @@ public class Hud {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || hidden(mc)) return;
         trackClicks(mc);
+        LowHealth.render(c, mc, c.guiWidth(), c.guiHeight());
         if (Bonth26.screen(mc) instanceof HudEditorScreen) return;
         for (Module m : Module.values()) if (m.hud && m.on() && !(m == Module.SATURATION && !m.flag("text"))) draw(c, m, false);
         if (Module.SATURATION.on()) saturationBar(c, mc);

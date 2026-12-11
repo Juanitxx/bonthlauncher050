@@ -34,6 +34,8 @@ public class Config {
     public boolean perfMods = true;
     public String profile = "Default";
     public String nick = "Jugador";
+    /** Mira dibujada a mano (15x15, "1" = pixel pintado). */
+    public String crossPix = "";
     public Map<String, State> modules = new LinkedHashMap<>();
     public Map<String, Map<String, State>> profiles = new LinkedHashMap<>();
     public List<Waypoint> waypoints = new ArrayList<>();
