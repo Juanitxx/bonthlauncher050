@@ -27,7 +27,7 @@ const manifest = () => json('https://piston-meta.mojang.com/mc/game/version_mani
 // Solo las versiones que tienen Bonth Mod (Fabric 1.19.4 - 1.21.11). Las demas se quitaron por completo.
 const F = ['fabric', 'vanilla'];
 const IDS = ['26.4', '26.3', '26.2', '26.1.2', '26.1.1', '26.1', '1.21.11', '1.21.10', '1.21.9', '1.21.8', '1.21.7', '1.21.6', '1.21.5', '1.21.4', '1.21.3', '1.21.2', '1.21.1', '1.21', '1.20.6', '1.20.5', '1.20.4', '1.20.3', '1.20.2', '1.20.1', '1.19.4'];
-const VERSIONS = [...IDS.map(id => ({ id, loaders: F })), { id: '1.8.9', loaders: ['optifine', 'forge'] }]; // 1.8.9: Bonth Client con OptiFine (Forge + OptiFine) o solo con Forge
+const VERSIONS = [...IDS.map(id => ({ id, loaders: F })), { id: '1.8.9', loaders: ['optifine'] }]; // 1.8.9: un solo modo, OptiForge (Forge + OptiFine + Bonth Client)
 
 async function versions() { return VERSIONS; }
 

@@ -11,6 +11,7 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.util.ChatComponentText;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
+import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
@@ -64,6 +65,13 @@ public class BonthMod {
     @Mod.EventHandler
     public void init(FMLInitializationEvent e) {
         MinecraftForge.EVENT_BUS.register(this);
+        System.out.println("[Bonth] Bonth Client 1.8.9 cargado");
+    }
+
+    /** El menu principal de Minecraft/Forge se cambia por el de Bonth. */
+    @SubscribeEvent
+    public void onGui(GuiOpenEvent e) {
+        if (e.gui instanceof GuiMainMenu && !BonthTitleScreen.failed) e.gui = new BonthTitleScreen();
     }
 
     @Mod.EventHandler
@@ -94,7 +102,7 @@ public class BonthMod {
         boolean shift = code > 0 && Keyboard.isKeyDown(code);
         if (shift && !shiftDown) {
             if (mc.currentScreen == null && mc.thePlayer != null) mc.displayGuiScreen(new HudEditorScreen());
-            else if (mc.currentScreen instanceof GuiMainMenu) mc.displayGuiScreen(new ModMenuScreen(mc.currentScreen));
+            else if (mc.currentScreen instanceof GuiMainMenu || mc.currentScreen instanceof BonthTitleScreen) mc.displayGuiScreen(new ModMenuScreen(mc.currentScreen));
         }
         shiftDown = shift;
         while (menuKey.isPressed()) { }
