@@ -102,7 +102,9 @@ function writeGameSettings(dir, st, first) {
   try {
     const lang = st.lang || 'es';
     fs.writeFileSync(path.join(dir, 'bonth-settings.json'), JSON.stringify({ music: st.gameMusic !== false, musicVolume: typeof st.gameVolume === 'number' ? st.gameVolume : 0.5, emoteSound: st.emoteSound !== false, emoteVolume: typeof st.emoteVolume === 'number' ? st.emoteVolume : 0.8, perfMods: true, lang }));
-    game.setOption(dir, 'lang', MCLANG[lang] || 'en_us'); // el idioma del launcher manda en cada inicio
+    const code = MCLANG[lang] || 'en_us';
+    // 1.8.9 escribe los idiomas como es_ES (las versiones nuevas, es_es)
+    game.setOption(dir, 'lang', /1\.8\.9-/.test(path.basename(dir)) ? code.replace(/_(\w+)$/, (_, r) => '_' + r.toUpperCase()) : code); // el idioma del launcher manda en cada inicio
   } catch (e) { send('log', `No se pudo guardar los ajustes del juego: ${e.message}`); }
 }
 // Lo que cambias en el menu del juego (Shift derecho) vuelve al launcher al cerrar Minecraft.
@@ -474,7 +476,7 @@ handle('optifine', async v => {
   if (!f) return false;
   const name = path.basename(f);
   if (!/optifine/i.test(name) || !name.includes(v)) throw new Error(`Elige el .jar de OptiFine para ${v}`);
-  fs.copyFileSync(f, path.join(modsDir(v, 'forge'), name));
+  fs.copyFileSync(f, path.join(modsDir(v, v === '1.8.9' ? 'optifine' : 'forge'), name));
   return true;
 });
 handle('openMods', (v, l) => shell.openPath(modsDir(v, l)));

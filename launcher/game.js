@@ -27,7 +27,7 @@ const manifest = () => json('https://piston-meta.mojang.com/mc/game/version_mani
 // Solo las versiones que tienen Bonth Mod (Fabric 1.19.4 - 1.21.11). Las demas se quitaron por completo.
 const F = ['fabric', 'vanilla'];
 const IDS = ['26.4', '26.3', '26.2', '26.1.2', '26.1.1', '26.1', '1.21.11', '1.21.10', '1.21.9', '1.21.8', '1.21.7', '1.21.6', '1.21.5', '1.21.4', '1.21.3', '1.21.2', '1.21.1', '1.21', '1.20.6', '1.20.5', '1.20.4', '1.20.3', '1.20.2', '1.20.1', '1.19.4'];
-const VERSIONS = IDS.map(id => ({ id, loaders: F }));
+const VERSIONS = [...IDS.map(id => ({ id, loaders: F })), { id: '1.8.9', loaders: ['optifine', 'forge'] }]; // 1.8.9: Bonth Client con OptiFine (Forge + OptiFine) o solo con Forge
 
 async function versions() { return VERSIONS; }
 
@@ -39,7 +39,8 @@ function instanceDir(root, version, loader) {
 
 async function forgeInstaller(root, version) {
   const p = (await json('https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json')).promos;
-  const build = p[`${version}-recommended`] || p[`${version}-latest`];
+  // 1.8.9 usa la ultima (11.15.1.2318), la que va con OptiFine M5 y con la que se compila Bonth Client
+  const build = version === '1.8.9' ? (p['1.8.9-latest'] || '11.15.1.2318') : (p[`${version}-recommended`] || p[`${version}-latest`]);
   if (!build) throw new Error(`No hay Forge para ${version}`);
   for (const id of [`${version}-${build}`, `${version}-${build}-${version}`]) {
     const file = path.join(root, 'forge', `forge-${id}-installer.jar`);
@@ -114,6 +115,7 @@ async function installMod(root, version, loader, id, seen = new Set(), dirLoader
   if (loader === 'vanilla') throw new Error('Elige Fabric o Forge para usar mods');
   if (seen.has(id)) return;
   seen.add(id);
+  if (loader === 'optifine') loader = 'forge'; // OptiFine corre sobre Forge: los mods de Modrinth son los de Forge
   const q = `loaders=${encodeURIComponent(JSON.stringify([loader]))}&game_versions=${encodeURIComponent(JSON.stringify([version]))}`;
   // Si otro mod pide una version concreta (version_id), se usa esa
   const list = versionId ? [await json(`https://api.modrinth.com/v2/version/${encodeURIComponent(versionId)}`)] : await json(`https://api.modrinth.com/v2/project/${encodeURIComponent(id)}/version?${q}`);
@@ -227,6 +229,33 @@ async function installPack(root, version, loader, id, type) {
   return dirName;
 }
 
+// OptiFine para 1.8.9 (HD U M5, el que usan los clientes de PvP). Se baja una vez de optifine.net.
+const OPTIFINE = 'OptiFine_1.8.9_HD_U_M5.jar';
+async function optifine(dir, log) {
+  const mods = path.join(dir, 'mods');
+  if (fs.readdirSync(mods).some(f => /^optifine/i.test(f) && f.endsWith('.jar'))) return;
+  try {
+    const page = await (await fetch(`https://optifine.net/adloadx?f=${OPTIFINE}`, { headers: { 'User-Agent': 'Mozilla/5.0 BonthLauncher' } })).text();
+    const m = page.match(/href=['"]?(downloadx\?f=[^'" >]+)/i);
+    if (!m) throw new Error('enlace no encontrado');
+    const r = await fetch(`https://optifine.net/${m[1].replace(/&amp;/g, '&')}`, { headers: { 'User-Agent': 'Mozilla/5.0 BonthLauncher' } });
+    if (!r.ok) throw new Error(`error ${r.status}`);
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length < 500000 || buf[0] !== 0x50 || buf[1] !== 0x4b) throw new Error('archivo invalido');
+    fs.writeFileSync(path.join(mods, OPTIFINE), buf);
+    log('OptiFine instalado');
+  } catch (e) { log(`No se pudo descargar OptiFine (${e.message}). Puedes ponerlo a mano en la carpeta mods.`); }
+}
+
+// 1.8.9: ajustes de rendimiento de la primera vez (sin cambiar como se ve el juego): VBOs, render rapido de OptiFine y animaciones inteligentes.
+function legacyDefaults(dir) {
+  setOption(dir, 'useVbo', 'true'); setOption(dir, 'fboEnable', 'true'); setOption(dir, 'renderDistance', 8);
+  setOption(dir, 'mipmapLevels', 4); setOption(dir, 'entityShadows', 'true');
+  const of = path.join(dir, 'optionsof.txt');
+  if (!fs.existsSync(of)) fs.writeFileSync(of, ['ofFastRender:true', 'ofFastMath:true', 'ofSmartAnimations:true', 'ofChunkUpdates:1', 'ofChunkUpdatesDynamic:false',
+    'ofLazyChunkLoading:true', 'ofSmoothFps:false', 'ofDynamicFov:true', 'ofShowCapes:true', 'ofAaLevel:0', 'ofAfLevel:1', 'ofRenderRegions:true', 'ofSmoothWorld:true', 'ofFogType:1'].join('\n') + '\n');
+}
+
 function setOption(dir, key, value) {
   const file = path.join(dir, 'options.txt');
   const lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(l => l && !l.startsWith(`${key}:`)) : [];
@@ -240,9 +269,11 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
   const dir = instanceDir(root, version, loader);
   const maxMb = eff.ramMb ? Math.max(1024, Math.round(eff.ramMb)) : Math.max(1, ram) * 1024;
   // El Bonth Mod funciona en Vanilla y en Fabric: Vanilla arranca con Fabric por debajo (solo Bonth + Fabric API) pero conserva su propia carpeta de juego.
-    const bonthJar = loader !== 'forge' ? modJar(bundled, version) : null;
+  const forgeLike = loader === 'forge' || loader === 'optifine';
+  const bonthJar = !forgeLike || version === '1.8.9' ? modJar(bundled, version) : null;
   const bonth = !!bonthJar;
   const runLoader = loader === 'vanilla' && bonth ? 'fabric' : loader;
+  const legacy = version === '1.8.9';
   fs.mkdirSync(path.join(dir, 'mods'), { recursive: true });
   progress('Preparando Java...', 4);
   const javaPath = await java(root, version, log);
@@ -276,13 +307,15 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
     log('Preparando Fabric...'); progress('Preparando Fabric...', 16);
     opts.version.custom = await fabricProfile(root, version);
   }
-  if (loader === 'forge') { log('Preparando Forge...'); progress('Preparando Forge...', 16); opts.forge = await forgeInstaller(root, version); }
+  if (forgeLike) { log('Preparando Forge...'); progress('Preparando Forge...', 16); opts.forge = await forgeInstaller(root, version); }
   for (const f of fs.readdirSync(path.join(dir, 'mods'))) if (/^bonth-client.*\.jar$/.test(f)) fs.rmSync(path.join(dir, 'mods', f), { force: true });
   if (bonth) {
     progress('Instalando Bonth Mod...', 30);
     fs.copyFileSync(bonthJar, path.join(dir, 'mods', 'bonth-client.jar'));
-    await installMod(root, version, 'fabric', 'fabric-api', new Set(), loader);
+    if (!legacy) await installMod(root, version, 'fabric', 'fabric-api', new Set(), loader);
   }
+  // 1.8.9 con OptiFine: Forge + OptiFine (se baja de optifine.net, la pagina oficial). Con Forge: sin OptiFine.
+  if (legacy && loader === 'optifine') { progress('Instalando OptiFine...', 34); await optifine(dir, log); }
   // Boost de FPS sin perder calidad: Sodium, Lithium, FerriteCore, ImmediatelyFast y Entity Culling (si existen para esa version).
   // En 26.x el motor de render cambio: los mods de FPS (Sodium, ImmediatelyFast...) pueden tirar el juego de forma nativa, asi que no se instalan ahi.
   // En 26.x solo van los que no tocan el render: Lithium (logica del juego, menos tirones) y FerriteCore (menos memoria = menos pausas del recolector).
@@ -307,6 +340,7 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
   const initFile = path.join(dir, '.bonth-init');
   if (!fs.existsSync(initFile)) {
     setOption(dir, 'guiScale', 2); setOption(dir, 'enableVsync', 'false'); setOption(dir, 'maxFps', 260);
+    if (legacy) legacyDefaults(dir);
     fs.writeFileSync(initFile, '1');
   }
   const accountsFile = path.join(dir, 'bonth-accounts.json');

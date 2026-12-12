@@ -7,6 +7,7 @@
     'p.javaOk': ['Java listo', 'Java ready', 'Java pronto'],
     'p.fabric': ['Preparando Fabric...', 'Preparing Fabric...', 'Preparando o Fabric...'],
     'p.forge': ['Preparando Forge...', 'Preparing Forge...', 'Preparando o Forge...'],
+    'p.optifine': ['Instalando OptiFine...', 'Installing OptiFine...', 'Instalando o OptiFine...'],
     'p.mod': ['Instalando Bonth Mod...', 'Installing Bonth Mod...', 'Instalando o Bonth Mod...'],
     'p.fps': ['Instalando mejoras de FPS...', 'Installing FPS boosts...', 'Instalando melhorias de FPS...'],
     'p.start': ['Iniciando Minecraft...', 'Starting Minecraft...', 'Iniciando o Minecraft...'],

@@ -1,0 +1,8 @@
+[{
+  "modid": "bonthclient",
+  "name": "Bonth Client",
+  "description": "Bonth Client: HUD, mods de PvP, cosmeticos y emotes.",
+  "version": "0.2.0",
+  "mcversion": "1.8.9",
+  "authorList": ["Bonth"]
+}]

@@ -1,0 +1,200 @@
+package bonth.client;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.entity.Render;
+import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.util.ChatComponentText;
+import net.minecraftforge.client.event.ClientChatReceivedEvent;
+import net.minecraftforge.client.event.EntityViewRenderEvent;
+import net.minecraftforge.client.event.MouseEvent;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.client.event.RenderWorldLastEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.fml.client.registry.ClientRegistry;
+import net.minecraftforge.fml.client.registry.IRenderFactory;
+import net.minecraftforge.fml.client.registry.RenderingRegistry;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import org.lwjgl.input.Keyboard;
+
+/** Bonth Client para Minecraft 1.8.9 (Forge). */
+@Mod(modid = "bonthclient", name = "Bonth Client", version = "0.2.0", clientSideOnly = true, acceptedMinecraftVersions = "[1.8.9]")
+public class BonthMod {
+    public static KeyBinding menuKey, zoomKey, emoteKey, stopwatchKey;
+
+    private boolean shiftDown, sprinting, sneaking, boxes, bright, zooming;
+    private float savedGamma = -1;
+    private double lastX, lastZ;
+    private int lastHurt; private float lastHp;
+
+    /** Teclas que aparecen como opcion dentro de un mod. */
+    public static KeyBinding binding(String id) {
+        if ("zoom".equals(id)) return zoomKey;
+        if ("stopwatch".equals(id)) return stopwatchKey;
+        return null;
+    }
+
+    @Mod.EventHandler
+    public void preInit(FMLPreInitializationEvent e) {
+        Config.load();
+        Looks.loadMine();
+        menuKey = new KeyBinding("Bonth: menu / editar HUD", Keyboard.KEY_RSHIFT, "Bonth Client");
+        zoomKey = new KeyBinding("Bonth: zoom", Keyboard.KEY_C, "Bonth Client");
+        emoteKey = new KeyBinding("Bonth: emotes", Keyboard.KEY_B, "Bonth Client");
+        stopwatchKey = new KeyBinding("Bonth: cronometro", Keyboard.KEY_NONE, "Bonth Client");
+        ClientRegistry.registerKeyBinding(menuKey);
+        ClientRegistry.registerKeyBinding(zoomKey);
+        ClientRegistry.registerKeyBinding(emoteKey);
+        ClientRegistry.registerKeyBinding(stopwatchKey);
+        RenderingRegistry.registerEntityRenderingHandler(EntityItem.class, new IRenderFactory<EntityItem>() {
+            @Override public Render<? super EntityItem> createRenderFor(RenderManager rm) { return new ItemPhysics(rm); }
+        });
+    }
+
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent e) {
+        MinecraftForge.EVENT_BUS.register(this);
+    }
+
+    @Mod.EventHandler
+    public void postInit(FMLPostInitializationEvent e) {
+        Minecraft mc = Minecraft.getMinecraft();
+        BonthPlayerRenderer.install(mc.getRenderManager());
+        // El zoom de OptiFine usa la misma tecla: se le quita para que no se sumen los dos.
+        boolean changed = false;
+        for (KeyBinding k : mc.gameSettings.keyBindings) {
+            if (k != zoomKey && "of.key.zoom".equals(k.getKeyDescription()) && k.getKeyCode() == zoomKey.getKeyCode()) { k.setKeyCode(Keyboard.KEY_NONE); changed = true; }
+        }
+        if (changed) { KeyBinding.resetKeyBindingArrayAndHash(); mc.gameSettings.saveOptions(); }
+        if (!Module.FULLBRIGHT.on() && mc.gameSettings.gammaSetting > 1.5f) mc.gameSettings.gammaSetting = 1.0f;
+    }
+
+    // ---------------- Ticks ----------------
+    @SubscribeEvent
+    public void onTick(TickEvent.ClientTickEvent e) {
+        if (e.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        BonthTab.install(mc);
+        try { Cloud.tick(mc); } catch (Throwable t) { }
+        Fx.tick(mc);
+        Emotes.tick(mc);
+
+        // Shift derecho: editor de HUD en el juego y menu de mods en el menu principal
+        int code = menuKey.getKeyCode();
+        boolean shift = code > 0 && Keyboard.isKeyDown(code);
+        if (shift && !shiftDown) {
+            if (mc.currentScreen == null && mc.thePlayer != null) mc.displayGuiScreen(new HudEditorScreen());
+            else if (mc.currentScreen instanceof GuiMainMenu) mc.displayGuiScreen(new ModMenuScreen(mc.currentScreen));
+        }
+        shiftDown = shift;
+        while (menuKey.isPressed()) { }
+        while (emoteKey.isPressed()) if (mc.currentScreen == null && mc.thePlayer != null) mc.displayGuiScreen(new EmoteScreen());
+        while (stopwatchKey.isPressed()) Stats.stopwatchPress();
+
+        if (mc.thePlayer == null) {
+            bright = false; Stats.joinedAt = 0; Stats.combo = 0;
+            if (savedGamma >= 0) { mc.gameSettings.gammaSetting = savedGamma; savedGamma = -1; }
+            return;
+        }
+        if (Stats.joinedAt == 0) Stats.joinedAt = System.currentTimeMillis();
+        Stats.speed = Math.hypot(mc.thePlayer.posX - lastX, mc.thePlayer.posZ - lastZ) * 20;
+        lastX = mc.thePlayer.posX; lastZ = mc.thePlayer.posZ;
+        float hp = mc.thePlayer.getHealth() + mc.thePlayer.getAbsorptionAmount();
+        if (mc.thePlayer.hurtTime > lastHurt || (lastHp > 0 && hp < lastHp - 0.01f)) Stats.combo = 0;
+        lastHurt = mc.thePlayer.hurtTime; lastHp = hp;
+
+        if (Module.SPRINT.on()) { KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), true); sprinting = true; }
+        else if (sprinting) { KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), false); sprinting = false; }
+        if (Module.SNEAK.on()) { KeyBinding.setKeyBindState(mc.gameSettings.keyBindSneak.getKeyCode(), true); sneaking = true; }
+        else if (sneaking) { KeyBinding.setKeyBindState(mc.gameSettings.keyBindSneak.getKeyCode(), false); sneaking = false; }
+
+        // Fullbright con el brillo (gamma), y se devuelve el tuyo al apagarlo
+        if (Module.FULLBRIGHT.on()) {
+            if (savedGamma < 0) savedGamma = Math.min(1f, mc.gameSettings.gammaSetting);
+            mc.gameSettings.gammaSetting = 100f;
+        } else if (savedGamma >= 0) { mc.gameSettings.gammaSetting = savedGamma; savedGamma = -1; }
+
+        if (Module.HITBOX.on() != boxes) { boxes = Module.HITBOX.on(); mc.getRenderManager().setDebugBoundingBox(boxes); }
+
+        if (mc.theWorld != null && Module.WEATHER.on()) {
+            int type = (int) Module.WEATHER.num("type");
+            mc.theWorld.setRainStrength(type >= 1 ? 1f : 0f);
+            mc.theWorld.setThunderStrength(type >= 2 ? 1f : 0f);
+        }
+    }
+
+    @SubscribeEvent
+    public void onRenderTick(TickEvent.RenderTickEvent e) {
+        if (e.phase != TickEvent.Phase.START) return;
+        CosmeticsRender.frame++;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (Module.HURTCAM.on() && mc.thePlayer != null) mc.thePlayer.hurtTime = 0;
+    }
+
+    // ---------------- HUD ----------------
+    @SubscribeEvent
+    public void onOverlayPre(RenderGameOverlayEvent.Pre e) {
+        if (e.type != RenderGameOverlayEvent.ElementType.CROSSHAIRS || !Module.CROSSHAIR.on()) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.gameSettings.thirdPersonView != 0) return;
+        e.setCanceled(true);
+        ScaledResolution sr = e.resolution;
+        Crosshair.draw(sr.getScaledWidth() / 2, sr.getScaledHeight() / 2, Crosshair.current(true));
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        mc.getTextureManager().bindTexture(net.minecraft.client.gui.Gui.icons);
+    }
+
+    @SubscribeEvent
+    public void onOverlayPost(RenderGameOverlayEvent.Post e) {
+        if (e.type != RenderGameOverlayEvent.ElementType.ALL) return;
+        Hud.render(e.resolution);
+    }
+
+    @SubscribeEvent
+    public void onWorldLast(RenderWorldLastEvent e) { HitRange.render(e.partialTicks); }
+
+    @SubscribeEvent
+    public void onFov(EntityViewRenderEvent.FOVModifier e) {
+        Minecraft mc = Minecraft.getMinecraft();
+        boolean pressed = Module.ZOOM.on() && mc.currentScreen == null && zoomKey.getKeyCode() != 0 && zoomKey.isKeyDown();
+        double f = Zoom.factor(pressed);
+        if (f > 1.0001) e.setFOV((float) (e.getFOV() / f));
+        // al hacer zoom la camara se mueve mas suave, como en Lunar
+        if (pressed != zooming) { zooming = pressed; mc.gameSettings.smoothCamera = pressed; }
+    }
+
+    // ---------------- Entrada / combate / chat ----------------
+    @SubscribeEvent
+    public void onMouse(MouseEvent e) {
+        if (e.buttonstate && (e.button == 0 || e.button == 1)) Hud.click(e.button);
+    }
+
+    @SubscribeEvent
+    public void onAttack(AttackEntityEvent e) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (e.entityPlayer != mc.thePlayer || e.target == null) return;
+        Stats.combo++;
+        Stats.reach = mc.objectMouseOver != null && mc.objectMouseOver.hitVec != null
+            ? mc.thePlayer.getPositionEyes(1f).distanceTo(mc.objectMouseOver.hitVec)
+            : mc.thePlayer.getDistanceToEntity(e.target);
+    }
+
+    @SubscribeEvent
+    public void onChat(ClientChatReceivedEvent e) {
+        if (!Module.NICKHIDER.on() || e.message == null) return;
+        String me = Badge.self();
+        if (me.isEmpty()) return;
+        String raw = e.message.getFormattedText();
+        if (raw.contains(me)) e.message = new ChatComponentText(Badge.hide(raw));
+    }
+}

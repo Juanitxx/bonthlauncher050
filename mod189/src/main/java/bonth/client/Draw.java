@@ -1,0 +1,147 @@
+package bonth.client;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.WorldRenderer;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import org.lwjgl.opengl.GL11;
+
+/** Dibujo 2D (paneles redondeados, texto, items) con las herramientas de la 1.8.9. */
+public final class Draw {
+    public static final ResourceLocation LOGO = new ResourceLocation("bonthclient", "textures/gui/logo.png");
+    public static final ResourceLocation BADGE = new ResourceLocation("bonthclient", "textures/gui/badge.png");
+
+    private Draw() {}
+
+    private static Minecraft mc() { return Minecraft.getMinecraft(); }
+    public static FontRenderer font() { return mc().fontRendererObj; }
+
+    public static void fill(int x0, int y0, int x1, int y1, int color) { Gui.drawRect(x0, y0, x1, y1, color); }
+
+    private static final java.util.HashMap<Integer, int[]> INSETS = new java.util.HashMap<Integer, int[]>();
+    private static int[] insets(int r) {
+        int[] a = INSETS.get(r);
+        if (a != null) return a;
+        a = new int[r];
+        for (int i = 0; i < r; i++) { double d = r - i - 0.5; a[i] = r - (int) Math.round(Math.sqrt(r * r - d * d)); }
+        INSETS.put(r, a);
+        return a;
+    }
+
+    /** Rectangulo con esquinas redondeadas. */
+    public static void round(int x, int y, int w, int h, int r, int color) {
+        r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+        fill(x, y + r, x + w, y + h - r, color);
+        if (r == 0) return;
+        int[] in = insets(r);
+        for (int i = 0; i < r; ) {
+            int j = i;
+            while (j + 1 < r && in[j + 1] == in[i]) j++;
+            fill(x + in[i], y + i, x + w - in[i], y + j + 1, color);
+            fill(x + in[i], y + h - j - 1, x + w - in[i], y + h - i, color);
+            i = j + 1;
+        }
+    }
+
+    public static void border(int x, int y, int w, int h, int color) {
+        fill(x, y, x + w, y + 1, color);
+        fill(x, y + h - 1, x + w, y + h, color);
+        fill(x, y + 1, x + 1, y + h - 1, color);
+        fill(x + w - 1, y + 1, x + w, y + h - 1, color);
+    }
+
+    public static void text(String s, int x, int y, int color) { font().drawString(Tr.t(s), x, y, color, Config.data.shadow); }
+    public static void textShadow(String s, int x, int y, int color) { font().drawString(Tr.t(s), x, y, color, true); }
+    public static int width(String s) { return font().getStringWidth(Tr.t(s)); }
+    public static String trim(String s, int w) { return s == null ? "" : font().trimStringToWidth(Tr.t(s), w); }
+    public static void center(String s, int cx, int y, int color) { textShadow(s, cx - width(s) / 2, y, color); }
+
+    public static void scaledText(String s, int x, int y, float scale, int color) {
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y, 0);
+        GlStateManager.scale(scale, scale, 1);
+        textShadow(s, 0, 0, color);
+        GlStateManager.popMatrix();
+    }
+
+    public static boolean in(double mx, double my, int x, int y, int w, int h) { return mx >= x && mx < x + w && my >= y && my < y + h; }
+
+    public static int alpha(int argb, int a) { return (a << 24) | (argb & 0xFFFFFF); }
+
+    /** Item del inventario en pantalla (con su luz de GUI). */
+    public static void item(ItemStack s, int x, int y, float scale) {
+        if (s == null) return;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y, 0);
+        GlStateManager.scale(scale, scale, 1);
+        RenderHelper.enableGUIStandardItemLighting();
+        GlStateManager.enableDepth();
+        mc().getRenderItem().renderItemAndEffectIntoGUI(s, 0, 0);
+        RenderHelper.disableStandardItemLighting();
+        GlStateManager.disableDepth();
+        GlStateManager.popMatrix();
+        GlStateManager.enableBlend();
+    }
+
+    public static void itemOverlay(ItemStack s, int x, int y) {
+        if (s == null) return;
+        mc().getRenderItem().renderItemOverlays(font(), s, x, y);
+        GlStateManager.disableLighting();
+        GlStateManager.disableDepth();
+    }
+
+    /** Imagen completa estirada al rectangulo. */
+    public static void image(ResourceLocation tex, int x, int y, int w, int h) {
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        mc().getTextureManager().bindTexture(tex);
+        Gui.drawModalRectWithCustomSizedTexture(x, y, 0, 0, w, h, w, h);
+    }
+
+    public static void logo(int x, int y, int size) { image(LOGO, x, y, size, size); }
+
+    /** Linea de grosor t pixeles. */
+    public static void line(double x0, double y0, double x1, double y1, float t, int color) {
+        GlStateManager.enableBlend();
+        GlStateManager.disableTexture2D();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        GL11.glLineWidth(t);
+        GL11.glEnable(GL11.GL_LINE_SMOOTH);
+        Tessellator ts = Tessellator.getInstance();
+        WorldRenderer wr = ts.getWorldRenderer();
+        wr.begin(GL11.GL_LINES, DefaultVertexFormats.POSITION_COLOR);
+        int a = (color >>> 24) & 255, r = (color >> 16) & 255, g = (color >> 8) & 255, b = color & 255;
+        wr.pos(x0, y0, 0).color(r, g, b, a).endVertex();
+        wr.pos(x1, y1, 0).color(r, g, b, a).endVertex();
+        ts.draw();
+        GL11.glDisable(GL11.GL_LINE_SMOOTH);
+        GlStateManager.enableTexture2D();
+    }
+
+    /** Recorte (scissor) en coordenadas de la GUI. */
+    public static void scissor(int x0, int y0, int x1, int y1) {
+        ScaledResolution sr = new ScaledResolution(mc());
+        int f = sr.getScaleFactor();
+        GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        GL11.glScissor(x0 * f, (sr.getScaledHeight() - y1) * f, Math.max(0, (x1 - x0) * f), Math.max(0, (y1 - y0) * f));
+    }
+
+    public static void noScissor() { GL11.glDisable(GL11.GL_SCISSOR_TEST); }
+
+    /** Cabeza del jugador (cara + capa del sombrero) desde su skin. */
+    public static void head(ResourceLocation skin, int x, int y, int size) {
+        GlStateManager.enableBlend();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        mc().getTextureManager().bindTexture(skin);
+        Gui.drawScaledCustomSizeModalRect(x, y, 8, 8, 8, 8, size, size, 64, 64);
+        Gui.drawScaledCustomSizeModalRect(x, y, 40, 8, 8, 8, size, size, 64, 64);
+    }
+}
