@@ -232,6 +232,25 @@ async function installPack(root, version, loader, id, type) {
   return dirName;
 }
 
+// Pantalla de carga de Bonth en la 1.8.9: Forge dibuja la suya leyendo config/splash.properties y las imagenes de la carpeta resources/.
+// Fondo oscuro, logo de Bonth, barras con el color de Bonth y sin el yunque de Forge.
+const BLANK_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+function legacySplash(dir, accent) {
+  const bar = /^#[0-9a-f]{6}$/i.test(accent || '') ? '0x' + accent.slice(1).toUpperCase() : '0xE0261B';
+  try {
+    const tex = path.join(dir, 'resources', 'assets', 'bonthclient', 'textures');
+    fs.mkdirSync(tex, { recursive: true });
+    fs.copyFileSync(path.join(__dirname, 'ui', 'logo.png'), path.join(tex, 'splash_logo.png'));
+    fs.writeFileSync(path.join(tex, 'blank.png'), Buffer.from(BLANK_PNG, 'base64'));
+    fs.mkdirSync(path.join(dir, 'config'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'config', 'splash.properties'), [
+      'enabled=true', 'rotate=false', 'showMemory=false', 'logoOffset=0',
+      'background=0x0D0D16', 'font=0xFFFFFF', 'barBorder=0x2A2A3A', 'bar=' + bar, 'barBackground=0x16161F',
+      'resourcePackPath=resources', 'logoTexture=bonthclient:textures/splash_logo.png', 'forgeTexture=bonthclient:textures/blank.png'
+    ].join('\n') + '\n');
+  } catch {}
+}
+
 async function joptFix(root, log) {
   const lib = v => path.join(root, 'libraries', 'net', 'sf', 'jopt-simple', 'jopt-simple', v, `jopt-simple-${v}.jar`);
   try {
@@ -323,6 +342,7 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
   // Forge 1.8.9 pide jopt-simple 4.5 y Minecraft 1.8.9 necesita la 4.6: si carga la vieja, el juego se cierra al abrir
   // (NoSuchMethodError allowsUnrecognizedOptions). La 4.6 sirve para los dos, asi que se pone tambien en lugar de la 4.5.
   if (legacy && forgeLike) await joptFix(root, log);
+  if (legacy) legacySplash(dir, settings.accent);
   for (const f of fs.readdirSync(path.join(dir, 'mods'))) if (/^bonth-client.*\.jar$/.test(f)) fs.rmSync(path.join(dir, 'mods', f), { force: true });
   if (bonth) {
     progress('Instalando Bonth Mod...', 30);

@@ -397,7 +397,7 @@ public class Tr {
         {"Siempre agachado", "Always sneaking", "Sempre agachado"},
         {"Siempre corriendo", "Always sprinting", "Sempre correndo"},
         {"Sin emotes.", "No emotes.", "Sem emotes."},
-        {"Sin skin", "No skin", "Sem skin"},
+        {"Sin skin", "No skin", "Sem skin"}, {"Sin vista previa", "No preview", "Sem pre-visualizacao"},
         {"Sombra del texto", "Text shadow", "Sombra do texto"},
         {"Suavidad (0 = instantaneo)", "Smoothness (0 = instant)", "Suavidade (0 = instantaneo)"},
         {"Tactica", "Tactical", "Tatica"},

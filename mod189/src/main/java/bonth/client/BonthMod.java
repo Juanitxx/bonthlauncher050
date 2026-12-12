@@ -48,6 +48,7 @@ public class BonthMod {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent e) {
         Config.load();
+        MenuMusic.start(); // suena ya en la pantalla de carga
         Looks.loadMine();
         menuKey = new KeyBinding("Bonth: menu / editar HUD", Keyboard.KEY_RSHIFT, "Bonth Client");
         zoomKey = new KeyBinding("Bonth: zoom", Keyboard.KEY_C, "Bonth Client");
@@ -93,6 +94,7 @@ public class BonthMod {
         if (e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getMinecraft();
         BonthTab.install(mc);
+        MenuMusic.tick(mc);
         try { Cloud.tick(mc); } catch (Throwable t) { }
         Fx.tick(mc);
         Emotes.tick(mc);

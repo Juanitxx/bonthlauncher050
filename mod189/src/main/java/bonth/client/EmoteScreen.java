@@ -40,7 +40,9 @@ public class EmoteScreen extends BScreen {
             int w = 46, ht = 40;
             Draw.round(ex - w / 2, ey - ht / 2, w, ht, 9, h ? Draw.alpha(Config.color(), 0xE0) : e == null ? 0x60121218 : 0xD0121218);
             if (e == null) { Draw.center(String.valueOf(i + 1), ex, ey - 4, 0xFF4A4F60); continue; }
-            if (mc.thePlayer != null) Draw.head(mc.thePlayer.getLocationSkin(), ex - 8, ey - 15, 16);
+            double tt = (System.currentTimeMillis() % 600000) / 1000.0;
+            boolean shown = h ? Skins.drawSheet("sheet-emo-" + e.id, 4, 3, Skins.emoteFrame(e, tt), ex - 15, ey - 19, 30, 24) : Skins.drawThumb("emo-" + e.id, ex - 15, ey - 19, 30, 24);
+            if (!shown && !Skins.drawThumb("emo-" + e.id, ex - 15, ey - 19, 30, 24)) Icons.dance(ex - 9, ey - 17, 18, -1);
             String nm = Draw.trim(e.name, w - 4);
             Draw.textShadow(nm, ex - Draw.width(nm) / 2, ey + 5, -1);
             final Look.Emote em = e;

@@ -1,0 +1,144 @@
+package bonth.client;
+
+import net.minecraft.client.gui.GuiScreen;
+import org.lwjgl.input.Keyboard;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Armario de cosmeticos: categorias a la izquierda, cuadricula en el centro (un clic equipa o quita) y tu personaje a la derecha. */
+public class CosmeticsScreen extends PanelScreen {
+    private static final int LX = 10, LW = 104, GX = 122, GW = 270, CARD_W = 86, CARD_H = 98, TOP = 36, BOTTOM = PH - 10, COLS = 3;
+    private static final int RX = 402, RW = 128;
+    private String cat = "", search = "", hoverSlot = "";
+    private boolean searchFocus, dragView;
+    private double spin, lastX;
+
+    public CosmeticsScreen(GuiScreen parent) { super("COSMETICOS", parent); }
+
+    @Override
+    public void drawScreen(int mxs, int mys, float pt) {
+        begin(mxs, mys);
+        Closet.reloadIfChanged();
+        if (Closet.ITEMS.isEmpty()) {
+            Draw.center("Abre el juego desde Bonth Client para ver tus cosmeticos.", PW / 2, PH / 2 - 4, 0xFF8A8FA3);
+            end();
+            return;
+        }
+        int accent = Config.color();
+        int y = TOP;
+        category("Todo", "", Closet.ITEMS.size(), y, accent); y += 17;
+        for (Closet.Cat k : Closet.CATS) {
+            int n = count(k.id);
+            if (n == 0) continue;
+            category(k.name, k.id, n, y, accent); y += 16;
+        }
+
+        Draw.round(GX, TOP, GW, 16, 6, searchFocus ? 0xFF222638 : 0xFF181B27);
+        if (searchFocus) Draw.border(GX, TOP, GW, 16, Draw.alpha(accent, 0xA0));
+        String hint = search.isEmpty() && !searchFocus ? Tr.t("Buscar...") : search + (searchFocus && System.currentTimeMillis() / 500 % 2 == 0 ? "_" : "");
+        Draw.textShadow(hint, GX + 8, TOP + 4, search.isEmpty() ? 0xFF6A6F85 : -1);
+        hits.add(new Hit(GX, TOP, GW, 16, () -> searchFocus = true));
+
+        List<Closet.Item> list = items();
+        int gTop = TOP + 24, rows = (list.size() + COLS - 1) / COLS, content = rows * (CARD_H + 6);
+        scroll = contentClamp(content, BOTTOM - gTop);
+        clip(GX, gTop, GX + GW, BOTTOM);
+        for (int i = 0; i < list.size(); i++) {
+            Closet.Item it = list.get(i);
+            int cx = GX + (i % COLS) * (CARD_W + 6), cy = gTop + (i / COLS) * (CARD_H + 6) - scroll;
+            if (cy + CARD_H < gTop || cy > BOTTOM) continue;
+            final boolean on = it.id.equals(Closet.EQUIPPED.get(it.slot));
+            boolean hover = Draw.in(mx, my, cx, Math.max(cy, gTop), CARD_W, CARD_H) && my < BOTTOM && my >= gTop;
+            Draw.round(cx, cy, CARD_W, CARD_H, 8, on ? 0xFF1F2B44 : hover ? 0xFF262B3F : 0xFF1A1E2D);
+            if (on) Draw.border(cx, cy, CARD_W, CARD_H, accent);
+            Draw.round(cx + 5, cy + 5, CARD_W - 10, 62, 6, 0xFF11131C);
+            if (!Skins.drawThumb(it.id, cx + 7, cy + 7, CARD_W - 14, 58)) Draw.center(it.name.isEmpty() ? "?" : it.name.substring(0, 1).toUpperCase(), cx + CARD_W / 2, cy + 32, 0xFF55596E);
+            if (it.locked) {
+                Draw.fill(cx + 5, cy + 5, cx + CARD_W - 5, cy + 67, 0x99000000);
+                Draw.round(cx + CARD_W / 2 - 7, cy + 30, 14, 11, 3, 0xFFE0B84A);
+                Draw.border(cx + CARD_W / 2 - 4, cy + 24, 8, 8, 0xFFE0B84A);
+            }
+            if (on) Draw.round(cx + CARD_W - 19, cy + 8, 12, 12, 6, 0xFF2BAA5E);
+            nameLines(it.name, cx + CARD_W / 2, cy + 71, CARD_W - 8, on ? -1 : 0xFFD6D9E8);
+            final String slot = it.slot, id = it.id;
+            final boolean lk = it.locked;
+            clipHit(cx, cy, CARD_W, CARD_H, gTop, BOTTOM, () -> { if (lk) say("Exclusivo: reclama un codigo en el launcher."); else Closet.equip(slot, on ? "" : id); });
+        }
+        Draw.noScissor();
+        if (list.isEmpty()) Draw.textShadow("Nada por aqui todavia.", GX + 4, gTop + 6, 0xFF8A8FA3);
+        scrollBar(GX + GW + 1, gTop, BOTTOM, content);
+
+        // Tu personaje
+        Draw.round(RX, TOP, RW, BOTTOM - TOP, 8, 0xFF141722);
+        if (!Skins.drawSheet("sheet-outfit", 6, 4, (int) Math.floor(spin), RX + 6, TOP + 6, RW - 12, 138)
+            && !Skins.head(Badge.self(), RX + RW / 2 - 24, TOP + 40, 48)) Draw.center("Sin vista previa", RX + RW / 2, TOP + 70, 0xFF6A6F80);
+        hoverSlot = "";
+        int sy = TOP + 150, n = Closet.SLOTS.size(), sw = 28, gap = 4, per = 4;
+        for (int i = 0; i < n; i++) {
+            Closet.Slot s = Closet.SLOTS.get(i);
+            int sx = RX + 6 + (i % per) * (sw + gap) + (RW - 12 - per * sw - (per - 1) * gap) / 2, yy = sy + (i / per) * (sw + gap);
+            String id = Closet.EQUIPPED.get(s.id);
+            boolean has = id != null && !id.isEmpty(), hv = Draw.in(mx, my, sx, yy, sw, sw);
+            Draw.round(sx, yy, sw, sw, 6, has ? 0xFF1F2B44 : hv ? 0xFF222638 : 0xFF1A1D2A);
+            if (has) { Draw.border(sx, yy, sw, sw, Draw.alpha(accent, 0xB0)); Skins.drawThumb(id, sx + 2, yy + 2, sw - 4, sw - 4); }
+            else { String l = Tr.t(s.name); Draw.center(l.isEmpty() ? "?" : l.substring(0, 1), sx + sw / 2, yy + 10, 0xFF4A4F66); }
+            if (hv) hoverSlot = Tr.t(s.name);
+            final String sid = s.id;
+            if (has) hits.add(new Hit(sx, yy, sw, sw, () -> Closet.equip(sid, "")));
+        }
+        int by = BOTTOM - 22;
+        button(mx, my, RX + 8, by, RW - 16, 16, "QUITAR TODO", 0xFF3A2430, () -> { for (Closet.Slot s : Closet.SLOTS) if (Closet.EQUIPPED.containsKey(s.id)) Closet.equip(s.id, ""); });
+        if (!hoverSlot.isEmpty()) Draw.center(hoverSlot, RX + RW / 2, by - 12, 0xFF9AA0B8);
+        end();
+    }
+
+    private void category(String name, final String id, int n, int y, int accent) {
+        boolean on = cat.equals(id), hv = Draw.in(mx, my, LX, y, LW, 15);
+        if (on) Draw.round(LX, y, LW, 15, 6, Draw.alpha(accent, 0x55));
+        else if (hv) Draw.round(LX, y, LW, 15, 6, 0xFF1D2130);
+        if (on) Draw.fill(LX + 1, y + 3, LX + 3, y + 12, accent);
+        Draw.textShadow(Draw.trim(name, LW - 30), LX + 8, y + 4, on ? -1 : 0xFFB4B9CE);
+        String cnt = String.valueOf(n);
+        Draw.textShadow(cnt, LX + LW - 6 - Draw.width(cnt), y + 4, on ? 0xFFD8DBEA : 0xFF5E6379);
+        hits.add(new Hit(LX, y, LW, 15, () -> { cat = id; scroll = 0; }));
+    }
+
+    private void nameLines(String raw, int cx, int y, int maxW, int color) {
+        String s = Tr.t(raw);
+        if (Draw.width(s) <= maxW) { Draw.textShadow(s, cx - Draw.width(s) / 2, y + 5, color); return; }
+        String a = s, b = "";
+        for (int i = s.length() - 1; i > 0; i--) if (s.charAt(i) == ' ' && Draw.width(s.substring(0, i)) <= maxW) { a = s.substring(0, i); b = s.substring(i + 1); break; }
+        b = Draw.trim(b, maxW);
+        Draw.textShadow(a, cx - Draw.width(a) / 2, y, color);
+        Draw.textShadow(b, cx - Draw.width(b) / 2, y + 10, color);
+    }
+
+    private int count(String catId) { int n = 0; for (Closet.Item it : Closet.ITEMS) if (it.cat.equals(catId)) n++; return n; }
+
+    private List<Closet.Item> items() {
+        List<Closet.Item> out = new ArrayList<Closet.Item>();
+        String q = search.toLowerCase();
+        for (Closet.Item it : Closet.ITEMS) if ((cat.isEmpty() || it.cat.equals(cat)) && (q.isEmpty() || Tr.t(it.name).toLowerCase().contains(q))) out.add(it);
+        return out;
+    }
+
+    @Override
+    protected boolean click(int px, int py, int btn) {
+        if (btn == 0 && Draw.in(px, py, RX, TOP, RW, 146)) { dragView = true; lastX = px; searchFocus = false; return true; }
+        searchFocus = false;
+        return super.click(px, py, btn);
+    }
+    @Override protected void bDrag(int mxs, int mys, int btn) { if (dragView) { int x = px(mxs); spin += (x - lastX) * 0.2; lastX = x; } }
+    @Override protected void bRelease(int mxs, int mys, int btn) { dragView = false; }
+
+    @Override
+    protected boolean bKey(char chr, int key) {
+        if (searchFocus) {
+            if (key == Keyboard.KEY_BACK && !search.isEmpty()) { search = search.substring(0, search.length() - 1); scroll = 0; }
+            else if (key == Keyboard.KEY_ESCAPE || key == Keyboard.KEY_RETURN) searchFocus = false;
+            else if (search.length() < 24 && chr >= 32) { search += chr; scroll = 0; }
+            return true;
+        }
+        return super.bKey(chr, key);
+    }
+}

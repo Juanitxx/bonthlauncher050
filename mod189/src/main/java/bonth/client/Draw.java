@@ -81,12 +81,18 @@ public final class Draw {
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, 0);
         GlStateManager.scale(scale, scale, 1);
+        // drawRect deja puesto el color del ultimo cuadro: sin esto los iconos salen teñidos
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        GlStateManager.enableTexture2D();
+        GlStateManager.enableRescaleNormal();
         RenderHelper.enableGUIStandardItemLighting();
         GlStateManager.enableDepth();
         mc().getRenderItem().renderItemAndEffectIntoGUI(s, 0, 0);
         RenderHelper.disableStandardItemLighting();
+        GlStateManager.disableRescaleNormal();
         GlStateManager.disableDepth();
         GlStateManager.popMatrix();
+        GlStateManager.color(1f, 1f, 1f, 1f);
         GlStateManager.enableBlend();
     }
 

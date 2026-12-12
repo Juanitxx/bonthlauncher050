@@ -31,15 +31,19 @@ public class BonthTitleScreen extends BScreen {
         button(mx, my, bx, by, bw, 26, "Un jugador", 0xE0141420, () -> mc.displayGuiScreen(new GuiSelectWorld(this)));
         button(mx, my, bx, by + 30, bw, 26, "Multijugador", 0xE0141420, () -> mc.displayGuiScreen(new GuiMultiplayer(this)));
         button(mx, my, bx, by + 60, bw, 26, "Mods", Draw.alpha(Config.color(), 0xE0), () -> mc.displayGuiScreen(new ModMenuScreen(this)));
-        button(mx, my, bx, by + 90, 116, 22, "Opciones", 0xE0141420, () -> mc.displayGuiScreen(new GuiOptions(this, mc.gameSettings)));
-        button(mx, my, bx + 120, by + 90, 116, 22, "Salir", 0xE0141420, () -> mc.shutdown());
+        button(mx, my, bx, by + 90, 116, 22, "Cosmeticos", 0xE0141420, () -> mc.displayGuiScreen(new CosmeticsScreen(this)));
+        button(mx, my, bx + 120, by + 90, 116, 22, "Emotes", 0xE0141420, () -> mc.displayGuiScreen(new EmoteSlotsScreen(this)));
+        button(mx, my, bx, by + 116, 116, 22, "Opciones", 0xE0141420, () -> mc.displayGuiScreen(new GuiOptions(this, mc.gameSettings)));
+        button(mx, my, bx + 120, by + 116, 116, 22, "Salir", 0xE0141420, () -> mc.shutdown());
 
         // Cuenta (arriba a la izquierda)
         String name = mc.getSession() == null ? "" : mc.getSession().getUsername();
         int aw = Math.max(110, Draw.width(name) + 46);
         Draw.round(8, 8, aw, 30, 8, 0xC0101016);
-        Draw.round(13, 13, 20, 20, 5, Config.color());
-        Draw.textShadow(name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(), 20, 19, -1);
+        if (!Skins.head(name, 13, 13, 20)) {
+            Draw.round(13, 13, 20, 20, 5, Config.color());
+            Draw.textShadow(name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(), 20, 19, -1);
+        }
         Draw.textShadow(name, 40, 19, -1);
 
         Draw.textShadow("Bonth Client 1.8.9 (v0.2.0)", 8, height - 14, 0xFFB0B0C0);
