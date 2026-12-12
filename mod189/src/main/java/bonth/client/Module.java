@@ -26,6 +26,9 @@ public enum Module {
     BIOME("Bioma", "Bioma donde estas", Category.HUD, new ItemStack(Blocks.sapling), false, true, 5, 343, false),
     STOPWATCH("Cronometro", "Inicia/para/reinicia con una tecla", Category.HUD, new ItemStack(Items.clock), false, true, 5, 361, false, Opt.key("stopwatch", "Tecla del cronometro")),
     PACKDISPLAY("Packs activos", "Resource packs activos", Category.HUD, new ItemStack(Items.painting), false, true, 5, 379, false),
+    WAYPOINTS("Waypoints", "Distancia a tus marcas", Category.HUD, new ItemStack(Items.banner, 1, 1), true, true, 5, 415, true, Opt.slider("max", "Maximo en la lista", 1, 8, 1, 4),
+        Opt.key("wpmenu", "Abrir menu de waypoints"), Opt.key("wpadd", "Marcar waypoint (tecla 1)"), Opt.key("wpmod", "Marcar waypoint (tecla 2, opcional)"),
+        Opt.toggle("world", "Mostrar marcas en el mundo", true), Opt.toggle("beamon", "Haz de luz (beacon)", true), Opt.toggle("boxon", "Contorno del bloque", true), Opt.slider("beama", "Opacidad del haz %", 20, 100, 5, 60), Opt.toggle("list", "Mostrar lista en el HUD", false)),
     YAWPITCH("Yaw / Pitch", "Hacia donde miras en grados", Category.HUD, new ItemStack(Items.paper), false, true, 5, 505, false, Opt.toggle("dec", "Decimales", true)),
     // ---- Servidor ----
     PING("Ping", "Latencia del servidor", Category.SERVER, new ItemStack(Items.ender_pearl), true, true, 5, 433, false, Opt.toggle("quality", "Color segun la calidad", true)),
@@ -52,8 +55,13 @@ public enum Module {
     // ---- Mecanicas ----
     ZOOM("Zoom", "Acerca la vista", Category.MECHANIC, new ItemStack(Items.golden_carrot), true, false, 0, 0, false,
         Opt.key("zoom", "Tecla de zoom"), Opt.slider("factor", "Aumento", 1.5, 12, 0.5, 4), Opt.slider("smooth", "Suavidad (0 = instantaneo)", 0, 10, 1, 5)),
+    FREELOOK("Free Look", "Gira la camara sin girarte", Category.MECHANIC, new ItemStack(Items.ender_eye), true, false, 0, 0, false, Opt.key("look", "Tecla de free look")),
     SPRINT("Toggle Sprint", "Siempre corriendo", Category.MECHANIC, new ItemStack(Items.leather_boots), false, false, 0, 0, false),
-    SNEAK("Toggle Sneak", "Siempre agachado", Category.MECHANIC, new ItemStack(Items.iron_boots), false, false, 0, 0, false);
+    SNEAK("Toggle Sneak", "Siempre agachado", Category.MECHANIC, new ItemStack(Items.iron_boots), false, false, 0, 0, false),
+    SCREENSHOTS("Screenshots", "Tras una captura (F2) muestra un cuadro para abrirla, copiarla o borrarla", Category.MECHANIC, new ItemStack(Items.painting), true, false, 0, 0, true,
+        Opt.key("shotopen", "Tecla: abrir captura"), Opt.key("shotcopy", "Tecla: copiar captura"), Opt.key("shotdel", "Tecla: borrar captura"), Opt.slider("secs", "Segundos visible", 3, 15, 1, 8)),
+    CHATCOPY("Copiar chat", "Abre una lista de los ultimos mensajes del chat para copiar el que quieras", Category.MECHANIC, new ItemStack(Items.writable_book), true, false, 0, 0, true,
+        Opt.key("chatcopy", "Tecla: abrir lista del chat"));
 
     public enum Category {
         HUD("HUD"), SERVER("SERVER"), VISUAL("VISUAL"), MECHANIC("MECHANIC");

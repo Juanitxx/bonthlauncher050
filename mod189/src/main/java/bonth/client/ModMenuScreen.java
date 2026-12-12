@@ -26,14 +26,29 @@ public class ModMenuScreen extends BScreen {
     private double dragMin, dragMax, dragStep;
     private int dragX, dragW, optionsHeight, settingsHeight;
 
-    public ModMenuScreen(GuiScreen parent) { this.parent = parent; }
+    public ModMenuScreen(GuiScreen parent) { this.parent = parent; if (Social.ready() && System.currentTimeMillis() - Social.lastLoad > 15000) Social.refresh(); }
+    private int chipX, chipY, chipW, chipH;
+
+    /** Arriba a la derecha: tu cabeza, tu nombre y tus amigos en linea. Abre el panel de amigos y chat. */
+    private void profileChip(int mxs, int mys) {
+        String me = Looks.myName.isEmpty() ? Accounts.current() : Looks.myName;
+        String sub = Social.loaded ? Social.online + Tr.t(" amigos en linea") : Tr.t("Amigos");
+        int n = Social.unread();
+        chipW = Math.max(Draw.width(me), Draw.width(sub)) + 40 + (n > 0 ? 18 : 0); chipH = 26; chipX = width - chipW - 6; chipY = 6;
+        boolean hov = Draw.in(mxs, mys, chipX, chipY, chipW, chipH);
+        Draw.round(chipX, chipY, chipW, chipH, 7, hov ? 0xF0262A3C : 0xE6141720);
+        if (!Skins.head(me, chipX + 5, chipY + 5, 16)) Draw.fill(chipX + 5, chipY + 5, chipX + 21, chipY + 21, 0xFF2A2E40);
+        Draw.textShadow(me, chipX + 27, chipY + 4, -1);
+        Draw.text(sub, chipX + 27, chipY + 14, Social.online > 0 ? 0xFF2FD072 : 0xFF8A90A4);
+        if (n > 0) { String u = n > 9 ? "9+" : String.valueOf(n); Draw.round(chipX + chipW - 18, chipY + 7, 13, 12, 6, Config.color()); Draw.center(u, chipX + chipW - 11, chipY + 9, -1); }
+    }
 
     private void t(String s, int x, int y, int color) { Draw.textShadow(s, x, y, color); }
 
     @Override
     public void drawScreen(int mxs, int mys, float pt) {
         hits.clear();
-        if (mc.theWorld == null) drawDefaultBackground(); else Draw.fill(0, 0, width, height, 0x66000000);
+        if (mc.theWorld == null) Draw.background(width, height); else Draw.fill(0, 0, width, height, 0x66000000);
         beginPanel(PW, PH);
         int mx = px(mxs), my = py(mys);
         Draw.round(0, 0, PW, PH, 8, 0xD2101016);
@@ -50,6 +65,7 @@ public class ModMenuScreen extends BScreen {
         else settings(mx, my);
         if (!message.isEmpty() && System.currentTimeMillis() < messageUntil) t(message, CX, PH - 11, 0xFFFFD166);
         endPanel();
+        profileChip(mxs, mys);
     }
 
     private void toggleAll() {
@@ -220,6 +236,7 @@ public class ModMenuScreen extends BScreen {
             Crosshair.draw(bx + bw / 2, y + bh / 2, Crosshair.current());
             t("Vista previa", bx + 12, y + bh + 3, 0xFF8A8FA3);
         }
+        if (y + bh + 16 >= top && y + bh + 32 <= bottom) button(mx, my, bx, y + bh + 15, bw, 16, "Dibujar mira", Draw.alpha(Config.color(), 0xE0), () -> mc.displayGuiScreen(new CrosshairEditorScreen(this)));
         int px = CX + 102;
         t("EJEMPLOS (clic para usar)", px, y - 2, 0xFF8A8AA0);
         for (int i = 0; i < Crosshair.PRESETS.length; i++) {
@@ -234,7 +251,7 @@ public class ModMenuScreen extends BScreen {
             clipHit(cx, cy, 72, 36, top, bottom, () -> { Crosshair.apply(pr); Module.CROSSHAIR.state().enabled = true; say("Mira: " + nm); });
         }
         int rows = (Crosshair.PRESETS.length + 3) / 4;
-        return y + Math.max(bh + 22, 12 + rows * 40 + 10);
+        return y + Math.max(bh + 38, 12 + rows * 40 + 10);
     }
 
     private void toggleRow(int mx, int my, String label, int y, final boolean value, final java.util.function.Consumer<Boolean> set) {
@@ -280,11 +297,16 @@ public class ModMenuScreen extends BScreen {
         if (y >= top - 4 && y <= bottom - 16) swatchRow(mx, my, "Color principal", y, d.accent, i -> d.accent = i); y += 22;
         if (y >= top - 4 && y <= bottom - 16) toggleRow(mx, my, "Fondo en el HUD", y, d.background, v -> d.background = v); y += 22;
         if (y >= top - 4 && y <= bottom - 16) toggleRow(mx, my, "Sombra del texto", y, d.shadow, v -> d.shadow = v); y += 22;
+        if (y >= top - 4 && y <= bottom - 16) toggleRow(mx, my, "Musica del menu", y, d.music, v -> { d.music = v; if (!v) MenuMusic.stop(); }); y += 22;
+        if (y >= top - 4 && y <= bottom - 16) sliderRow(mx, my, "Volumen de la musica", y, d.musicVolume, 0, 1, 0.05, v -> { d.musicVolume = (float) v; MenuMusic.applyVolume(); }); y += 22;
+        if (y >= top - 4 && y <= bottom - 16) toggleRow(mx, my, "Sonido de los emotes", y, d.emoteSound, v -> { d.emoteSound = v; if (!v) EmoteSound.stopAll(); }); y += 22;
+        if (y >= top - 4 && y <= bottom - 16) sliderRow(mx, my, "Volumen de los emotes", y, d.emoteVolume, 0, 1, 0.05, v -> d.emoteVolume = (float) v); y += 22;
         if (y >= top - 4 && y <= bottom - 16) toggleRow(mx, my, "Ver mis accesorios", y, d.ownAcc, v -> d.ownAcc = v); y += 22;
         if (y >= top - 4 && y <= bottom - 16) toggleRow(mx, my, "Ver accesorios de otros jugadores", y, d.othersAcc, v -> d.othersAcc = v); y += 22;
         if (y >= top - 4 && y <= bottom - 14) t("TECLAS", CX + 8, y, 0xFF8A8AA0); y += 14;
         if (y >= top - 4 && y <= bottom - 16) keyRow(mx, my, "Abrir este menu", y, BonthMod.menuKey); y += 20;
         if (y >= top - 4 && y <= bottom - 16) keyRow(mx, my, "Rueda de emotes", y, BonthMod.emoteKey); y += 20;
+        if (y >= top - 4 && y <= bottom - 16) keyRow(mx, my, "Waypoints (menu)", y, BonthMod.wpMenuKey); y += 20;
         Draw.noScissor();
         settingsHeight = y + scroll - top + 6;
         int view = bottom - top;
@@ -309,6 +331,7 @@ public class ModMenuScreen extends BScreen {
     @Override
     protected boolean bClick(int mxs, int mys, int btn) {
         if (btn != 0) return true;
+        if (Draw.in(mxs, mys, chipX, chipY, chipW, chipH)) { Config.save(); mc.displayGuiScreen(new SocialScreen(this)); return true; }
         int x = px(mxs), y = py(mys);
         lastMouse = x;
         searchFocus = false; nickFocus = false;

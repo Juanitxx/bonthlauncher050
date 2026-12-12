@@ -13,7 +13,7 @@ public abstract class PanelScreen extends BScreen {
 
     protected void begin(int mxs, int mys) {
         hits.clear();
-        if (mc.theWorld == null) drawGradientRect(0, 0, width, height, 0xFF0D0D16, 0xFF1C1030); else Draw.fill(0, 0, width, height, 0x66000000);
+        if (mc.theWorld == null) Draw.background(width, height); else Draw.fill(0, 0, width, height, 0x66000000);
         beginPanel(PW, PH);
         mx = px(mxs); my = py(mys);
         Draw.round(0, 0, PW, PH, 8, 0xD2101016);

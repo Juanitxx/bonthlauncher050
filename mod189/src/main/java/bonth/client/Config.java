@@ -23,6 +23,16 @@ public class Config {
     public String profile = "Default";
     public String nick = "Jugador";
     public String crossPix = "";
+    public boolean music = true, emoteSound = true;
+    public float musicVolume = 0.5f, emoteVolume = 0.8f;
+    public java.util.List<Waypoint> waypoints = new java.util.ArrayList<Waypoint>();
+
+    public static class Waypoint {
+        public String name, dim; public int x, y, z; public boolean enabled = true;
+        public int color = 5; public boolean showDist = true, beam = true;
+        public Waypoint() { }
+        public Waypoint(String name, String dim, int x, int y, int z) { this.name = name; this.dim = dim; this.x = x; this.y = y; this.z = z; }
+    }
     public Map<String, State> modules = new LinkedHashMap<String, State>();
     public Map<String, Map<String, State>> profiles = new LinkedHashMap<String, Map<String, State>>();
 
@@ -59,6 +69,7 @@ public class Config {
         if (data.modules == null) data.modules = new LinkedHashMap<String, State>();
         if (data.profiles == null) data.profiles = new LinkedHashMap<String, Map<String, State>>();
         if (data.profile == null || data.profile.isEmpty()) data.profile = "Default";
+        if (data.waypoints == null) data.waypoints = new java.util.ArrayList<Waypoint>();
         fill(data.modules);
         if (!data.profiles.containsKey("Default")) data.profiles.put("Default", copy(data.modules));
         if (!data.profiles.containsKey(data.profile)) data.profile = "Default";
@@ -67,6 +78,34 @@ public class Config {
     public static void save() {
         try { data.profiles.put(data.profile, copy(data.modules)); Files2.write(file(), GSON.toJson(data)); }
         catch (Exception e) { System.err.println("[Bonth] Could not save: " + e); }
+        // devuelve al launcher lo que cambiaste en el juego (musica y sonido de los emotes)
+        try {
+            File f = Files2.game("bonth-settings.json");
+            JsonObject o = f.exists() ? json(f) : null;
+            if (o == null) o = new JsonObject();
+            o.addProperty("music", data.music); o.addProperty("musicVolume", data.musicVolume);
+            o.addProperty("emoteSound", data.emoteSound); o.addProperty("emoteVolume", data.emoteVolume);
+            Files2.write(f, o.toString());
+            launcherStamp = f.lastModified();
+        } catch (Exception ignored) {}
+    }
+
+    private static long launcherStamp = -1; private static int launcherTick;
+    /** Ajustes que escribe el launcher (musica, sonido de emotes). Se relee si el archivo cambia. */
+    public static void syncLauncher() {
+        if (launcherTick++ % 40 != 0) return;
+        try {
+            File f = Files2.game("bonth-settings.json");
+            if (!f.exists() || f.lastModified() == launcherStamp) return;
+            launcherStamp = f.lastModified();
+            JsonObject o = json(f);
+            if (o == null) return;
+            if (o.has("music")) data.music = o.get("music").getAsBoolean();
+            if (o.has("musicVolume")) data.musicVolume = Math.max(0f, Math.min(1f, o.get("musicVolume").getAsFloat()));
+            if (o.has("emoteSound")) data.emoteSound = o.get("emoteSound").getAsBoolean();
+            if (o.has("emoteVolume")) data.emoteVolume = Math.max(0f, Math.min(1f, o.get("emoteVolume").getAsFloat()));
+            MenuMusic.applyVolume();
+        } catch (Exception e) { System.err.println("[Bonth] bonth-settings.json: " + e); }
     }
 
     private static Map<String, State> copy(Map<String, State> map) { return GSON.fromJson(GSON.toJson(map), MODULES); }

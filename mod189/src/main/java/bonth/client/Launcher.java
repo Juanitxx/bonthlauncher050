@@ -16,4 +16,11 @@ public final class Launcher {
             Files2.write(f, arr.toString());
         } catch (Exception e) { System.err.println("[Bonth] Could not send request: " + e); }
     }
+
+    public static void request(String type, String key, String value) {
+        JsonObject o = new JsonObject();
+        o.addProperty("type", type);
+        if (key != null) o.addProperty(key, value);
+        request(o);
+    }
 }

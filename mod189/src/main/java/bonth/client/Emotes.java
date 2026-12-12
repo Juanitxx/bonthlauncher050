@@ -52,12 +52,33 @@ public final class Emotes {
                 }
             }
         }
+        sound(mc);
         if (local == null) return;
         if (mc.thePlayer == null) { local = null; return; }
         double t = (System.currentTimeMillis() - localStart) / 1000.0;
         double vx = mc.thePlayer.motionX, vz = mc.thePlayer.motionZ;
         boolean moving = t > 0.3 && vx * vx + vz * vz > 0.004;
         if (mc.thePlayer.isSneaking() || moving || (!local.loop && t > local.dur + 0.6)) stop();
+    }
+
+    /** Audio de los emotes que lo tienen, para ti y los jugadores cercanos. */
+    private static void sound(Minecraft mc) {
+        if (mc.theWorld == null || mc.thePlayer == null || !Config.data.emoteSound || Config.data.emoteVolume <= 0f) { EmoteSound.stopAll(); return; }
+        java.util.Set<java.util.UUID> on = new java.util.HashSet<java.util.UUID>();
+        for (EntityPlayer ep : mc.theWorld.playerEntities) {
+            if (!(ep instanceof AbstractClientPlayer)) continue;
+            AbstractClientPlayer p = (AbstractClientPlayer) ep;
+            double d2 = p.getDistanceSqToEntity(mc.thePlayer);
+            if (d2 > 32 * 32) continue;
+            Look.Emote e = of(p);
+            if (e == null) continue;
+            long st = start(p);
+            double t = (System.currentTimeMillis() - st) / 1000.0;
+            if (!e.loop && t > e.dur + 0.3) continue;
+            on.add(p.getUniqueID());
+            EmoteSound.play(p.getUniqueID(), e.id, st, Math.sqrt(d2));
+        }
+        EmoteSound.retain(on);
     }
 
     private static Look.Emote of(AbstractClientPlayer p) { return p == Minecraft.getMinecraft().thePlayer ? local : remote(p); }

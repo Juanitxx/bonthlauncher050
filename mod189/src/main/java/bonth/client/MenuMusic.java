@@ -1,6 +1,5 @@
 package bonth.client;
 
-import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.ISound;
 import net.minecraft.client.audio.MusicTicker;
@@ -9,7 +8,6 @@ import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
 import javax.sound.sampled.FloatControl;
 import java.io.BufferedInputStream;
-import java.io.File;
 import java.io.InputStream;
 
 /** Musica del menu y de la pantalla de carga (la misma de las otras versiones). Usa bonth-settings.json del launcher (musica y volumen). */
@@ -17,28 +15,11 @@ public final class MenuMusic {
     private static volatile Clip clip;
     private static volatile boolean starting, failed;
     private static int ticks;
-    private static boolean on = true;
-    private static float volume = 0.5f;
-    private static long settingsAt;
-
     private MenuMusic() {}
 
-    private static void settings() {
-        try {
-            File f = Files2.game("bonth-settings.json");
-            if (!f.exists() || f.lastModified() == settingsAt) return;
-            settingsAt = f.lastModified();
-            JsonObject o = Config.json(f);
-            if (o == null) return;
-            if (o.has("music")) on = o.get("music").getAsBoolean();
-            if (o.has("musicVolume")) volume = o.get("musicVolume").getAsFloat();
-            applyVolume();
-        } catch (Throwable ignored) {}
-    }
-
     public static void start() {
-        settings();
-        if (clip != null || starting || failed || !on || volume <= 0f) return;
+        Config.syncLauncher();
+        if (clip != null || starting || failed || !Config.data.music || Config.data.musicVolume <= 0f) return;
         starting = true;
         Thread t = new Thread(new Runnable() { public void run() {
             InputStream raw = null;
@@ -64,13 +45,13 @@ public final class MenuMusic {
         if (c != null) { try { c.stop(); c.close(); } catch (Throwable ignored) {} }
     }
 
-    static void applyVolume() {
+    public static void applyVolume() {
         Clip c = clip;
         if (c == null) return;
         try {
             if (c.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
                 FloatControl g = (FloatControl) c.getControl(FloatControl.Type.MASTER_GAIN);
-                float db = (float) (20.0 * Math.log10(Math.max(0.0001, volume)));
+                float db = (float) (20.0 * Math.log10(Math.max(0.0001, Config.data.musicVolume)));
                 g.setValue(Math.max(g.getMinimum(), Math.min(g.getMaximum(), db)));
             }
         } catch (Throwable ignored) {}
@@ -78,8 +59,9 @@ public final class MenuMusic {
 
     /** Suena mientras no haya mundo cargado, y calla la musica de Minecraft en esos menus. */
     public static void tick(Minecraft mc) {
-        if (++ticks % 40 == 0) settings();
-        boolean want = mc.theWorld == null && on && volume > 0f;
+        ticks++;
+        Config.syncLauncher();
+        boolean want = mc.theWorld == null && Config.data.music && Config.data.musicVolume > 0f;
         if (want) {
             start();
             if (ticks % 20 == 0 && clip != null) stopVanilla(mc);

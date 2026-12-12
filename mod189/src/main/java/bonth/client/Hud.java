@@ -139,6 +139,18 @@ public final class Hud {
                 }
                 break;
             }
+            case WAYPOINTS: {
+                if (!m.flag("list")) break;
+                String dim = Waypoints.dimension(mc);
+                int max = (int) m.num("max");
+                List<Config.Waypoint> near = new ArrayList<Config.Waypoint>();
+                for (Config.Waypoint w : Config.data.waypoints) if (w.enabled && w.dim.equals(dim)) near.add(w);
+                final EntityPlayerSP pp = p;
+                java.util.Collections.sort(near, new java.util.Comparator<Config.Waypoint>() { public int compare(Config.Waypoint a, Config.Waypoint b) { return Double.compare(Waypoints.dist(pp, a), Waypoints.dist(pp, b)); } });
+                for (int i = 0; i < Math.min(max, near.size()); i++) lines.add(near.get(i).name + "  " + (int) Waypoints.dist(p, near.get(i)) + "m");
+                if (lines.isEmpty() && editing) { lines.add("Casa  120m"); lines.add("Mina  340m"); }
+                break;
+            }
             case YAWPITCH: {
                 float yaw = MathHelper.wrapAngleTo180_float(p.rotationYaw);
                 lines.add(m.flag("dec") ? String.format(Locale.ROOT, "Yaw %.1f  Pitch %.1f", yaw, p.rotationPitch) : "Yaw " + Math.round(yaw) + "  Pitch " + Math.round(p.rotationPitch));

@@ -31,7 +31,7 @@ import org.lwjgl.input.Keyboard;
 /** Bonth Client para Minecraft 1.8.9 (Forge). */
 @Mod(modid = "bonthclient", name = "Bonth Client", version = "0.2.0", clientSideOnly = true, acceptedMinecraftVersions = "[1.8.9]")
 public class BonthMod {
-    public static KeyBinding menuKey, zoomKey, emoteKey, stopwatchKey;
+    public static KeyBinding menuKey, zoomKey, emoteKey, stopwatchKey, lookKey, wpMenuKey, wpAddKey, wpModKey, shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey;
 
     private boolean shiftDown, sprinting, sneaking, boxes, bright, zooming;
     private float savedGamma = -1;
@@ -42,6 +42,14 @@ public class BonthMod {
     public static KeyBinding binding(String id) {
         if ("zoom".equals(id)) return zoomKey;
         if ("stopwatch".equals(id)) return stopwatchKey;
+        if ("look".equals(id)) return lookKey;
+        if ("wpmenu".equals(id)) return wpMenuKey;
+        if ("wpadd".equals(id)) return wpAddKey;
+        if ("wpmod".equals(id)) return wpModKey;
+        if ("shotopen".equals(id)) return shotOpenKey;
+        if ("shotcopy".equals(id)) return shotCopyKey;
+        if ("shotdel".equals(id)) return shotDelKey;
+        if ("chatcopy".equals(id)) return chatCopyKey;
         return null;
     }
 
@@ -58,6 +66,15 @@ public class BonthMod {
         ClientRegistry.registerKeyBinding(zoomKey);
         ClientRegistry.registerKeyBinding(emoteKey);
         ClientRegistry.registerKeyBinding(stopwatchKey);
+        lookKey = new KeyBinding("Bonth: free look", Keyboard.KEY_V, "Bonth Client");
+        wpMenuKey = new KeyBinding("Bonth: waypoints (menu)", Keyboard.KEY_M, "Bonth Client");
+        wpAddKey = new KeyBinding("Bonth: marcar waypoint (tecla 1)", Keyboard.KEY_NONE, "Bonth Client");
+        wpModKey = new KeyBinding("Bonth: marcar waypoint (tecla 2)", Keyboard.KEY_NONE, "Bonth Client");
+        shotOpenKey = new KeyBinding("Bonth: captura abrir", Keyboard.KEY_F6, "Bonth Client");
+        shotCopyKey = new KeyBinding("Bonth: captura copiar", Keyboard.KEY_F7, "Bonth Client");
+        shotDelKey = new KeyBinding("Bonth: captura borrar", Keyboard.KEY_F8, "Bonth Client");
+        chatCopyKey = new KeyBinding("Bonth: copiar chat", Keyboard.KEY_END, "Bonth Client");
+        for (KeyBinding k : new KeyBinding[]{lookKey, wpMenuKey, wpAddKey, wpModKey, shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey}) ClientRegistry.registerKeyBinding(k);
         RenderingRegistry.registerEntityRenderingHandler(EntityItem.class, new IRenderFactory<EntityItem>() {
             @Override public Render<? super EntityItem> createRenderFor(RenderManager rm) { return new ItemPhysics(rm); }
         });
@@ -91,8 +108,9 @@ public class BonthMod {
     // ---------------- Ticks ----------------
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent e) {
-        if (e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getMinecraft();
+        if (e.phase == TickEvent.Phase.START) { FreeLook.beforeTick(mc); return; }
+        FreeLook.afterTick(mc);
         BonthTab.install(mc);
         MenuMusic.tick(mc);
         try { Cloud.tick(mc); } catch (Throwable t) { }
@@ -110,6 +128,13 @@ public class BonthMod {
         while (menuKey.isPressed()) { }
         while (emoteKey.isPressed()) if (mc.currentScreen == null && mc.thePlayer != null) mc.displayGuiScreen(new EmoteScreen());
         while (stopwatchKey.isPressed()) Stats.stopwatchPress();
+        Capturas.tick(mc);
+        boolean wp = mc.currentScreen == null && mc.thePlayer != null, marked = false;
+        while (wpMenuKey.isPressed()) if (wp) mc.displayGuiScreen(new WaypointScreen(null));
+        while (wpAddKey.isPressed()) if (wp && !marked && (wpModKey.getKeyCode() == 0 || wpModKey.isKeyDown())) { Waypoints.addHere(mc); marked = true; }
+        while (wpModKey.isPressed()) if (wp && !marked && wpAddKey.getKeyCode() != 0 && wpAddKey.isKeyDown()) { Waypoints.addHere(mc); marked = true; }
+        if (Module.FREELOOK.on() && lookKey.getKeyCode() != 0 && lookKey.isKeyDown() && mc.currentScreen == null && mc.thePlayer != null) FreeLook.start(mc);
+        else if (FreeLook.active) FreeLook.stop(mc);
 
         if (mc.thePlayer == null) {
             bright = false; Stats.joinedAt = 0; Stats.combo = 0;
@@ -168,10 +193,11 @@ public class BonthMod {
     public void onOverlayPost(RenderGameOverlayEvent.Post e) {
         if (e.type != RenderGameOverlayEvent.ElementType.ALL) return;
         Hud.render(e.resolution);
+        Capturas.render(e.resolution);
     }
 
     @SubscribeEvent
-    public void onWorldLast(RenderWorldLastEvent e) { HitRange.render(e.partialTicks); }
+    public void onWorldLast(RenderWorldLastEvent e) { HitRange.render(e.partialTicks); Waypoints.render(e.partialTicks); }
 
     @SubscribeEvent
     public void onFov(EntityViewRenderEvent.FOVModifier e) {
@@ -201,6 +227,7 @@ public class BonthMod {
 
     @SubscribeEvent
     public void onChat(ClientChatReceivedEvent e) {
+        if (e.message != null && e.type != 2) Capturas.addChat(e.message.getUnformattedText());
         if (!Module.NICKHIDER.on() || e.message == null) return;
         String me = Badge.self();
         if (me.isEmpty()) return;

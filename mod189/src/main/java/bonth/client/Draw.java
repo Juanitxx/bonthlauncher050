@@ -114,6 +114,35 @@ public final class Draw {
 
     public static void logo(int x, int y, int size) { image(LOGO, x, y, size, size); }
 
+    public static final ResourceLocation BG = new ResourceLocation("bonthclient", "textures/gui/background.png");
+    /** Fondo de Bonth (la misma imagen de las otras versiones), recortado para llenar la pantalla. */
+    public static void background(int w, int h) {
+        fill(0, 0, w, h, 0xFF0B0D12);
+        float ar = w / (float) h;
+        int rw = 1280, rh = 720;
+        float u = 0, v = 0;
+        if (ar > 16f / 9f) { rh = Math.max(1, (int) (1280 / ar)); v = (720 - rh) / 2f; }
+        else { rw = Math.max(1, (int) (720 * ar)); u = (1280 - rw) / 2f; }
+        GlStateManager.enableBlend();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        mc().getTextureManager().bindTexture(BG);
+        Gui.drawScaledCustomSizeModalRect(0, 0, u, v, rw, rh, w, h, 1280, 720);
+        fill(0, 0, w, h, 0x55000000);
+    }
+
+    /** Nieve ligera animada. */
+    public static void snow(int w, int h) {
+        double t = System.currentTimeMillis() / 1000.0;
+        for (int i = 0; i < 60; i++) {
+            double seed = (i * 7919L % 1000) / 1000.0, seed2 = (i * 104729L % 1000) / 1000.0;
+            double speed = 8 + seed2 * 14;
+            int x = (int) (((seed * w + Math.sin(t * 0.6 + i) * 8) % w + w) % w);
+            int y = (int) ((seed2 * h + t * speed) % (h + 6)) - 3;
+            int s = i % 5 == 0 ? 2 : 1;
+            fill(x, y, x + s, y + s, 0xB0FFFFFF);
+        }
+    }
+
     /** Linea de grosor t pixeles. */
     public static void line(double x0, double y0, double x1, double y1, float t, int color) {
         GlStateManager.enableBlend();
