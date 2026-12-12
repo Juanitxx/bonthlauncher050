@@ -49,8 +49,10 @@ public class HitRange {
         // De lado (camara casi a la altura del suelo del jugador) el circulo se vuelve una raya: se desvanece y desaparece.
         double[] cm = Waypoints.cam();
         double hd = Math.hypot(cm[0] - x, cm[2] - z), elev = Math.toDegrees(Math.atan2(cm[1] - y, Math.max(0.01, hd - r * 0.5)));
-        if (elev < 8) return;
-        int alpha = (int) (255 * Math.min(1.0, (elev - 8) / 14.0));
+        // Si esta mas arriba que tu (lo ves de lado o desde abajo), solo se dibuja de cerca: maximo 5 bloques
+        boolean above = elev < 8;
+        if (above && hd > 5.0) return;
+        int alpha = above ? 255 : (int) (255 * Math.min(1.0, (elev - 8) / 14.0));
         col = (alpha << 24) | (col & 0xFFFFFF);
         // Paredes: un rayo de la camara a cada punto; lo que tapa un bloque no se dibuja
         long now = System.currentTimeMillis();
@@ -60,6 +62,7 @@ public class HitRange {
             Vec3 from = new Vec3(cm[0], cm[1], cm[2]);
             for (int i = 0; i <= SEG; i++) {
                 double px = x + COS[i] * r, py = y + 0.15, pz = z + SIN[i] * r;
+                if (cm[1] < y) { ok[i] = true; continue; }
                 try { ok[i] = mc.level.clip(new ClipContext(from, new Vec3(px, py, pz), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS; } catch (Throwable t) { ok[i] = true; }
             }
             sv = new Object[]{now, ok};

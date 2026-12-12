@@ -19,7 +19,9 @@ const LIST = [
   // Capas con imagen de verdad (ilustracion animada): la tira de cuadros esta en ui/capes/<img>.png
   ['', 'capa-angel-sakura', 'Capa angel sakura', { img: 'anime-sakura-angel', frames: 9, d: 180 }],
   ['', 'capa-tarde-sakura', 'Capa tarde de sakura', { img: 'anime-sakura-school', frames: 9, d: 180 }],
-  ['', 'capa-anime-girl', 'Anime Girl Cape', { img: 'anime-girl', frames: 9, d: 180 }]
+  ['', 'capa-anime-girl', 'Anime Girl Cape', { img: 'anime-girl', frames: 9, d: 180 }],
+  // Secreta: solo para el owner y quien canjee un codigo (no sale en la tienda)
+  ['', 'capa-katana-carmesi', 'Capa Katana Carmesi', { img: 'crimson-katana', frames: 33, d: 80, lining: '#141414', secret: true }]
 ];
 const NAMES = {
   'Capa angel celestial': ['Celestial angel cape', 'Capa anjo celestial'], 'Capa angel caido': ['Fallen angel cape', 'Capa anjo caido'],
@@ -29,7 +31,8 @@ const NAMES = {
   'Capa aurora navidena 2026': ['Christmas aurora cape 2026', 'Capa aurora natalina 2026'],
   "Valentine's Day 2026": ["Valentine's Day 2026", "Valentine's Day 2026"],
   'Capa angel sakura': ['Moonlit Sakura Angel cape', 'Capa anjo sakura'], 'Capa tarde de sakura': ['Sakura Afternoon cape', 'Capa tarde de sakura'],
-  'Anime Girl Cape': ['Anime Girl Cape', 'Anime Girl Cape']
+  'Anime Girl Cape': ['Anime Girl Cape', 'Anime Girl Cape'],
+  'Capa Katana Carmesi': ['Crimson Katana cape', 'Capa Katana Carmesim']
 };
 const r3 = n => Math.round(n * 1000) / 1000;
 const dark = (h, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
