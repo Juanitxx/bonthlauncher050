@@ -28,7 +28,7 @@ public class BonthPlayerRenderer extends RenderPlayer {
         while (it.hasNext()) {
             LayerRenderer<AbstractClientPlayer> l = it.next();
             if (l instanceof LayerCape) { vanillaCape = (LayerCape) l; it.remove(); }
-            else if (l instanceof LayerCustomHead) it.remove(); // se vuelve a crear con la cabeza del modelo nuevo
+            else if ((Object) l instanceof LayerCustomHead) it.remove(); // se vuelve a crear con la cabeza del modelo nuevo
         }
         this.addLayer(new LayerCustomHead(getMainModel().bipedHead));
         this.addLayer(new CapeLayer(vanillaCape));
