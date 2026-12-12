@@ -42,10 +42,13 @@ async function forgeInstaller(root, version) {
   // 1.8.9 usa la ultima (11.15.1.2318), la que va con OptiFine M5 y con la que se compila Bonth Client
   const build = version === '1.8.9' ? (p['1.8.9-latest'] || '11.15.1.2318') : (p[`${version}-recommended`] || p[`${version}-latest`]);
   if (!build) throw new Error(`No hay Forge para ${version}`);
+  // Hasta la 1.12 se arranca con el jar "universal" de Forge; desde la 1.13, con el instalador.
+  // (Con el instalador en la 1.8.9 el juego abria sin Forge y se cerraba con el error de jopt-simple.)
+  const kind = version === '1.8.9' ? 'universal' : 'installer';
   for (const id of [`${version}-${build}`, `${version}-${build}-${version}`]) {
-    const file = path.join(root, 'forge', `forge-${id}-installer.jar`);
+    const file = path.join(root, 'forge', `forge-${id}-${kind}.jar`);
     if (fs.existsSync(file)) return file;
-    try { await download(`https://maven.minecraftforge.net/net/minecraftforge/forge/${id}/forge-${id}-installer.jar`, file); return file; } catch {}
+    try { await download(`https://maven.minecraftforge.net/net/minecraftforge/forge/${id}/forge-${id}-${kind}.jar`, file); return file; } catch {}
   }
   throw new Error('No se pudo descargar Forge');
 }
