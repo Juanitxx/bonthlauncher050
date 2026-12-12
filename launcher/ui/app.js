@@ -603,6 +603,7 @@ function entryArt(en, big) {
 }
 function priceTag(en) {
   if (owns(en)) return el('span', { className: 'priceTag owned', textContent: '✓ ' + t('shop.owned') });
+  if (!(en.price > 0)) return el('span', { className: 'priceTag free', textContent: t('shop.free') });
   const worth = en.kind === 'b' ? [...en.items.map(i => shop.items[i.id] || 0), ...en.emotes.map(e => shop.emotes[e.id] || 0)].reduce((a, b) => a + b, 0) : 0;
   return el('span', { className: 'priceTag' }, coin(), el('b', { textContent: fmtCoins(en.price) }), worth > en.price ? el('s', { textContent: fmtCoins(worth) }) : null);
 }
@@ -654,10 +655,10 @@ function openShopItem(en) {
   const bal = el('p', { className: 'muted balLine' }, t('shop.youHave') + ' ', coin(), el('b', { textContent: ' ' + fmtCoins(s.coins) }));
   const btn = el('button', { className: 'primary buyBtn' });
   let confirm = false;
-  const setBtn = () => { btn.replaceChildren(...(have ? [t('shop.owned')] : confirm ? [t('shop.confirm'), ' ', coin(), ' ' + fmtCoins(en.price)] : [t('shop.buyFor'), ' ', coin(), ' ' + fmtCoins(en.price)])); btn.disabled = have; btn.classList.toggle('confirm', confirm); };
+  const setBtn = () => { btn.replaceChildren(...(have ? [t('shop.owned')] : confirm ? [t('shop.confirm'), ' ', coin(), ' ' + fmtCoins(en.price)] : en.price > 0 ? [t('shop.buyFor'), ' ', coin(), ' ' + fmtCoins(en.price)] : [t('shop.getFree')])); btn.disabled = have; btn.classList.toggle('confirm', confirm); };
   btn.onclick = run(async () => {
     if (!shop.owner && s.coins < en.price) { toast(t('shop.e.poor')); openCoins(); return; }
-    if (!confirm) { confirm = true; setBtn(); return; }
+    if (!confirm && en.price > 0) { confirm = true; setBtn(); return; }
     btn.disabled = true;
     const r = await api.buy(en.id);
     if (r.error) { toast(BUY_ERR[r.error] ? t(BUY_ERR[r.error]) : r.error); confirm = false; setBtn(); btn.disabled = false; return; }

@@ -268,7 +268,7 @@
     'shop.featured': ['DESTACADO', 'FEATURED', 'DESTAQUE'], 'shop.trending': ['Lo más popular', 'Trending', 'Em alta'],
     'shop.bundleOf': ['{0} cosméticos en un solo pack, más barato que por separado.', '{0} cosmetics in one bundle, cheaper than buying them separately.', '{0} cosméticos em um só pacote, mais barato que separado.'],
     'shop.limited': ['Edición de temporada', 'Seasonal edition', 'Edição de temporada'],
-    'shop.buy': ['Comprar', 'Buy', 'Comprar'], 'shop.view': ['Ver', 'View', 'Ver'], 'shop.owned': ['Lo tienes', 'Owned', 'Você tem'],
+    'shop.buy': ['Comprar', 'Buy', 'Comprar'], 'shop.view': ['Ver', 'View', 'Ver'], 'shop.owned': ['Lo tienes', 'Owned', 'Você tem'], 'shop.free': ['Gratis', 'Free', 'Grátis'], 'shop.getFree': ['Obtener gratis', 'Get for free', 'Pegar grátis'],
     'shop.buyFor': ['Comprar por', 'Buy for', 'Comprar por'], 'shop.confirm': ['Confirmar compra', 'Confirm purchase', 'Confirmar compra'],
     'shop.youHave': ['Tienes', 'You have', 'Você tem'], 'shop.includes': ['Incluye', 'Includes', 'Inclui'],
     'shop.k.bundle': ['PACK', 'BUNDLE', 'PACOTE'], 'shop.k.emote': ['EMOTE', 'EMOTE', 'EMOTE'], 'shop.k.item': ['COSMÉTICO', 'COSMETIC', 'COSMÉTICO'],

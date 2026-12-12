@@ -304,6 +304,7 @@ h2,h3{text-shadow:0 0 22px var(--a-deep)}
 .bundleArt img{width:100%;aspect-ratio:1;object-fit:contain}
 .priceTag{display:inline-flex;align-items:center;gap:6px;font-size:14px}.priceTag b{color:#ffd860}.priceTag s{color:var(--m);font-size:12px}
 .priceTag.owned{color:#2fd072;font-weight:700;font-size:13px}
+.priceTag.free{color:#5ad1ff;font-weight:800;letter-spacing:.3px}
 .coinBanner{display:flex;align-items:center;gap:18px;padding:18px 24px;border-radius:20px;cursor:pointer;background:linear-gradient(100deg,rgba(255,196,40,.16),rgba(255,196,40,.03));border:1px solid rgba(255,206,80,.3)}
 .coinBanner>div{flex:1}.coinBanner:hover{filter:brightness(1.1)}
 .shopDlg{width:760px;padding:0;overflow:hidden}

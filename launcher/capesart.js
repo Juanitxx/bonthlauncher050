@@ -20,6 +20,7 @@ const LIST = [
   ['', 'capa-angel-sakura', 'Capa angel sakura', { img: 'anime-sakura-angel', frames: 9, d: 180 }],
   ['', 'capa-tarde-sakura', 'Capa tarde de sakura', { img: 'anime-sakura-school', frames: 9, d: 180 }],
   ['', 'capa-anime-girl', 'Anime Girl Cape', { img: 'anime-girl', frames: 9, d: 180 }],
+  ['', 'capa-egirl-carry', 'Capa egirl uwu', { img: 'egirl-uwu', frames: 1, d: 1000, lining: '#0a0a0a' }],
   // Secreta: solo para el owner y quien canjee un codigo (no sale en la tienda)
   ['', 'capa-katana-carmesi', 'Capa Katana Carmesi', { img: 'crimson-katana', frames: 33, d: 80, lining: '#141414', secret: true }]
 ];
@@ -32,7 +33,8 @@ const NAMES = {
   "Valentine's Day 2026": ["Valentine's Day 2026", "Valentine's Day 2026"],
   'Capa angel sakura': ['Moonlit Sakura Angel cape', 'Capa anjo sakura'], 'Capa tarde de sakura': ['Sakura Afternoon cape', 'Capa tarde de sakura'],
   'Anime Girl Cape': ['Anime Girl Cape', 'Anime Girl Cape'],
-  'Capa Katana Carmesi': ['Crimson Katana cape', 'Capa Katana Carmesim']
+  'Capa Katana Carmesi': ['Crimson Katana cape', 'Capa Katana Carmesim'],
+  'Capa egirl uwu': ['Egirl uwu cape', 'Capa egirl uwu']
 };
 const r3 = n => Math.round(n * 1000) / 1000;
 const dark = (h, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
