@@ -229,6 +229,15 @@ async function installPack(root, version, loader, id, type) {
   return dirName;
 }
 
+async function joptFix(root, log) {
+  const lib = v => path.join(root, 'libraries', 'net', 'sf', 'jopt-simple', 'jopt-simple', v, `jopt-simple-${v}.jar`);
+  try {
+    if (!fs.existsSync(lib('4.6'))) await download('https://libraries.minecraft.net/net/sf/jopt-simple/jopt-simple/4.6/jopt-simple-4.6.jar', lib('4.6'));
+    const good = fs.readFileSync(lib('4.6'));
+    if (!fs.existsSync(lib('4.5')) || fs.statSync(lib('4.5')).size !== good.length) { fs.mkdirSync(path.dirname(lib('4.5')), { recursive: true }); fs.writeFileSync(lib('4.5'), good); }
+  } catch (e) { log(`No se pudo preparar jopt-simple: ${e.message}`); }
+}
+
 // OptiFine para 1.8.9 (HD U M5, el que usan los clientes de PvP). Se baja una vez de optifine.net.
 const OPTIFINE = 'OptiFine_1.8.9_HD_U_M5.jar';
 async function optifine(dir, log) {
@@ -308,6 +317,9 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
     opts.version.custom = await fabricProfile(root, version);
   }
   if (forgeLike) { log('Preparando Forge...'); progress('Preparando Forge...', 16); opts.forge = await forgeInstaller(root, version); }
+  // Forge 1.8.9 pide jopt-simple 4.5 y Minecraft 1.8.9 necesita la 4.6: si carga la vieja, el juego se cierra al abrir
+  // (NoSuchMethodError allowsUnrecognizedOptions). La 4.6 sirve para los dos, asi que se pone tambien en lugar de la 4.5.
+  if (legacy && forgeLike) await joptFix(root, log);
   for (const f of fs.readdirSync(path.join(dir, 'mods'))) if (/^bonth-client.*\.jar$/.test(f)) fs.rmSync(path.join(dir, 'mods', f), { force: true });
   if (bonth) {
     progress('Instalando Bonth Mod...', 30);

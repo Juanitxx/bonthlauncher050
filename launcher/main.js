@@ -394,7 +394,10 @@ handle('versionArt', async ids => {
       let buf;
       if (fs.existsSync(cache)) buf = fs.readFileSync(cache);
       else {
-        const e = list.find(x => x.version === id && x.image && x.image.url);
+        // Versiones sin imagen propia en la lista de Mojang (como la 1.8.9): la imagen oficial de la version mas vieja que tenga
+        const rel = list.filter(x => x.image && x.image.url && /^1\.\d+(\.\d+)?$/.test(x.version || ''));
+        const old = rel.sort((a, b) => { const p = v => v.split('.').map(Number); const [x, y] = [p(a.version), p(b.version)]; return (x[1] - y[1]) || ((x[2] || 0) - (y[2] || 0)); })[0];
+        const e = list.find(x => x.version === id && x.image && x.image.url) || old;
         if (!e) return;
         const u = new URL(e.image.url, `https://${ART_HOST}/`);
         if (u.hostname !== ART_HOST) return;
