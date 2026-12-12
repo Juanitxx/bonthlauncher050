@@ -287,10 +287,7 @@
     const vw = new Viewer(cv, { auto: false, ss: 1, yaw: 0.6, focus: { cy: 20, size: 47 } });
     vw.set({ emote: e });
     vw.draw(performance.now() + bestTime(e) * 1000, 0);
-    const url = cv.toDataURL();
-    const miss = (item.cubes || []).some(c => c.img && !capeImg(c.img));
-    if (miss) PENDING.push({ key, item, size, url }); else cache.set(key, url);
-    return url;
+    const url = cv.toDataURL(); cache.set(key, url); return url;
   }
   // Hoja de fotogramas (para el mod): `frames` imagenes del personaje con su skin y su outfit, ya sea girando (yaw) o haciendo un emote.
   function sheet({ items = [], emote = null, frames = 12, cols = 4, fw = 128, fh = 170, yawStart = 0.45, spin = false, size = 46, cy = 19 }) {

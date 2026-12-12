@@ -10,3 +10,20 @@ const items = C.ITEMS.map(i => ({
 const emotes = C.allEmotes().map(e => ({ id: e.id, name: e.name, dur: e.dur, loop: !!e.loop, parts: e.parts, ...(e.excl ? { excl: true } : {}) }));
 fs.writeFileSync(path.join(__dirname, '..', 'server', 'builtin.json'), JSON.stringify({ items, emotes }));
 console.log(`builtin.json: ${items.length} cosmeticos, ${emotes.length} emotes`);
+
+// ---------- Tienda web (GitHub Pages, carpeta docs/) ----------
+// Copia el visor 3D y los nombres traducidos, y deja en docs/catalog.json los cosmeticos que se pueden ver en la tienda.
+try {
+  const docs = path.join(__dirname, '..', 'docs');
+  fs.mkdirSync(docs, { recursive: true });
+  const store = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'server', 'store.json'), 'utf8'));
+  const inStore = new Set([...Object.keys(store.items || {}), ...(store.bundles || []).flatMap(b => b.items || [])]);
+  const webItems = C.ITEMS.filter(i => inStore.has(i.id) || i.tier !== 'secret').map(i => ({ ...i }));
+  const emoIds = new Set([...Object.keys(store.emotes || {}), ...(store.bundles || []).flatMap(b => b.emotes || [])]);
+  const webEmotes = C.allEmotes().filter(e => emoIds.has(e.id)).map(e => ({ id: e.id, name: e.name, dur: e.dur, loop: !!e.loop, parts: e.parts }));
+  fs.writeFileSync(path.join(docs, 'catalog.json'), JSON.stringify({ items: webItems, emotes: webEmotes, slots: C.SLOTS }));
+  for (const f of ['viewer3d.js', 'names.js', 'capes-data.js', 'logo.png']) fs.copyFileSync(path.join(__dirname, 'ui', f), path.join(docs, f));
+  // copia de los precios para la web (Cloudflare Pages la vuelve a copiar en cada push con su comando de build)
+  fs.copyFileSync(path.join(__dirname, '..', 'server', 'store.json'), path.join(docs, 'store.json'));
+  console.log(`docs/: tienda web con ${webItems.length} cosmeticos y ${webEmotes.length} emotes`);
+} catch (e) { console.log('Aviso: no se pudo generar la tienda web: ' + e.message); }
