@@ -339,6 +339,7 @@ public class ModMenuScreen extends BScreen {
         if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Ver mis accesorios", y, d.ownAcc, v -> d.ownAcc = v); y += 22;
         if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Ver accesorios de otros jugadores", y, d.othersAcc, v -> d.othersAcc = v); y += 22;
         if (y >= top - 4 && y <= bottom - 16) sliderRow(c, mx, my, "Volumen de la musica", y, d.musicVolume, 0, 1, 0.05, v -> { d.musicVolume = (float) v; MenuMusic.applyVolume(); }); y += 28;
+        if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Notificaciones de mensajes", y, d.msgNotify, v -> d.msgNotify = v); y += 22;
         if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Sonido de los emotes", y, d.emoteSound, v -> { d.emoteSound = v; if (!v) EmoteSound.stopAll(); }); y += 22;
         if (y >= top - 4 && y <= bottom - 16) sliderRow(c, mx, my, "Volumen de los emotes", y, d.emoteVolume, 0, 1, 0.05, v -> d.emoteVolume = (float) v); y += 28;
         if (y >= top - 4 && y <= bottom - 14) t(c, "TECLAS", CX + 8, y, 0xFF8A8AA0); y += 14;

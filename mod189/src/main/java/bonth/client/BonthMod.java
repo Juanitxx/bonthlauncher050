@@ -12,6 +12,7 @@ import net.minecraft.util.ChatComponentText;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.client.event.GuiOpenEvent;
+import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
@@ -33,6 +34,7 @@ import org.lwjgl.input.Keyboard;
 public class BonthMod {
     public static KeyBinding menuKey, zoomKey, emoteKey, stopwatchKey, lookKey, wpMenuKey, wpAddKey, wpModKey, shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey;
 
+    private static boolean readySaid;
     private boolean shiftDown, sprinting, sneaking, boxes, bright, zooming;
     private float savedGamma = -1;
     private double lastX, lastZ;
@@ -86,10 +88,18 @@ public class BonthMod {
         System.out.println("[Bonth] Bonth Client 1.8.9 cargado");
     }
 
+    /** Avisos de mensajes tambien en los menus (sin mundo). */
+    @SubscribeEvent
+    public void onScreenDrawn(GuiScreenEvent.DrawScreenEvent.Post e) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.theWorld == null) Notify.render(new ScaledResolution(mc));
+    }
+
     /** El menu principal de Minecraft/Forge se cambia por el de Bonth. */
     @SubscribeEvent
     public void onGui(GuiOpenEvent e) {
         if (e.gui instanceof GuiMainMenu && !BonthTitleScreen.failed) e.gui = new BonthTitleScreen();
+        if (!readySaid && (e.gui instanceof BonthTitleScreen || e.gui instanceof GuiMainMenu)) { readySaid = true; System.out.println("[Bonth] ready"); BonthPlayerRenderer.ensure(Minecraft.getMinecraft().getRenderManager()); }
     }
 
     @Mod.EventHandler
@@ -112,6 +122,8 @@ public class BonthMod {
         if (e.phase == TickEvent.Phase.START) { FreeLook.beforeTick(mc); return; }
         FreeLook.afterTick(mc);
         BonthTab.install(mc);
+        if (mc.theWorld != null && mc.theWorld.getTotalWorldTime() % 20 == 0) BonthPlayerRenderer.ensure(mc.getRenderManager());
+        Notify.tick(mc);
         MenuMusic.tick(mc);
         try { Cloud.tick(mc); } catch (Throwable t) { }
         Fx.tick(mc);
@@ -194,6 +206,7 @@ public class BonthMod {
         if (e.type != RenderGameOverlayEvent.ElementType.ALL) return;
         Hud.render(e.resolution);
         Capturas.render(e.resolution);
+        Notify.render(e.resolution);
     }
 
     @SubscribeEvent

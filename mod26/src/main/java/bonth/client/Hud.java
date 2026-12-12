@@ -55,6 +55,7 @@ public class Hud {
         HitRange.render(c);
         Hitbox26.set(mc, Module.HITBOX.on());
         Capturas26.render(c, mc);
+        Notify.render(c, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
     }
 
     /** Dibuja un modulo con su tamano y devuelve {ancho, alto} ya escalados. */

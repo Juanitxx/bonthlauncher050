@@ -29,6 +29,8 @@ public class Config {
     public float musicVolume = 0.5f;
     /** Sonido de los emotes (67, Scubbaaa...) de ti y de los demas. */
     public boolean emoteSound = true;
+    /** Aviso abajo a la derecha cuando un amigo te escribe o te manda solicitud. */
+    public boolean msgNotify = true;
     public float emoteVolume = 0.8f;
     /** Instalar mejoras de FPS (Sodium, Lithium...). Lo aplica el launcher al iniciar. */
     public boolean perfMods = true;

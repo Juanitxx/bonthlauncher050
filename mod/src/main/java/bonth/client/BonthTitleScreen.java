@@ -89,6 +89,7 @@ public class BonthTitleScreen extends BScreen {
         Draw.textShadow(c, legal, width - Draw.width(legal) - 8, height - 14, 0xFF8A8AA0);
         drawMessage(c, cx, by + 146);
 
+        Notify.render(c, width, height);
         // Entrada suave
         long ms = System.currentTimeMillis() - opened;
         if (ms < 700) c.fill(0, 0, width, height, Draw.alpha(0x000000, (int) (160 * (1 - ms / 700.0))));

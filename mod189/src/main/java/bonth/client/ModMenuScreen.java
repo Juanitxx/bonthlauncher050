@@ -190,6 +190,7 @@ public class ModMenuScreen extends BScreen {
         int y = top + 8 - scroll;
         clip(CX, top, CX + CW + 4, bottom);
         if (m == Module.CROSSHAIR) y = crosshairPreview(mx, my, y, top, bottom);
+        if (m == Module.WAYPOINTS) { if (y >= top - 4 && y <= bottom - 14) button(mx, my, CX + 8, y, 140, 16, "ABRIR WAYPOINTS", Draw.alpha(Config.color(), 0xE0), () -> mc.displayGuiScreen(new WaypointScreen(this))); y += 22; }
         if (y >= top - 4 && y <= bottom - 14) toggleRow(mx, my, "Activado", y, m.on(), v -> m.state().enabled = v);
         y += 22;
         for (final Module.Opt o : m.options) {
@@ -301,6 +302,7 @@ public class ModMenuScreen extends BScreen {
         if (y >= top - 4 && y <= bottom - 16) sliderRow(mx, my, "Volumen de la musica", y, d.musicVolume, 0, 1, 0.05, v -> { d.musicVolume = (float) v; MenuMusic.applyVolume(); }); y += 22;
         if (y >= top - 4 && y <= bottom - 16) toggleRow(mx, my, "Sonido de los emotes", y, d.emoteSound, v -> { d.emoteSound = v; if (!v) EmoteSound.stopAll(); }); y += 22;
         if (y >= top - 4 && y <= bottom - 16) sliderRow(mx, my, "Volumen de los emotes", y, d.emoteVolume, 0, 1, 0.05, v -> d.emoteVolume = (float) v); y += 22;
+        if (y >= top - 4 && y <= bottom - 16) toggleRow(mx, my, "Notificaciones de mensajes", y, d.msgNotify, v -> d.msgNotify = v); y += 22;
         if (y >= top - 4 && y <= bottom - 16) toggleRow(mx, my, "Ver mis accesorios", y, d.ownAcc, v -> d.ownAcc = v); y += 22;
         if (y >= top - 4 && y <= bottom - 16) toggleRow(mx, my, "Ver accesorios de otros jugadores", y, d.othersAcc, v -> d.othersAcc = v); y += 22;
         if (y >= top - 4 && y <= bottom - 14) t("TECLAS", CX + 8, y, 0xFF8A8AA0); y += 14;

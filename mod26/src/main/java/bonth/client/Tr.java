@@ -279,6 +279,7 @@ public class Tr {
         {"Todo", "All", "Tudo"},
         {"Exclusivo: reclama un codigo en el launcher.", "Exclusive: redeem a code in the launcher.", "Exclusivo: resgate um codigo no launcher."},
         {"Sonido de los emotes", "Emote sounds", "Som dos emotes"},
+        {"Notificaciones de mensajes", "Message notifications", "Notificacoes de mensagens"}, {"Mensaje de", "Message from", "Mensagem de"}, {"Solicitud de amistad de", "Friend request from", "Pedido de amizade de"},
         {"Boost de FPS", "FPS boost", "Boost de FPS"},
         {"Volumen de los emotes", "Emote volume", "Volume dos emotes"},
         {"QUITAR TODO", "REMOVE ALL", "REMOVER TUDO"},

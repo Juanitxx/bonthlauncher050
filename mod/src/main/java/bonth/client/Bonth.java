@@ -119,6 +119,7 @@ public class Bonth implements ClientModInitializer {
         shiftDown = shift;
         while (stopwatchKey.wasPressed()) Stats.stopwatchPress();
         Capturas.tick(mc);
+        Notify.tick(mc);
         if (mc.player == null) { bright = false; Stats.joinedAt = 0; Stats.combo = 0; FreeLook.stop(mc); return; }
         if (Stats.joinedAt == 0) Stats.joinedAt = System.currentTimeMillis();
         Stats.speed = Math.hypot(mc.player.getX() - lastX, mc.player.getZ() - lastZ) * 20;

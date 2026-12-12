@@ -236,7 +236,6 @@ async function installPack(root, version, loader, id, type) {
 // Fondo oscuro, logo de Bonth, barras con el color de Bonth y sin el yunque de Forge.
 const BLANK_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 function legacySplash(dir, accent) {
-  const bar = /^#[0-9a-f]{6}$/i.test(accent || '') ? '0x' + accent.slice(1).toUpperCase() : '0xE0261B';
   try {
     const tex = path.join(dir, 'resources', 'assets', 'bonthclient', 'textures');
     fs.mkdirSync(tex, { recursive: true });
@@ -245,8 +244,9 @@ function legacySplash(dir, accent) {
     fs.mkdirSync(path.join(dir, 'config'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'config', 'splash.properties'), [
       'enabled=true', 'rotate=false', 'showMemory=false', 'logoOffset=0',
-      'background=0x0D0D16', 'font=0xFFFFFF', 'barBorder=0x2A2A3A', 'bar=' + bar, 'barBackground=0x16161F',
-      'resourcePackPath=resources', 'logoTexture=bonthclient:textures/splash_logo.png', 'forgeTexture=bonthclient:textures/blank.png'
+      // todo del color del fondo: no se ven barras ni textos de Forge, solo la pantalla oscura mientras el launcher muestra su carga
+      'background=0x0D0D16', 'font=0x0D0D16', 'barBorder=0x0D0D16', 'bar=0x0D0D16', 'barBackground=0x0D0D16',
+      'resourcePackPath=resources', 'logoTexture=bonthclient:textures/blank.png', 'forgeTexture=bonthclient:textures/blank.png'
     ].join('\n') + '\n');
   } catch {}
 }
@@ -387,12 +387,15 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
     const line = String(d).trim();
     log(line.slice(0, 200));
     try { fs.appendFileSync(path.join(dir, 'logs', 'launcher-output.txt'), line + '\n'); } catch {}
-    if (/Sound engine started|OpenAL initialized|Created: \d+x\d+/.test(line)) ready();
+    // 1.8.9: la carga de Forge no se ve; el launcher sigue cargando hasta que el menu de Bonth esta listo
+    if (legacy ? /\[Bonth\] ready/.test(line) : /Sound engine started|OpenAL initialized|Created: \d+x\d+/.test(line)) ready();
   });
   client.on('debug', d => console.log(d));
-  client.on('close', code => { fs.rmSync(accountsFile, { force: true }); closed(code); });
+  let gone = false;
+  client.on('close', code => { gone = true; fs.rmSync(accountsFile, { force: true }); closed(code); });
   log('Iniciando Minecraft...'); progress('Iniciando Minecraft...', 90);
   const child = await client.launch(opts);
+  if (legacy) setTimeout(() => { if (!gone) try { ready(); } catch {} }, 120000); // por si el mod no avisa
   if (!child) throw new Error('Minecraft no pudo iniciar');
   // Mas prioridad de CPU para el juego (Windows: por encima de lo normal) = FPS mas estables
   try { require('os').setPriority(child.pid, require('os').constants.priority.PRIORITY_ABOVE_NORMAL); } catch {}

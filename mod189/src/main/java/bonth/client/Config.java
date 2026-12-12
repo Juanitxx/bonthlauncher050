@@ -23,7 +23,7 @@ public class Config {
     public String profile = "Default";
     public String nick = "Jugador";
     public String crossPix = "";
-    public boolean music = true, emoteSound = true;
+    public boolean music = true, emoteSound = true, msgNotify = true;
     public float musicVolume = 0.5f, emoteVolume = 0.8f;
     public java.util.List<Waypoint> waypoints = new java.util.ArrayList<Waypoint>();
 

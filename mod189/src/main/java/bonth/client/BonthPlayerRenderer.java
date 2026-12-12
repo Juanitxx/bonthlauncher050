@@ -107,9 +107,20 @@ public class BonthPlayerRenderer extends RenderPlayer {
     }
 
     /** Pone los renders de Bonth en lugar de los de Minecraft (normal y brazos finos). */
+    private static BonthPlayerRenderer def, slim;
+
+    /** Si otro mod (OptiFine al recargar recursos) devolvio los renders de Minecraft, se vuelven a poner los de Bonth. */
+    public static void ensure(RenderManager rm) {
+        if (rm == null) return;
+        if (def == null || rm.getSkinMap().get("default") != def || rm.getSkinMap().get("slim") != slim) {
+            if (def != null) System.out.println("[Bonth] player renderer was replaced (" + rm.getSkinMap().get("default") + "), restoring");
+            install(rm);
+        }
+    }
+
     public static void install(RenderManager rm) {
         try {
-            BonthPlayerRenderer def = new BonthPlayerRenderer(rm, false), slim = new BonthPlayerRenderer(rm, true);
+            if (def == null) { def = new BonthPlayerRenderer(rm, false); slim = new BonthPlayerRenderer(rm, true); System.out.println("[Bonth] player renderer ready"); }
             rm.getSkinMap().put("default", def);
             rm.getSkinMap().put("slim", slim);
             for (java.lang.reflect.Field f : RenderManager.class.getDeclaredFields()) {

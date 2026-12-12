@@ -103,6 +103,7 @@ public class Bonth26 implements ClientModInitializer {
         Config.syncLauncher();
         MenuMusic.tick(mc);
         try { Capturas26.tick(mc); } catch (Throwable t) { }
+        try { Notify.tick(mc); } catch (Throwable t) { }
         if (mc.level != null && ++layerTick % 100 == 1) CosmeticsLayer.attach(mc);
         Fx.tick(mc); // ya llama a Emotes.tick
         Extras26.tick(mc);
