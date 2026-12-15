@@ -23,8 +23,8 @@ public class Crosshair {
 
     public static P current(boolean live) {
         Module m = Module.CROSSHAIR;
-        int col = Config.COLORS[Math.floorMod((int) m.num("color"), Config.COLORS.length)];
-        if (live && m.flag("tgt") && onPlayer()) col = Config.COLORS[Math.floorMod((int) m.num("tcolor"), Config.COLORS.length)];
+        int col = Config.pick(m.num("color"));
+        if (live && m.flag("tgt") && onPlayer()) col = Config.pick(m.num("tcolor"));
         return new P((int) m.num("style"), (int) m.num("size"), (int) m.num("gap"), (int) m.num("thick"), col, m.flag("outline"), m.flag("dot"), (int) m.num("alpha"));
     }
 

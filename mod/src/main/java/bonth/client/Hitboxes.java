@@ -19,7 +19,7 @@ public class Hitboxes {
     /** Color elegido (0xRRGGBB), o -1 si hay que dejar el blanco de Minecraft. */
     public static int color() {
         if (!Module.HITBOX.on()) return -1;
-        int c = Config.COLORS[Math.floorMod((int) Module.HITBOX.num("color"), Config.COLORS.length)] & 0xFFFFFF;
+        int c = Config.pick(Module.HITBOX.num("color")) & 0xFFFFFF;
         return c == 0xFFFFFF ? -1 : c;
     }
 }

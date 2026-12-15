@@ -52,6 +52,8 @@ public class Cloud {
             Looks.Remote r = Looks.REMOTE.get(n.toLowerCase());
             if (r != null && r.look != null) have.add(n.toLowerCase() + ":" + r.version);
         }
+        // Tu propio nombre tambien (cada ~10 s): asi el servidor dice si tienes Bonth+ aunque el launcher no lo haya pasado
+        if (ticks % 200 == 0) { try { String me = mc.getUser().getName(); if (me != null && me.matches("[A-Za-z0-9_]{3,16}") && seen.add(me)) names.add(me); } catch (Throwable t) { } }
         if (names.isEmpty()) return;
         busy = true;
         try {

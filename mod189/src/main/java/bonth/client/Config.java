@@ -45,7 +45,14 @@ public class Config {
 
     public static final int[] COLORS = {0xFFE0261B, 0xFF8B5CF6, 0xFF3B82F6, 0xFF10B981, 0xFFF43F5E, 0xFFF59E0B, 0xFFEC4899, 0xFFFFFFFF};
 
-    public static int color() { return COLORS[Math.floorMod(data.accent, COLORS.length)]; }
+    public static int color() { return pick(data.accent); }
+
+    /** Valor guardado de un color: 0..7 es uno de COLORS; desde 0x1000000 es un color propio (0x1000000 + RGB) elegido con el selector. */
+    public static int pick(double v) {
+        int i = (int) v;
+        return i >= 0x1000000 ? 0xFF000000 | (i & 0xFFFFFF) : COLORS[Math.floorMod(i, COLORS.length)];
+    }
+    public static int custom(int rgb) { return 0x1000000 | (rgb & 0xFFFFFF); }
 
     private static File file() { return new File(Files2.gameDir(), "config/bonth/config.json"); }
 

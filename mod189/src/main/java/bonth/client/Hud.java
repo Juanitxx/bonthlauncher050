@@ -72,7 +72,7 @@ public final class Hud {
         return out;
     }
 
-    private static int textColor(Module m) { return Config.COLORS[Math.floorMod((int) m.num("color"), Config.COLORS.length)]; }
+    private static int textColor(Module m) { return Config.pick(m.num("color")); }
 
     private static void key(KeyBinding k, String label, int x, int y, int w, boolean bg) {
         boolean down = k.isKeyDown();
@@ -102,6 +102,25 @@ public final class Hud {
             key(mc.gameSettings.keyBindJump, "", 0, 72, 70, bg);
             Draw.fill(22, 81, 48, 83, mc.gameSettings.keyBindJump.isKeyDown() ? 0xFF000000 : 0xFFFFFFFF);
             return new int[]{70, 94};
+        }
+        if (m == Module.PACKDISPLAY) {
+            // solo el texture pack que usas (el de mas prioridad): icono y nombre, sin descripcion
+            List<ResourcePackRepository.Entry> on = mc.getResourcePackRepository().getRepositoryEntries();
+            ResourcePackRepository.Entry e = on.isEmpty() ? null : on.get(on.size() - 1);
+            if (e == null && !editing) return new int[]{0, 0};
+            String name = e == null ? "Mi texture pack" : e.getResourcePackName().replaceAll("(?i)\\.zip$", "");
+            int w = 32 + Draw.width(name) + 8, h = 30;
+            if (bg) Draw.round(0, 0, w, h, 4, ((int) Math.round(m.num("bgalpha") * 2.55) << 24) | 0x101018);
+            if (e != null) {
+                try {
+                    GlStateManager.enableBlend();
+                    GlStateManager.color(1f, 1f, 1f, 1f);
+                    e.bindTexturePackIcon(mc.getTextureManager());
+                    Gui.drawModalRectWithCustomSizedTexture(3, 3, 0, 0, 24, 24, 24, 24);
+                } catch (Throwable ignored) { }
+            } else { Draw.round(3, 3, 24, 24, 3, 0xFF2A2E40); Draw.text("?", 12, 11, 0xFFA8ACC0); }
+            Draw.text(name, 32, 11, col);
+            return new int[]{w, h};
         }
         if (m == Module.ARMOR) {
             boolean dur = m.flag("dur");
@@ -196,12 +215,6 @@ public final class Hud {
             case STOPWATCH: {
                 long ms = Stats.stopwatch();
                 lines.add(String.format(Locale.ROOT, "%02d:%02d.%d", ms / 60000, ms / 1000 % 60, ms / 100 % 10));
-                break;
-            }
-            case PACKDISPLAY: {
-                int shown = 0;
-                for (ResourcePackRepository.Entry e : mc.getResourcePackRepository().getRepositoryEntries()) if (shown++ < 5) lines.add(e.getResourcePackName().replaceAll("\\.zip$", ""));
-                if (lines.isEmpty() && editing) { lines.add("Bonth Pack"); lines.add("Faithful 32x"); }
                 break;
             }
             default: break;

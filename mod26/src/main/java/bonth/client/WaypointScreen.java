@@ -32,7 +32,7 @@ public class WaypointScreen extends PanelScreen {
             int y = top + i * rowH - scroll;
             if (y + rowH < top || y > BOTTOM) continue;
             Draw.round(c, 12, y, PW - 24, 22, 6, 0xFF1A1D2A);
-            Draw.round(c, 18, y + 5, 12, 12, 3, Config.COLORS[Math.floorMod(w.color, Config.COLORS.length)]);
+            Draw.round(c, 18, y + 5, 12, 12, 3, Config.pick(w.color));
             Draw.textShadow(c, Draw.trim(w.name, 130), 38, y + 7, -1);
             Draw.textShadow(c, w.x + " " + w.y + " " + w.z, 176, y + 7, 0xFFA8ACC0);
             Draw.textShadow(c, w.dim.replace("minecraft:", ""), 290, y + 7, 0xFF6A6F80);
@@ -95,6 +95,14 @@ public class WaypointScreen extends PanelScreen {
             Draw.round(c, sx, y + 141, 16, 16, 4, Config.COLORS[i]);
             if (i == color) Draw.border(c, sx - 2, y + 139, 20, 20, 0xFFFFFFFF);
             hits.add(new Hit(sx, y + 141, 16, 16, () -> color = ci));
+        }
+        {
+            int sx = x + 14 + Config.COLORS.length * 20, cur = Config.pick(color);
+            boolean own = color >= 0x1000000;
+            if (own) Draw.round(c, sx, y + 141, 16, 16, 4, cur);
+            else for (int k = 0; k < 8; k++) c.fill(sx + 2 * k, y + 141, sx + 2 * k + 2, y + 157, 0xFF000000 | ColorPickerScreen.hsv(k / 8f, 0.8f, 1));
+            if (own) Draw.border(c, sx - 2, y + 139, 20, 20, 0xFFFFFFFF);
+            hits.add(new Hit(sx, y + 141, 16, 16, () -> Bonth26.open(client, new ColorPickerScreen(this, "Color", cur, rgb -> color = Config.custom(rgb)))));
         }
         toggle(c, "Mostrar distancia", x + 14, y + 168, showDist, () -> showDist = !showDist);
         toggle(c, "Haz de luz", x + 190, y + 168, beam, () -> beam = !beam);

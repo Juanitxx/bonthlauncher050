@@ -58,7 +58,7 @@ public final class Waypoints {
         GlStateManager.shadeModel(GL11.GL_SMOOTH);
         for (Config.Waypoint w : Config.data.waypoints) {
             if (!w.enabled || !w.dim.equals(dim)) continue;
-            int col = Config.COLORS[Math.floorMod(w.color, Config.COLORS.length)];
+            int col = Config.pick(w.color);
             int r = (col >> 16) & 255, g = (col >> 8) & 255, b = col & 255;
             double x = w.x - cx, y = w.y - cy, z = w.z - cz;
             if (w.beam && Module.WAYPOINTS.flag("beamon")) {
@@ -79,7 +79,7 @@ public final class Waypoints {
         FontRenderer fr = mc.fontRendererObj;
         for (Config.Waypoint w : Config.data.waypoints) {
             if (!w.enabled || !w.dim.equals(dim)) continue;
-            int col = Config.COLORS[Math.floorMod(w.color, Config.COLORS.length)];
+            int col = Config.pick(w.color);
             double x = w.x + 0.5 - cx, y = w.y + 1.6 - cy, z = w.z + 0.5 - cz;
             double d = Math.sqrt(x * x + y * y + z * z);
             // lejos: el nombre se acerca a 10 bloques en la misma direccion, asi siempre se lee del mismo tamano

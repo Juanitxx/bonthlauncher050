@@ -202,7 +202,9 @@ public final class Compat {
             }
             if (user == null) return;
             for (Class<?> c = mc.getClass(); c != null; c = c.getSuperclass()) {
-                try { java.lang.reflect.Field f = c.getDeclaredField("user"); f.setAccessible(true); f.set(mc, user); return; } catch (NoSuchFieldException ignored) { }
+                try { java.lang.reflect.Field f = c.getDeclaredField("user"); f.setAccessible(true); f.set(mc, user);
+                    try { Accounts.refreshKeys(mc, user, token, Class.forName("net.minecraft.client.multiplayer.ProfileKeyPairManager"), mc.gameDirectory.toPath()); } catch (Throwable t) { }
+                    return; } catch (NoSuchFieldException ignored) { }
             }
         } catch (Throwable t) { System.err.println("[Bonth] Could not switch account: " + t); }
     }

@@ -133,7 +133,10 @@ public class Compat {
     public static Style font(Style s, String id) { return s.withFont(new StyleSpriteSource.Font(Identifier.tryParse(id))); }
     public static String profileName(PlayerListEntry e) { return e.getProfile().name(); }
     public static void setSession(String name, UUID id, String token) {
-        ((bonth.client.mixin.MinecraftClientAccessor) net.minecraft.client.MinecraftClient.getInstance()).bonth$setSession(new Session(name, id, token, Optional.empty(), Optional.empty()));
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Session s = new Session(name, id, token, Optional.empty(), Optional.empty());
+        ((bonth.client.mixin.MinecraftClientAccessor) mc).bonth$setSession(s);
+        bonth.client.Accounts.refreshKeys(mc, s, token, net.minecraft.client.session.ProfileKeys.class, mc.runDirectory.toPath());
     }
 
     public static final boolean TIME_OK = true;

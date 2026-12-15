@@ -18,7 +18,14 @@ public class NameTagMixin {
         if (!(self instanceof net.minecraft.client.player.AbstractClientPlayer)) return;
         try {
             Hooks.hit("nametag");
-            cir.setReturnValue(Badge.add(bonth.client.V264.str(self.getName()), cir.getReturnValue()));
+            Component base = cir.getReturnValue();
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            // Nametag propio: si el servidor te da un nombre en el tab (con tu rango), se usa ese, como lo ven los demas
+            if (self == mc.player && bonth.client.Module.OWNTAG.on()) {
+                Component tab = bonth.client.Pvp.ownTagText(mc);
+                if (tab != null && !bonth.client.V264.str(tab).isBlank()) base = Badge.hide(tab);
+            }
+            cir.setReturnValue(Badge.add(bonth.client.V264.str(self.getName()), base));
         } catch (Throwable t) { }
     }
 }

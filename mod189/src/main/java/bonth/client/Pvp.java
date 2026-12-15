@@ -40,8 +40,15 @@ public final class Pvp {
         float game = Minecraft.getMinecraft().gameSettings.fovSetting;
         return game > 1 ? current * (float) Module.FOVMOD.num("fov") / game : current;
     }
-    /** Sin cambios del FOV al correr, volar o con efectos. */
-    public static boolean staticFov() { return Module.FOVMOD.on() && Module.FOVMOD.flag("static"); }
+    /** Cuanto cambia el FOV (multiplicador): solo lo que elegiste para correr, volar y Speed; lo demas queda fijo. */
+    public static float fovMult(net.minecraft.entity.player.EntityPlayer p) {
+        double add = 0;
+        if (p.capabilities.isFlying) add += Module.FOVMOD.num("fly");
+        else if (p.isSprinting()) add += Module.FOVMOD.num("sprint");
+        net.minecraft.potion.PotionEffect sp = p.getActivePotionEffect(net.minecraft.potion.Potion.moveSpeed);
+        if (sp != null) add += sp.getAmplifier() == 0 ? Module.FOVMOD.num("speed1") : Module.FOVMOD.num("speed2");
+        return (float) (1 + add / 100.0);
+    }
 
     // ---------- Particulas y Hit Sound ----------
     private static final String[] SOUNDS = {"random.successful_hit", "random.orb", "random.bowhit"};
@@ -51,9 +58,21 @@ public final class Pvp {
         try {
             if (Module.PARTICLES.on()) {
                 int n = (int) Module.PARTICLES.num("mult");
-                for (int i = 0; i < n; i++) {
-                    if (Module.PARTICLES.flag("sharp")) mc.effectRenderer.emitParticleAtEntity(target, EnumParticleTypes.CRIT_MAGIC);
-                    if (Module.PARTICLES.flag("crit")) mc.effectRenderer.emitParticleAtEntity(target, EnumParticleTypes.CRIT);
+                if (!Module.PARTICLES.flag("tint")) {
+                    for (int i = 0; i < n; i++) {
+                        if (Module.PARTICLES.flag("sharp")) mc.effectRenderer.emitParticleAtEntity(target, EnumParticleTypes.CRIT_MAGIC);
+                        if (Module.PARTICLES.flag("crit")) mc.effectRenderer.emitParticleAtEntity(target, EnumParticleTypes.CRIT);
+                    }
+                } else {
+                    int rgb = Config.pick(Module.PARTICLES.num("color"));
+                    AxisAlignedBB bb = target.getEntityBoundingBox();
+                    java.util.Random r = new java.util.Random();
+                    for (int i = 0; i < n * 12; i++) {
+                        double x = bb.minX + r.nextDouble() * (bb.maxX - bb.minX), y = bb.minY + r.nextDouble() * (bb.maxY - bb.minY), z = bb.minZ + r.nextDouble() * (bb.maxZ - bb.minZ);
+                        double vx = (r.nextDouble() - 0.5) * 0.8, vy = r.nextDouble() * 0.4, vz = (r.nextDouble() - 0.5) * 0.8;
+                        if (Module.PARTICLES.flag("sharp")) color(mc.effectRenderer.spawnEffectParticle(EnumParticleTypes.CRIT_MAGIC.getParticleID(), x, y, z, vx, vy, vz), rgb);
+                        if (Module.PARTICLES.flag("crit")) color(mc.effectRenderer.spawnEffectParticle(EnumParticleTypes.CRIT.getParticleID(), x, y, z, vx, vy, vz), rgb);
+                    }
                 }
             }
         } catch (Throwable t) { }
@@ -108,10 +127,38 @@ public final class Pvp {
 
     // ---------- tick ----------
     private static int blurOn = -1;
+    /** true si el servidor ya pone un nombre sobre tu cabeza (armor stand con nombre encima de ti): entonces el nuestro no sale. */
+    public static boolean serverTag;
+    private static int tagTick;
+    private static void checkServerTag(Minecraft mc) {
+        if (++tagTick % 10 != 0) return;
+        boolean found = false;
+        if (Module.OWNTAG.on() && mc.theWorld != null) {
+            Entity me = mc.thePlayer;
+            for (Entity e : mc.theWorld.loadedEntityList) {
+                if (e == me || !(e instanceof net.minecraft.entity.item.EntityArmorStand || !(e instanceof EntityLivingBase))) continue;
+                if (!e.hasCustomName() || !e.getAlwaysRenderNameTag()) continue;
+                double dx = e.posX - me.posX, dz = e.posZ - me.posZ, dy = e.posY - me.posY;
+                if (dx * dx + dz * dz < 1.0 && dy > 0.3 && dy < 3.5) { found = true; break; }
+            }
+        }
+        serverTag = found;
+    }
+
+    /** Nombre del tab (con tu rango del servidor), o null si el tab no trae uno. */
+    public static String ownTagText(Minecraft mc) {
+        try {
+            if (mc.thePlayer == null || mc.getNetHandler() == null) return null;
+            net.minecraft.client.network.NetworkPlayerInfo info = mc.getNetHandler().getPlayerInfo(mc.thePlayer.getUniqueID());
+            return info == null || info.getDisplayName() == null ? null : info.getDisplayName().getFormattedText();
+        } catch (Throwable t) { return null; }
+    }
+
     public static void tick(Minecraft mc) {
         if (mc.thePlayer == null) { lastTimePkt = 0; tps = 20; ggAt = 0; }
         else {
             watchPackets(mc);
+            checkServerTag(mc);
             if (ggAt > 0 && System.currentTimeMillis() >= ggAt) {
                 ggAt = 0; lastGg = System.currentTimeMillis();
                 try { mc.thePlayer.sendChatMessage(GG[Math.floorMod((int) Module.AUTOGG.num("msg"), GG.length)]); } catch (Throwable t) { }
@@ -202,7 +249,7 @@ public final class Pvp {
         block.setBlockBoundsBasedOnState(mc.theWorld, pos);
         double dx = p.lastTickPosX + (p.posX - p.lastTickPosX) * pt, dy = p.lastTickPosY + (p.posY - p.lastTickPosY) * pt, dz = p.lastTickPosZ + (p.posZ - p.lastTickPosZ) * pt;
         AxisAlignedBB bb = block.getSelectedBoundingBox(mc.theWorld, pos).expand(0.002, 0.002, 0.002).offset(-dx, -dy, -dz);
-        int col = Config.COLORS[Math.floorMod((int) Module.BLOCKOVERLAY.num("color"), Config.COLORS.length)];
+        int col = Config.pick(Module.BLOCKOVERLAY.num("color"));
         float r = (col >> 16 & 255) / 255f, g = (col >> 8 & 255) / 255f, b = (col & 255) / 255f;
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
@@ -230,5 +277,9 @@ public final class Pvp {
         GlStateManager.disableBlend();
         GlStateManager.color(1f, 1f, 1f, 1f);
         return true;
+    }
+
+    private static void color(net.minecraft.client.particle.EntityFX fx, int rgb) {
+        if (fx != null) fx.setRBGColorF((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
     }
 }

@@ -13,6 +13,13 @@ public class NameTagMixin {
     @Inject(method = "getDisplayName", at = @At("RETURN"), cancellable = true)
     private void bonth$badge(CallbackInfoReturnable<Text> cir) {
         if (!(((Object) this) instanceof net.minecraft.client.network.AbstractClientPlayerEntity)) return;
-        cir.setReturnValue(Badge.add(((Entity) (Object) this).getName().getString(), cir.getReturnValue()));
+        Text base = cir.getReturnValue();
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        // Nametag propio: si el servidor te da un nombre en el tab (con tu rango), se usa ese, como lo ven los demas
+        if ((Object) this == mc.player && bonth.client.Module.OWNTAG.on()) {
+            Text tab = bonth.client.Pvp.ownTagText(mc);
+            if (tab != null && !tab.getString().isBlank()) base = Badge.hide(tab);
+        }
+        cir.setReturnValue(Badge.add(((Entity) (Object) this).getName().getString(), base));
     }
 }

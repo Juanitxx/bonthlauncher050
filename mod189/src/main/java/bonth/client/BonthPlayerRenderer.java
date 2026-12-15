@@ -60,7 +60,7 @@ public class BonthPlayerRenderer extends RenderPlayer {
     @Override
     protected boolean canRenderName(AbstractClientPlayer e) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (e == mc.thePlayer && Module.OWNTAG.on() && mc.gameSettings.thirdPersonView != 0 && !e.isInvisible() && Minecraft.isGuiEnabled()) return true;
+        if (e == mc.thePlayer && Module.OWNTAG.on() && mc.gameSettings.thirdPersonView != 0 && !e.isInvisible() && Minecraft.isGuiEnabled() && !Pvp.serverTag) return true;
         return super.canRenderName(e);
     }
 
@@ -69,7 +69,7 @@ public class BonthPlayerRenderer extends RenderPlayer {
     protected boolean setBrightness(AbstractClientPlayer e, float pt, boolean combine) {
         boolean r = super.setBrightness(e, pt, combine);
         if (r && Module.HITCOLOR.on() && (e.hurtTime > 0 || e.deathTime > 0)) {
-            int col = Config.COLORS[Math.floorMod((int) Module.HITCOLOR.num("color"), Config.COLORS.length)];
+            int col = Config.pick(Module.HITCOLOR.num("color"));
             GlStateManager.setActiveTexture(net.minecraft.client.renderer.OpenGlHelper.lightmapTexUnit);
             this.brightnessBuffer.position(0);
             this.brightnessBuffer.put((col >> 16 & 255) / 255f);
@@ -87,6 +87,11 @@ public class BonthPlayerRenderer extends RenderPlayer {
     @Override
     protected void renderLivingLabel(AbstractClientPlayer p, String str, double x, double y, double z, int maxDistance) {
         Minecraft mc = Minecraft.getMinecraft();
+        // Nametag propio: si el tab trae tu nombre con rango, se usa ese
+        if (p == mc.thePlayer && Module.OWNTAG.on() && str.contains(p.getName())) {
+            String tab = Pvp.ownTagText(mc);
+            if (tab != null && tab.contains(p.getName())) str = tab;
+        }
         if (p == mc.thePlayer && Module.NICKHIDER.on()) str = str.replace(p.getName(), Badge.nick());
         // solo en la linea del nombre (no en la del marcador que algunos servidores ponen debajo)
         String shown = p == mc.thePlayer && Module.NICKHIDER.on() ? Badge.nick() : p.getName();

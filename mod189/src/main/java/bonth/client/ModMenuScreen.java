@@ -280,6 +280,16 @@ public class ModMenuScreen extends BScreen {
             if (i == selected) Draw.border(x - 2, y - 1, 18, 18, 0xFFFFFFFF);
             hits.add(new Hit(x, y + 1, 14, 14, () -> set.accept(idx)));
         }
+        // ultimo cuadro: color propio con el selector completo (cuadro, tono, HEX)
+        int x = CX + 250 + Config.COLORS.length * 17;
+        boolean own = selected >= 0x1000000;
+        final int cur = Config.pick(selected);
+        if (own) Draw.round(x, y + 1, 14, 14, 4, cur);
+        else for (int k = 0; k < 7; k++) Draw.fill(x + 2 * k, y + 1, x + 2 * k + 2, y + 15, 0xFF000000 | ColorPickerScreen.hsv(k / 7f, 0.8f, 1));
+        Draw.border(x, y + 1, 14, 14, own ? 0xFFFFFFFF : 0x80FFFFFF);
+        if (own) Draw.border(x - 2, y - 1, 18, 18, 0xFFFFFFFF);
+        final String lb = label;
+        hits.add(new Hit(x, y + 1, 14, 14, () -> mc.displayGuiScreen(new ColorPickerScreen(this, lb, cur, rgb -> { set.accept(Config.custom(rgb)); Config.save(); }))));
     }
 
     private void keyRow(int mx, int my, String label, int y, final KeyBinding key) {

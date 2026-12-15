@@ -70,7 +70,7 @@ public class Hud {
         return out;
     }
 
-    private static int textColor(Module m) { return Config.COLORS[Math.floorMod((int) m.num("color"), Config.COLORS.length)]; }
+    private static int textColor(Module m) { return Config.pick(m.num("color")); }
 
     private static int[] content(DrawContext c, Module m, boolean editing) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -94,6 +94,23 @@ public class Hud {
             key(c, mc.options.jumpKey, "", 0, 72, 70, bg);
             if (mc.options.jumpKey.isPressed() || bg) c.fill(22, 81, 48, 83, mc.options.jumpKey.isPressed() && Config.color() == -1 ? 0xFF000000 : -1);
             return new int[]{70, 94};
+        }
+        if (m == Module.PACKDISPLAY) {
+            // solo el texture pack que pusiste tu (no los de los mods): icono y nombre, sin descripcion
+            String id = null, name = null;
+            for (var prof : mc.getResourcePackManager().getEnabledProfiles()) {
+                String pid = Compat.packId(prof);
+                if (pid.startsWith("file/")) { id = pid; name = prof.getDisplayName().getString(); }
+            }
+            if (id == null) { if (!editing) return new int[]{0, 0}; name = "Mi texture pack"; }
+            if (name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) name = name.substring(0, name.length() - 4);
+            PackIcon.Icon icon = id == null ? null : PackIcon.get(id);
+            int w = 32 + Draw.width(name) + 8, h = 30;
+            if (bg) Draw.round(c, 0, 0, w, h, 4, ((int) Math.round(m.num("bgalpha") * 2.55) << 24) | 0x101018);
+            if (icon != null) Compat.tex(c, icon.id(), 3, 3, 24, 24, 0f, 0f, icon.w(), icon.h(), icon.w(), icon.h());
+            else { Draw.round(c, 3, 3, 24, 24, 3, 0xFF2A2E40); Draw.text(c, "?", 12, 11, 0xFFA8ACC0); }
+            Draw.text(c, name, 32, 11, col);
+            return new int[]{w, h};
         }
         if (m == Module.ARMOR) {
             boolean dur = m.flag("dur");
@@ -178,15 +195,6 @@ public class Hud {
             case STOPWATCH -> {
                 long ms = Stats.stopwatch();
                 lines.add(String.format("%02d:%02d.%d", ms / 60000, ms / 1000 % 60, ms / 100 % 10));
-            }
-            case PACKDISPLAY -> {
-                int shown = 0;
-                for (var prof : mc.getResourcePackManager().getEnabledProfiles()) {
-                    String id = Compat.packId(prof);
-                    if (id.equals("vanilla") || id.startsWith("fabric") || id.equals("bonthclient")) continue;
-                    if (shown++ < 5) lines.add(prof.getDisplayName().getString());
-                }
-                if (lines.isEmpty() && editing) { lines.add("Bonth Pack"); lines.add("Faithful 32x"); }
             }
             case WAYPOINTS -> {
                 if (!m.flag("list")) break;

@@ -20,7 +20,7 @@ public final class Hitboxes {
     public static void render(float pt) {
         Minecraft mc = Minecraft.getMinecraft();
         if (!Module.HITBOX.on() || mc.thePlayer == null || mc.theWorld == null) return;
-        int col = Config.COLORS[Math.floorMod((int) Module.HITBOX.num("color"), Config.COLORS.length)];
+        int col = Config.pick(Module.HITBOX.num("color"));
         int r = col >> 16 & 255, g = col >> 8 & 255, b = col & 255;
         boolean eyes = Module.HITBOX.flag("eyes"), look = Module.HITBOX.flag("look"), self = mc.gameSettings.thirdPersonView != 0;
         double cx = mc.getRenderManager().viewerPosX, cy = mc.getRenderManager().viewerPosY, cz = mc.getRenderManager().viewerPosZ;

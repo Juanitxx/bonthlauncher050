@@ -25,9 +25,18 @@ public final class Pvp {
         Minecraft mc = Minecraft.getInstance();
         double game;
         try { game = mc.options.fov().get(); } catch (Throwable t) { game = 70; }
-        double base = Module.FOVMOD.flag("custom") ? Module.FOVMOD.num("fov") : game;
-        if (Module.FOVMOD.flag("static")) return base;
-        return game > 1 ? v * base / game : v;
+        double base = Module.FOVMOD.flag("custom") ? Module.FOVMOD.num("fov") : game, add = 0;
+        try {
+            if (mc.player != null) {
+                if (mc.player.getAbilities().flying) add += Module.FOVMOD.num("fly");
+                else if (mc.player.isSprinting()) add += Module.FOVMOD.num("sprint");
+                int sp = 0;
+                for (net.minecraft.world.effect.MobEffectInstance e : mc.player.getActiveEffects())
+                    if ("effect.minecraft.speed".equals(e.getDescriptionId())) sp = e.getAmplifier() + 1;
+                if (sp == 1) add += Module.FOVMOD.num("speed1"); else if (sp >= 2) add += Module.FOVMOD.num("speed2");
+            }
+        } catch (Throwable t) { }
+        return base * (1 + add / 100.0);
     }
 
     // ---------- Nametag propio ----------
@@ -35,7 +44,36 @@ public final class Pvp {
     public static boolean ownTag(Entity e) {
         if (!Module.OWNTAG.on()) return false;
         Minecraft mc = Minecraft.getInstance();
-        return e != null && e == mc.player && !e.isInvisible() && !"FIRST_PERSON".equals(String.valueOf(R26.call(mc.options, "getCameraType")));
+        return e != null && e == mc.player && !e.isInvisible() && !"FIRST_PERSON".equals(String.valueOf(R26.call(mc.options, "getCameraType"))) && !serverTag;
+    }
+
+    /** true si el servidor ya pone un nombre sobre tu cabeza (armor stand o text display con nombre encima de ti): entonces el nuestro no sale. */
+    private static boolean serverTag;
+    private static int tagTick;
+    private static void checkServerTag(Minecraft mc) {
+        if (++tagTick % 10 != 0) return;
+        boolean found = false;
+        if (Module.OWNTAG.on() && mc.level != null) {
+            Entity me = mc.player;
+            for (Entity e : mc.level.entitiesForRendering()) {
+                if (e == me) continue;
+                boolean text = e.getType() == net.minecraft.world.entity.EntityType.TEXT_DISPLAY
+                        || ((e.getType() == net.minecraft.world.entity.EntityType.ARMOR_STAND || !(e instanceof LivingEntity)) && e.hasCustomName() && e.isCustomNameVisible());
+                if (!text) continue;
+                double dx = e.getX() - me.getX(), dz = e.getZ() - me.getZ(), dy = e.getY() - me.getY();
+                if (dx * dx + dz * dz < 1.0 && dy > 0.3 && dy < 3.5) { found = true; break; }
+            }
+        }
+        serverTag = found;
+    }
+
+    /** Texto del nametag propio: el nombre del tab (asi sale tu rango del servidor) o null si el tab no trae uno. */
+    public static net.minecraft.network.chat.Component ownTagText(Minecraft mc) {
+        try {
+            if (mc.player == null || mc.getConnection() == null) return null;
+            var info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+            return info == null ? null : info.getTabListDisplayName();
+        } catch (Throwable t) { return null; }
     }
 
     // ---------- Particulas y Hit Sound (al golpear) ----------
@@ -45,9 +83,21 @@ public final class Pvp {
         try {
             if (Module.PARTICLES.on()) {
                 int n = (int) Module.PARTICLES.num("mult");
-                for (int i = 0; i < n; i++) {
-                    if (Module.PARTICLES.flag("sharp")) mc.particleEngine.createTrackingEmitter(target, ParticleTypes.ENCHANTED_HIT);
-                    if (Module.PARTICLES.flag("crit")) mc.particleEngine.createTrackingEmitter(target, ParticleTypes.CRIT);
+                if (!Module.PARTICLES.flag("tint")) {
+                    for (int i = 0; i < n; i++) {
+                        if (Module.PARTICLES.flag("sharp")) mc.particleEngine.createTrackingEmitter(target, ParticleTypes.ENCHANTED_HIT);
+                        if (Module.PARTICLES.flag("crit")) mc.particleEngine.createTrackingEmitter(target, ParticleTypes.CRIT);
+                    }
+                } else {
+                    int rgb = Config.pick(Module.PARTICLES.num("color"));
+                    net.minecraft.world.phys.AABB bb = target.getBoundingBox();
+                    java.util.Random r = new java.util.Random();
+                    for (int i = 0; i < n * 12; i++) {
+                        double x = bb.minX + r.nextDouble() * (bb.maxX - bb.minX), y = bb.minY + r.nextDouble() * (bb.maxY - bb.minY), z = bb.minZ + r.nextDouble() * (bb.maxZ - bb.minZ);
+                        double vx = (r.nextDouble() - 0.5) * 0.8, vy = r.nextDouble() * 0.4, vz = (r.nextDouble() - 0.5) * 0.8;
+                        if (Module.PARTICLES.flag("sharp")) tint(mc.particleEngine.createParticle(ParticleTypes.ENCHANTED_HIT, x, y, z, vx, vy, vz), rgb);
+                        if (Module.PARTICLES.flag("crit")) tint(mc.particleEngine.createParticle(ParticleTypes.CRIT, x, y, z, vx, vy, vz), rgb);
+                    }
                 }
             }
         } catch (Throwable t) { }
@@ -88,6 +138,7 @@ public final class Pvp {
 
     public static void tick(Minecraft mc) {
         if (mc.player == null) { lastTimePkt = 0; tps = 20; ggAt = 0; return; }
+        checkServerTag(mc);
         if (ggAt > 0 && System.currentTimeMillis() >= ggAt) {
             ggAt = 0; lastGg = System.currentTimeMillis();
             try { mc.player.connection.sendChat(GG[Math.floorMod((int) Module.AUTOGG.num("msg"), GG.length)]); } catch (Throwable t) { }
@@ -116,7 +167,7 @@ public final class Pvp {
             VoxelShape sh = mc.level.getBlockState(pos).getShape(mc.level, pos);
             if (sh.isEmpty()) return;
             AABB b = sh.bounds().move(pos).inflate(0.002);
-            int col = Config.COLORS[Math.floorMod((int) Module.BLOCKOVERLAY.num("color"), Config.COLORS.length)];
+            int col = Config.pick(Module.BLOCKOVERLAY.num("color"));
             if (Module.BLOCKOVERLAY.flag("fill")) fillBox(c, b, Draw.alpha(col, (int) (255 * Module.BLOCKOVERLAY.num("alpha") / 100.0)));
             int th = (int) Module.BLOCKOVERLAY.num("width");
             edges(c, b, col | 0xFF000000, th);
@@ -130,23 +181,38 @@ public final class Pvp {
         for (int i = 0; i < 8; i++) p[i] = new double[]{(i & 4) == 0 ? b.minX : b.maxX, (i & 2) == 0 ? b.minY : b.maxY, (i & 1) == 0 ? b.minZ : b.maxZ};
         return p;
     }
+    /** Solo las aristas que se ven: las de las caras que miran a la camara (las de atras no se dibujan). */
     private static void edges(GuiGraphicsExtractor c, AABB b, int col, int th) {
         double[][] p = corners(b);
-        int[][] E = {{0, 1}, {0, 2}, {0, 4}, {1, 3}, {1, 5}, {2, 3}, {2, 6}, {3, 7}, {4, 5}, {4, 6}, {5, 7}, {6, 7}};
-        for (int[] e : E) {
-            double[] a = Waypoints.project(p[e[0]][0], p[e[0]][1], p[e[0]][2]), z = Waypoints.project(p[e[1]][0], p[e[1]][1], p[e[1]][2]);
-            if (a == null || z == null || a[2] <= 0.05 || z[2] <= 0.05) continue;
-            Draw.line(c, (int) a[0], (int) a[1], (int) z[0], (int) z[1], th, col);
+        boolean[] vis = visibleFaces(b);
+        java.util.Set<Integer> done = new java.util.HashSet<>();
+        for (int f = 0; f < 6; f++) {
+            if (!vis[f]) continue;
+            for (int k = 0; k < 4; k++) {
+                int i0 = FACES[f][k], i1 = FACES[f][(k + 1) % 4];
+                if (!done.add(Math.min(i0, i1) * 8 + Math.max(i0, i1))) continue;
+                double[] a = Waypoints.project(p[i0][0], p[i0][1], p[i0][2]), z = Waypoints.project(p[i1][0], p[i1][1], p[i1][2]);
+                if (a == null || z == null || a[2] <= 0.05 || z[2] <= 0.05) continue;
+                Draw.line(c, (int) a[0], (int) a[1], (int) z[0], (int) z[1], th, col);
+            }
         }
+    }
+    private static boolean[] visibleFaces(AABB b) {
+        double[] cam = Waypoints.cam();
+        double cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2, cz = (b.minZ + b.maxZ) / 2;
+        boolean[] v = new boolean[6];
+        for (int f = 0; f < 6; f++) {
+            double fx = cx + NORM[f][0] * (b.maxX - b.minX) / 2, fy = cy + NORM[f][1] * (b.maxY - b.minY) / 2, fz = cz + NORM[f][2] * (b.maxZ - b.minZ) / 2;
+            v[f] = (cam[0] - fx) * NORM[f][0] + (cam[1] - fy) * NORM[f][1] + (cam[2] - fz) * NORM[f][2] > 0;
+        }
+        return v;
     }
     /** Relleno: solo las caras que miran a la camara, pintadas fila por fila. */
     private static void fillBox(GuiGraphicsExtractor c, AABB b, int col) {
         double[][] p = corners(b);
-        double[] cam = Waypoints.cam();
-        double cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2, cz = (b.minZ + b.maxZ) / 2;
+        boolean[] vis = visibleFaces(b);
         for (int f = 0; f < 6; f++) {
-            double fx = cx + NORM[f][0] * (b.maxX - b.minX) / 2, fy = cy + NORM[f][1] * (b.maxY - b.minY) / 2, fz = cz + NORM[f][2] * (b.maxZ - b.minZ) / 2;
-            if ((cam[0] - fx) * NORM[f][0] + (cam[1] - fy) * NORM[f][1] + (cam[2] - fz) * NORM[f][2] <= 0) continue;
+            if (!vis[f]) continue;
             double[][] q = new double[4][];
             boolean ok = true;
             for (int i = 0; i < 4; i++) { double[] v = p[FACES[f][i]]; q[i] = Waypoints.project(v[0], v[1], v[2]); if (q[i] == null || q[i][2] <= 0.05) ok = false; }
@@ -170,5 +236,26 @@ public final class Pvp {
             }
             if (hi > lo) c.fill((int) lo, y, (int) Math.ceil(hi), y + 1, col);
         }
+    }
+
+    /** Pone color a una particula. El metodo cambia de clase segun la version, asi que se busca por su forma: void (float, float, float). */
+    private static final java.util.Map<Class<?>, java.lang.reflect.Method> TINT = new java.util.HashMap<>();
+    private static void tint(Object pt, int rgb) {
+        if (pt == null) return;
+        try {
+            java.lang.reflect.Method m = TINT.computeIfAbsent(pt.getClass(), k -> {
+                java.lang.reflect.Method best = null;
+                for (Class<?> c = k; c != null && best == null; c = c.getSuperclass())
+                    for (java.lang.reflect.Method x : c.getDeclaredMethods()) {
+                        Class<?>[] p = x.getParameterTypes();
+                        if (x.getReturnType() == void.class && p.length == 3 && p[0] == float.class && p[1] == float.class && p[2] == float.class && !java.lang.reflect.Modifier.isStatic(x.getModifiers())) {
+                            if (best == null || x.getName().equals("setColor")) best = x;
+                        }
+                    }
+                if (best != null) best.setAccessible(true);
+                return best;
+            });
+            if (m != null) m.invoke(pt, (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
+        } catch (Throwable t) { }
     }
 }

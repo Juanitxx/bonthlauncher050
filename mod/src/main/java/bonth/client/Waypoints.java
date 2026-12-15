@@ -73,7 +73,7 @@ public class Waypoints {
             if (!w.enabled || !w.dim.equals(dim)) continue;
             double cx = w.x + 0.5, cz = w.z + 0.5;
             double dist = Math.sqrt((cx - ex) * (cx - ex) + (w.y + 0.5 - ey) * (w.y + 0.5 - ey) + (cz - ez) * (cz - ez));
-            int col = Config.COLORS[Math.floorMod(w.color, Config.COLORS.length)];
+            int col = Config.pick(w.color);
             double[] base = proj(cx, w.y, cz), head = proj(cx, w.y + 1.0, cz);
             // ---- haz tipo beacon: dos capas (exterior suave, nucleo claro) que suben hasta el cielo ----
             if (w.beam && Module.WAYPOINTS.flag("beamon")) {

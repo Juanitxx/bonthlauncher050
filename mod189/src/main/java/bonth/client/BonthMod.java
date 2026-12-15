@@ -225,9 +225,9 @@ public class BonthMod {
         if (pressed != zooming) { zooming = pressed; mc.gameSettings.smoothCamera = pressed; }
     }
 
-    /** FOV Changer: sin el cambio del FOV al correr, volar o con efectos. */
+    /** FOV Changer: el FOV solo cambia lo que elegiste al correr, volar o con Speed. */
     @SubscribeEvent
-    public void onFovUpdate(net.minecraftforge.client.event.FOVUpdateEvent e) { if (Pvp.staticFov()) e.newfov = 1.0f; }
+    public void onFovUpdate(net.minecraftforge.client.event.FOVUpdateEvent e) { if (Module.FOVMOD.on()) e.newfov = Pvp.fovMult(e.entity); }
 
     /** Block Overlay: el contorno del bloque que miras, del color que elijas y con o sin relleno. */
     @SubscribeEvent
