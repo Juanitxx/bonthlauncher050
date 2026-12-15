@@ -35,8 +35,7 @@ public class BonthTitleScreen extends BScreen {
         button(mx, my, bx, by, bw, 26, "Un jugador", 0xE0141420, () -> mc.displayGuiScreen(new GuiSelectWorld(this)));
         button(mx, my, bx, by + 30, bw, 26, "Multijugador", 0xE0141420, () -> mc.displayGuiScreen(new GuiMultiplayer(this)));
         button(mx, my, bx, by + 60, bw, 26, "Mods", Draw.alpha(Config.color(), 0xE0), () -> mc.displayGuiScreen(new ModMenuScreen(this)));
-        button(mx, my, bx, by + 90, 116, 22, "Cosmeticos", 0xE0141420, () -> mc.displayGuiScreen(new CosmeticsScreen(this)));
-        button(mx, my, bx + 120, by + 90, 116, 22, "Emotes", 0xE0141420, () -> mc.displayGuiScreen(new EmoteSlotsScreen(this)));
+        button(mx, my, bx, by + 90, bw, 22, "Cosmeticos", 0xE0141420, () -> mc.displayGuiScreen(new CosmeticsScreen(this)));
         button(mx, my, bx, by + 116, 116, 22, "Opciones", 0xE0141420, () -> mc.displayGuiScreen(new GuiOptions(this, mc.gameSettings)));
         button(mx, my, bx + 120, by + 116, 116, 22, "Salir", 0xE0141420, () -> mc.shutdown());
 

@@ -1,216 +1,130 @@
 {
- "_ayuda": "Precios de la tienda en Bonth Coins (BC). Cambialos aqui y sube a GitHub: el servidor se actualiza solo y los jugadores ven el cambio al reiniciar el launcher.",
+ "_ayuda": "Precios de la tienda en Bonth Coins (BC). 100 BC = $0.99, y cada cosmetico vale 300 BC (= $2.99). Cambialos aqui y sube a GitHub: el servidor se actualiza solo.",
  "_expira": "Promociones con fecha de fin (hora UTC; 06:00Z = 12 am de Guatemala). Al pasar la fecha el pack, la seccion o el destacado dejan de salir; los cosmeticos siguen en la tienda normal.",
- "expira": { "navidad-2026": "2027-01-01T06:00:00Z", "navidad": "2027-01-01T06:00:00Z", "capa-aurora-navidena": "2027-01-01T06:00:00Z" },
+ "expira": {},
  "currency": "Bonth Coins",
  "buyLink": "https://discord.gg/TMe2AQu2M7",
  "packs": [
   {
-   "coins": 250,
+   "coins": 100,
    "bonus": 0,
-   "price": "$1.99"
+   "price": "$0.99"
   },
   {
-   "coins": 600,
-   "bonus": 50,
-   "price": "$4.99",
+   "coins": 300,
+   "bonus": 0,
+   "price": "$2.99",
    "tag": "popular"
   },
   {
-   "coins": 1300,
-   "bonus": 200,
+   "coins": 500,
+   "bonus": 25,
+   "price": "$4.99"
+  },
+  {
+   "coins": 1000,
+   "bonus": 100,
    "price": "$9.99",
    "tag": "best"
   },
   {
-   "coins": 2800,
-   "bonus": 700,
+   "coins": 2000,
+   "bonus": 300,
    "price": "$19.99"
-  },
-  {
-   "coins": 6000,
-   "bonus": 2000,
-   "price": "$39.99"
   }
  ],
  "items": {
-  "capa-aurora-navidena": 1200,
-  "capa-angel-sakura": 1500,
-  "capa-tarde-sakura": 1500,
-  "capa-anime-girl": 1500,
-  "capa-egirl-carry": 0,
-  "capa-rosa": 1000,
-  "capa-angel-celestial": 900,
-  "capa-angel-caido": 900,
-  "capa-espada-serpiente": 800,
-  "capa-luna-carmesi": 800,
-  "capa-calavera": 700,
-  "capa-latido": 800,
-  "capa-corona-real": 800,
-  "capa-gato-lunar": 800,
-  "mascota-dragon": 1100,
-  "mascota-dragon-azul": 1100,
-  "mascota-fantasma-violeta": 900,
-  "mascota-abeja": 800,
-  "mascota-muneco": 700,
-  "samurai": 900,
-  "casco-osito": 800,
-  "gorro-santa": 400,
-  "reno": 450,
-  "halo": 450,
-  "halo-oscuro": 650,
-  "orejas-gato-rosa": 450,
-  "santa-beard": 350,
-  "saco-regalos": 500,
-  "mochila-astronauta": 650,
-  "jetpack": 600,
-  "botas-santa": 350,
-  "aura-infierno": 650,
-  "aura-cosmica": 650,
-  "aura-arcana": 600,
-  "aura-escarcha": 550,
-  "aura-viento": 550,
-  "capa-pais-gt": 400,
-  "capa-pais-mx": 400,
-  "capa-pais-ar": 400,
-  "capa-pais-es": 400,
-  "capa-pais-us": 400,
-  "capa-pais-br": 400,
-  "capa-pais-co": 400,
-  "capa-pais-cl": 400,
-  "capa-pais-pe": 400,
-  "capa-pais-jp": 400,
-  "capa-pais-fr": 400,
-  "capa-pais-it": 400,
-  "capa-pais-de": 400,
-  "capa-pais-ca": 400,
-  "capa-pais-hn": 400,
-  "capa-pais-cr": 400,
-  "capa-pais-ve": 400,
-  "capa-pais-pt": 400,
-  "capa-pais-ec": 400,
-  "capa-pais-uy": 400,
-  "capa-pais-py": 400,
-  "capa-pais-pa": 400,
-  "capa-pais-sv": 400,
-  "capa-pais-ni": 400,
-  "capa-pais-kr": 400,
-  "capa-pais-cn": 400,
-  "capa-pais-ie": 400,
-  "capa-pais-cu": 400,
-  "capa-pais-do": 400,
-  "capa-pais-pr": 400,
-  "capa-pais-uk": 400
+  "halo": 300,
+  "capa-pais-gt": 300,
+  "capa-pais-mx": 300,
+  "capa-pais-ar": 300,
+  "capa-pais-es": 300,
+  "capa-pais-us": 300,
+  "capa-pais-br": 300,
+  "capa-pais-co": 300,
+  "capa-pais-cl": 300,
+  "capa-pais-pe": 300,
+  "capa-pais-jp": 300,
+  "capa-pais-fr": 300,
+  "capa-pais-it": 300,
+  "capa-pais-de": 300,
+  "capa-pais-ca": 300,
+  "capa-pais-hn": 300,
+  "capa-pais-cr": 300,
+  "capa-pais-ve": 300,
+  "capa-pais-pt": 300,
+  "capa-pais-ec": 300,
+  "capa-pais-uy": 300,
+  "capa-pais-py": 300,
+  "capa-pais-pa": 300,
+  "capa-pais-sv": 300,
+  "capa-pais-ni": 300,
+  "capa-pais-kr": 300,
+  "capa-pais-cn": 300,
+  "capa-pais-ie": 300,
+  "capa-pais-cu": 300,
+  "capa-pais-do": 300,
+  "capa-pais-pr": 300,
+  "capa-pais-uk": 300,
+  "halo-oscuro": 300,
+  "capa-espada-serpiente": 300,
+  "capa-calavera": 300,
+  "capa-rosa": 300,
+  "capa-gato-lunar": 300,
+  "capa-angel-sakura": 300,
+  "capa-tarde-sakura": 300,
+  "capa-anime-girl": 300,
+  "capa-egirl-carry": 300,
+  "capa-katana-carmesi": 300
  },
- "emotes": {
-  "jamal": 400,
-  "twerk": 350,
-  "sesenta-siete": 300,
-  "scooba": 300
- },
+ "emotes": {},
  "bundles": [
   {
-   "id": "navidad-2026",
-   "name": "Pack Navidad 2026",
-   "name_en": "Christmas 2026 Pack",
-   "name_pt": "Pacote Natal 2026",
-   "price": 2600,
-   "items": [
-    "capa-aurora-navidena",
-    "gorro-santa",
-    "casco-osito",
-    "santa-beard",
-    "reno",
-    "saco-regalos",
-    "botas-santa",
-    "aura-escarcha",
-    "mascota-muneco"
-   ]
-  },
-  {
    "id": "angeles",
-   "name": "Pack Angeles",
-   "name_en": "Angels Pack",
-   "name_pt": "Pacote Anjos",
-   "price": 1900,
+   "name": "Pack Halos",
+   "name_en": "Halos Pack",
+   "name_pt": "Pacote Halos",
+   "price": 500,
    "items": [
-    "capa-angel-celestial",
-    "capa-angel-caido",
     "halo",
     "halo-oscuro"
    ]
   },
   {
-   "id": "dragones",
-   "name": "Pack Dragones",
-   "name_en": "Dragons Pack",
-   "name_pt": "Pacote Dragoes",
-   "price": 1800,
+   "id": "sakura",
+   "name": "Pack Sakura",
+   "name_en": "Sakura Pack",
+   "name_pt": "Pacote Sakura",
+   "price": 500,
    "items": [
-    "mascota-dragon",
-    "mascota-dragon-azul"
-   ]
-  },
-  {
-   "id": "emotes",
-   "name": "Pack Emotes",
-   "name_en": "Emotes Pack",
-   "name_pt": "Pacote Emotes",
-   "price": 1000,
-   "emotes": [
-    "jamal",
-    "twerk",
-    "sesenta-siete",
-    "scooba"
+    "capa-angel-sakura",
+    "capa-tarde-sakura"
    ]
   }
  ],
  "featured": [
-  "navidad-2026",
-  "capa-aurora-navidena",
+  "capa-katana-carmesi",
   "capa-angel-sakura",
   "capa-rosa",
-  "mascota-dragon",
-  "samurai"
+  "capa-anime-girl",
+  "capa-calavera"
  ],
  "sections": [
-  {
-   "id": "navidad",
-   "name": "Navidad 2026",
-   "name_en": "Christmas 2026",
-   "name_pt": "Natal 2026",
-   "ids": [
-    "capa-aurora-navidena",
-    "gorro-santa",
-    "casco-osito",
-    "santa-beard",
-    "reno",
-    "saco-regalos",
-    "botas-santa",
-    "aura-escarcha",
-    "mascota-muneco"
-   ]
-  },
   {
    "id": "nuevo",
    "name": "Lo nuevo",
    "name_en": "Latest",
    "name_pt": "Novidades",
    "ids": [
+    "capa-katana-carmesi",
     "capa-angel-sakura",
     "capa-tarde-sakura",
     "capa-anime-girl",
     "capa-egirl-carry",
     "capa-rosa",
-    "capa-angel-celestial",
-    "capa-angel-caido",
     "capa-espada-serpiente",
-    "capa-luna-carmesi",
     "capa-calavera",
-    "capa-latido",
-    "capa-corona-real",
-    "capa-gato-lunar",
-    "mochila-astronauta"
+    "capa-gato-lunar"
    ]
   },
   {
@@ -252,5 +166,13 @@
     "capa-pais-uk"
    ]
   }
- ]
+ ],
+ "plus": {
+  "_ayuda": "Bonth+ (suscripcion). price = lo que se muestra; available = false mientras no se pueda comprar. exclusive = ids de cosmeticos/emotes que tienen todos los Bonth+ mientras dure. biweekly = lista en orden del cosmetico gratis cada 2 semanas.",
+  "price": "$2.99",
+  "period": "mes",
+  "available": false,
+  "exclusive": [],
+  "biweekly": []
+ }
 }

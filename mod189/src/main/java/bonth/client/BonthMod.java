@@ -138,7 +138,7 @@ public class BonthMod {
         }
         shiftDown = shift;
         while (menuKey.isPressed()) { }
-        while (emoteKey.isPressed()) if (mc.currentScreen == null && mc.thePlayer != null) mc.displayGuiScreen(new EmoteScreen());
+        while (emoteKey.isPressed()) { } // los emotes se quitaron del cliente
         while (stopwatchKey.isPressed()) Stats.stopwatchPress();
         Capturas.tick(mc);
         boolean wp = mc.currentScreen == null && mc.thePlayer != null, marked = false;

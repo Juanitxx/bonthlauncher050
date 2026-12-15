@@ -163,10 +163,13 @@ function switchAccountData(oldU, newU) {
   st.equipped = n.equipped || {}; st.emotes = n.emotes || []; st.wheelSlots = n.wheelSlots || []; st.unlocked = n.unlocked || { items: [], emotes: [] };
   cloudInfo.owner = !!(newU && st.ownerUuids && st.ownerUuids[newU]); // se vuelve a comprobar con la cuenta nueva (grants)
   grantsP = null;
+  // Monedas y Bonth+ son de cada cuenta: se borran al cambiar y se piden otra vez al servidor con la cuenta nueva.
+  st.coins = 0; st.plus = null; st.wheelMax = 8; st.plusDiscount = 0; storeCache = null;
   normSlots(st);
   writeJson('settings.json', st); lastLookKey = JSON.stringify([st.equipped, st.emotes]);
   if (gameDir) syncGame(st).catch(() => {});
   send('settings', st);
+  grantsReady(15000).then(r => { if (r) { storeCache = null; send('grants', { coins: r.coins, unlocked: { items: r.items || [], emotes: r.emotes || [] }, gained: 0, newItems: 0, plus: r.plus || null, wheelMax: r.wheelMax || 8 }); } }).catch(() => {});
 }
 const unlockedOf = st => ({ items: (st && st.unlocked && st.unlocked.items) || [], emotes: (st && st.unlocked && st.unlocked.emotes) || [] });
 // Owner: lo que dijo el servidor o, mientras responde, lo que se recordo de la ultima vez (asi los exclusivos salen desde el primer momento).

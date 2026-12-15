@@ -11,9 +11,9 @@
       "text": "El rango premium: un + de color al lado de tu B, 15% menos en la tienda y más. $2.99 al mes.",
       "text_en": "The premium rank: a colored + next to your B, 15% off in the store and more. $2.99 a month.",
       "text_pt": "O rank premium: um + colorido ao lado do seu B, 15% de desconto na loja e mais. $2.99 por mês.",
-      "body": "Bonth+ es el rango premium de Bonth Client, por $2.99 al mes.\nIcono exclusivo: un + al lado de tu B, sobre tu cabeza y en el tab, para que todos sepan que tienes Bonth+.\nTu + cambia de color cada mes que sigas suscrito: 12 colores distintos, y al año llega el arcoíris.\nAhorras 15% de Bonth Coins en cada compra de la tienda.\nUn cosmético gratis cada 2 semanas, y cosméticos exclusivos que solo tienen los Bonth+.\n16 espacios en tu rueda de emotes, en vez de 8.\nRol de Bonth+ en nuestro Discord.\nTodavía no se puede comprar: muy pronto. Mira todos los beneficios en la Tienda.",
-      "body_en": "Bonth+ is Bonth Client's premium rank, for $2.99 a month.\nExclusive icon: a + next to your B, above your head and in the tab list, so everyone knows you have Bonth+.\nYour + changes color every month you stay subscribed: 12 different colors, and after a year you get the rainbow.\nSave 15% Bonth Coins on every store purchase.\nA free cosmetic every 2 weeks, plus exclusive cosmetics only Bonth+ members get.\n16 slots on your emote wheel instead of 8.\nBonth+ role on our Discord.\nIt can't be bought yet: very soon. See every perk in the Store.",
-      "body_pt": "Bonth+ é o rank premium do Bonth Client, por $2.99 por mês.\nÍcone exclusivo: um + ao lado do seu B, acima da sua cabeça e no tab, para todos saberem que você tem Bonth+.\nSeu + muda de cor a cada mês de assinatura: 12 cores diferentes, e com um ano vem o arco-íris.\nEconomize 15% de Bonth Coins em cada compra da loja.\nUm cosmético grátis a cada 2 semanas, e cosméticos exclusivos só para Bonth+.\n16 espaços na sua roda de emotes, em vez de 8.\nCargo de Bonth+ no nosso Discord.\nAinda não dá para comprar: muito em breve. Veja todos os benefícios na Loja.",
+      "body": "Bonth+ es el rango premium de Bonth Client, por $2.99 al mes.\nIcono exclusivo: un + al lado de tu B, sobre tu cabeza y en el tab, para que todos sepan que tienes Bonth+.\nTu + cambia de color cada mes que sigas suscrito: 12 colores distintos, y al año llega el arcoíris.\nAhorras 15% de Bonth Coins en cada compra de la tienda.\nUn cosmético gratis cada 2 semanas, y cosméticos exclusivos que solo tienen los Bonth+.\nRol de Bonth+ en nuestro Discord.\nTodavía no se puede comprar: muy pronto. Mira todos los beneficios en la Tienda.",
+      "body_en": "Bonth+ is Bonth Client's premium rank, for $2.99 a month.\nExclusive icon: a + next to your B, above your head and in the tab list, so everyone knows you have Bonth+.\nYour + changes color every month you stay subscribed: 12 different colors, and after a year you get the rainbow.\nSave 15% Bonth Coins on every store purchase.\nA free cosmetic every 2 weeks, plus exclusive cosmetics only Bonth+ members get.\nBonth+ role on our Discord.\nIt can't be bought yet: very soon. See every perk in the Store.",
+      "body_pt": "Bonth+ é o rank premium do Bonth Client, por $2.99 por mês.\nÍcone exclusivo: um + ao lado do seu B, acima da sua cabeça e no tab, para todos saberem que você tem Bonth+.\nSeu + muda de cor a cada mês de assinatura: 12 cores diferentes, e com um ano vem o arco-íris.\nEconomize 15% de Bonth Coins em cada compra da loja.\nUm cosmético grátis a cada 2 semanas, e cosméticos exclusivos só para Bonth+.\nCargo de Bonth+ no nosso Discord.\nAinda não dá para comprar: muito em breve. Veja todos os benefícios na Loja.",
       "actions": [
         {
           "type": "plus",
@@ -24,49 +24,18 @@
       ]
     },
     {
-      "id": "navidad-2026",
-      "date": "09/12/2026",
-      "until": "2027-01-01T06:00:00Z",
-      "image": "https://raw.githubusercontent.com/Juanitxx/bonthlauncher050/main/content/news/christmas-2026.png",
-      "title": "Código CHRISTMAS: capa gratis",
-      "title_en": "Code CHRISTMAS: free cape",
-      "title_pt": "Código CHRISTMAS: capa grátis",
-      "text": "Canjea CHRISTMAS y llévate la Christmas Aurora Cape 2026.",
-      "text_en": "Redeem CHRISTMAS and get the Christmas Aurora Cape 2026.",
-      "text_pt": "Resgate CHRISTMAS e ganhe a Christmas Aurora Cape 2026.",
-      "body": "¡Feliz Navidad de parte de Bonth Client!\nCanjea el código CHRISTMAS y llévate gratis la Christmas Aurora Cape 2026: una capa animada con aurora y nieve cayendo.\nVe a Ajustes → Códigos, escribe CHRISTMAS y listo. Después equípala en Cosméticos.",
-      "body_en": "Merry Christmas from Bonth Client!\nRedeem the code CHRISTMAS and get the Christmas Aurora Cape 2026 for free: an animated cape with an aurora and falling snow.\nGo to Settings → Codes, type CHRISTMAS and you're done. Then equip it in Cosmetics.",
-      "body_pt": "Feliz Natal do Bonth Client!\nResgate o código CHRISTMAS e ganhe grátis a Christmas Aurora Cape 2026: uma capa animada com aurora e neve caindo.\nVá em Ajustes → Códigos, digite CHRISTMAS e pronto. Depois equipe em Cosméticos.",
-      "actions": [
-        {
-          "type": "code",
-          "code": "CHRISTMAS",
-          "label": "Canjear código",
-          "label_en": "Redeem code",
-          "label_pt": "Resgatar código"
-        },
-        {
-          "type": "store",
-          "id": "capa-aurora-navidena",
-          "label": "Ver en la tienda",
-          "label_en": "View in store",
-          "label_pt": "Ver na loja"
-        }
-      ]
-    },
-    {
       "id": "mc-26-4",
       "date": "09/12/2026",
       "image": "https://raw.githubusercontent.com/Juanitxx/bonthlauncher050/main/content/news/minecraft-26-4.png",
       "title": "Minecraft 26.4 ya disponible",
       "title_en": "Minecraft 26.4 is here",
       "title_pt": "Minecraft 26.4 já disponível",
-      "text": "Juega la nueva versión con Fabric, HUD, cosméticos y emotes.",
-      "text_en": "Play the new version with Fabric, HUD, cosmetics and emotes.",
-      "text_pt": "Jogue a nova versão com Fabric, HUD, cosméticos e emotes.",
-      "body": "Minecraft 26.4 ya está en Bonth Client.\nElígela en Versiones y pulsa Jugar: el launcher instala Fabric y Bonth Mod solo, con tu HUD, cosméticos y emotes.\nSi algún mod tuyo todavía no tiene versión para 26.4, espera unos días a que lo actualicen.",
-      "body_en": "Minecraft 26.4 is now on Bonth Client.\nPick it in Versions and press Play: the launcher installs Fabric and Bonth Mod for you, with your HUD, cosmetics and emotes.\nIf one of your mods doesn't have a 26.4 build yet, give it a few days to update.",
-      "body_pt": "O Minecraft 26.4 já está no Bonth Client.\nEscolha em Versões e clique em Jogar: o launcher instala o Fabric e o Bonth Mod sozinho, com seu HUD, cosméticos e emotes.\nSe algum mod seu ainda não tem versão para 26.4, espere alguns dias pela atualização.",
+      "text": "Juega la nueva versión con Fabric, HUD, cosméticos y amigos.",
+      "text_en": "Play the new version with Fabric, HUD, cosmetics and friends.",
+      "text_pt": "Jogue a nova versão com Fabric, HUD, cosméticos e amigos.",
+      "body": "Minecraft 26.4 ya está en Bonth Client.\nElígela en Versiones y pulsa Jugar: el launcher instala Fabric y Bonth Mod solo, con tu HUD, cosméticos y amigos.\nSi algún mod tuyo todavía no tiene versión para 26.4, espera unos días a que lo actualicen.",
+      "body_en": "Minecraft 26.4 is now on Bonth Client.\nPick it in Versions and press Play: the launcher installs Fabric and Bonth Mod for you, with your HUD, cosmetics and friends.\nIf one of your mods doesn't have a 26.4 build yet, give it a few days to update.",
+      "body_pt": "O Minecraft 26.4 já está no Bonth Client.\nEscolha em Versões e clique em Jogar: o launcher instala o Fabric e o Bonth Mod sozinho, com seu HUD, cosméticos e amigos.\nSe algum mod seu ainda não tem versão para 26.4, espere alguns dias pela atualização.",
       "actions": [
         {
           "type": "version",

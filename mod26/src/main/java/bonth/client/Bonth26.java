@@ -119,7 +119,7 @@ public class Bonth26 implements ClientModInitializer {
         while (Bonth.wpAddKey.consumeClick()) if (free && !marked && (unbound(Bonth.wpModKey) || pressed(Bonth.wpModKey))) { Waypoints.addHere(mc); marked = true; }
         while (Bonth.wpModKey.consumeClick()) if (free && !marked && !unbound(Bonth.wpAddKey) && pressed(Bonth.wpAddKey)) { Waypoints.addHere(mc); marked = true; }
         while (Bonth.stopwatchKey.consumeClick()) Stats.stopwatchPress();
-        while (Bonth.emoteKey.consumeClick()) if (free) open(mc, new EmoteScreen());
+        while (Bonth.emoteKey.consumeClick()) { } // los emotes se quitaron del cliente
         if (mc.player == null) { bright = false; Stats.joinedAt = 0; Stats.combo = 0; FreeLook.stop(mc); return; }
         if (Stats.joinedAt == 0) Stats.joinedAt = System.currentTimeMillis();
         Stats.speed = Math.hypot(mc.player.getX() - lastX, mc.player.getZ() - lastZ) * 20;

@@ -45,6 +45,50 @@
     needLogin: ['Inicia sesión para hacer esto.', 'Sign in to do this.', 'Entre para fazer isso.']
   };
 
+  const ERR = {
+    "aun no": ["Todavía no: vuelve más tarde", "Not yet: come back later", "Ainda não: volte mais tarde"],
+    "codigo agotado": ["Ese código ya se usó todas las veces", "That code has been used up", "Esse código já foi usado todas as vezes"],
+    "codigo vencido": ["El código venció", "The code expired", "O código expirou"],
+    "codigo invalido": ["Código inválido", "Invalid code", "Código inválido"],
+    "demasiadas solicitudes": ["Demasiadas solicitudes: espera un poco", "Too many requests: wait a bit", "Pedidos demais: espere um pouco"],
+    "demasiado rapido": ["Vas muy rápido: espera un momento", "You're going too fast: wait a moment", "Muito rápido: espere um momento"],
+    "vas muy rapido": ["Vas muy rápido: espera un momento", "You're going too fast: wait a moment", "Muito rápido: espere um momento"],
+    "demasiados grupos": ["Tienes demasiados grupos", "You have too many groups", "Você tem grupos demais"],
+    "demasiados intentos": ["Demasiados intentos: prueba en 10 minutos", "Too many attempts: try again in 10 minutes", "Tentativas demais: tente em 10 minutos"],
+    "demasiados reportes": ["Ya reportaste muchos problemas: prueba en una hora", "You've reported many issues: try again in an hour", "Você já reportou muitos problemas: tente em uma hora"],
+    "elige amigos": ["Elige al menos un amigo", "Pick at least one friend", "Escolha pelo menos um amigo"],
+    "estado": ["Estado no válido", "Invalid status", "Status inválido"],
+    "grupo lleno": ["El grupo está lleno", "The group is full", "O grupo está cheio"],
+    "grupo no existe": ["Ese grupo ya no existe", "That group no longer exists", "Esse grupo não existe mais"],
+    "mojang": ["No se pudo verificar tu cuenta con Mojang", "Couldn't verify your account with Mojang", "Não foi possível verificar sua conta com a Mojang"],
+    "no esta en la tienda": ["Eso ya no está en la tienda", "That's no longer in the store", "Isso não está mais na loja"],
+    "no existe": ["No existe", "Doesn't exist", "Não existe"],
+    "no son amigos": ["No son amigos", "You aren't friends", "Vocês não são amigos"],
+    "no te alcanza": ["No te alcanzan las Bonth Coins", "You don't have enough Bonth Coins", "Você não tem Bonth Coins suficientes"],
+    "no usa Bonth Client": ["Ese jugador no usa Bonth Client", "That player doesn't use Bonth Client", "Esse jogador não usa o Bonth Client"],
+    "nombre invalido": ["Nombre no válido", "Invalid name", "Nome inválido"],
+    "nombre": ["Nombre no válido", "Invalid name", "Nome inválido"],
+    "precio": ["Precio no válido", "Invalid price", "Preço inválido"],
+    "pronto": ["Muy pronto", "Coming soon", "Em breve"],
+    "reto": ["No se pudo verificar tu sesión: inténtalo otra vez", "Couldn't verify your session: try again", "Não foi possível verificar sua sessão: tente de novo"],
+    "sin plus": ["Necesitas Bonth+ para esto", "You need Bonth+ for this", "Você precisa do Bonth+ para isso"],
+    "sin sesion": ["Tu sesión venció: vuelve a iniciar sesión", "Your session expired: sign in again", "Sua sessão expirou: entre de novo"],
+    "sin solicitud": ["No hay solicitud de amistad", "There's no friend request", "Não há pedido de amizade"],
+    "solo el launcher": ["Esto solo se puede hacer desde el launcher", "This can only be done from the launcher", "Isso só pode ser feito pelo launcher"],
+    "solo el owner": ["Solo el owner puede hacer esto", "Only the owner can do this", "Só o owner pode fazer isso"],
+    "solo puedes agregar a tus amigos": ["Solo puedes agregar a tus amigos", "You can only add your friends", "Você só pode adicionar seus amigos"],
+    "titulo corto": ["El título es muy corto", "The title is too short", "O título é muito curto"],
+    "vacio": ["El mensaje está vacío", "The message is empty", "A mensagem está vazia"],
+    "vencido": ["Venció: inténtalo otra vez", "Expired: try again", "Expirou: tente de novo"],
+    "ya esta en el grupo": ["Ya está en el grupo", "Already in the group", "Já está no grupo"],
+    "ya lo reclamaste": ["Ya canjeaste este código", "You already redeemed this code", "Você já resgatou este código"],
+    "ya lo tienes": ["Ya lo tienes", "You already own it", "Você já tem"],
+    "ya son amigos": ["Ya son amigos", "You're already friends", "Vocês já são amigos"],
+    "ya usado": ["Ese código ya se usó", "That code was already used", "Esse código já foi usado"],
+    "peticion": ["Petición no válida", "Invalid request", "Pedido inválido"]
+  };
+  /** Los errores del servidor llegan en espanol corto ('sin plus'): aqui se traducen. */
+  const errText = m => { const k = String(m || '').replace(/^error:?\s*/i, '').trim(); return ERR[k] ? ERR[k][L()] ?? ERR[k][0] : m; };
   // ---------- ayudantes ----------
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids.flat()) if (k != null && k !== false) e.append(k); return e; };
   const html = (tag, props, h) => { const e = el(tag, props); e.innerHTML = h; return e; };
@@ -52,7 +96,7 @@
   const coinSvg = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'coin'); s.innerHTML = '<circle cx="12" cy="12" r="11" fill="#f2b53a"/><circle cx="12" cy="12" r="8.3" fill="#ffd96a" stroke="#d99a22" stroke-width="1.2"/><text x="12" y="16.3" text-anchor="middle" font-size="11" font-weight="900" fill="#a5650f" font-family="Segoe UI,Arial">B</text>'; return s; };
   const head = (name, size = 64) => `https://mc-heads.net/avatar/${encodeURIComponent(name)}/${size}`;
   let toastT = 0;
-  const toast = msg => { document.querySelectorAll('.toast').forEach(x => x.remove()); const n = el('div', { className: 'toast', textContent: msg }); document.body.append(n); clearTimeout(toastT); toastT = setTimeout(() => n.remove(), 3500); };
+  const toast = msg => { msg = errText(msg); document.querySelectorAll('.toast').forEach(x => x.remove()); const n = el('div', { className: 'toast', textContent: msg }); document.body.append(n); clearTimeout(toastT); toastT = setTimeout(() => n.remove(), 3500); };
   const modal = (content, cls = '') => {
     const m = el('div', { className: 'modal ' + cls }, content);
     const close = () => { m.remove(); document.body.style.overflow = ''; m.dispatchEvent(new Event('closed')); };
@@ -176,7 +220,7 @@
   }
 
   document.documentElement.lang = I18N.lang;
-  window.Site = { API, REPO, RAW, DOWNLOAD, DISCORD, t, el, html, fmt, coinSvg, head, toast, modal, api, loadMe, openLogin, needLogin, logout, welcome, get me() { return me; }, get token() { return token; } };
+  window.Site = { errText, API, REPO, RAW, DOWNLOAD, DISCORD, t, el, html, fmt, coinSvg, head, toast, modal, api, loadMe, openLogin, needLogin, logout, welcome, get me() { return me; }, get token() { return token; } };
   document.addEventListener('DOMContentLoaded', () => {
     paintHeader(); paintFooter(); loadMe();
     try { if (localStorage.getItem('bonthWelcome') !== '1' && !document.body.dataset.noWelcome) welcome(false); } catch {}

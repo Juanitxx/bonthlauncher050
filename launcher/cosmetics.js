@@ -13,7 +13,8 @@ const PIVOT = { Head: [0, 24, 0], Body: [0, 24, 0], RightArm: [5, 22, 0], LeftAr
 const PARTS = Object.keys(PIVOT);
 const customEmotes = [];
 const KEEP_EMOTES = new Set(['tiritar', 'campanas', 'jojojo', 'regalo', 'muneco', 'villancico', 'patinaje', 'trineo', 'sesenta-siete', 'scooba', 'twerk', 'jamal']); // el resto se quito del catalogo (tambien si aun esta en el servidor)
-const allEmotes = () => [...EMOTES.filter(e => KEEP_EMOTES.has(e.id)), ...customEmotes];
+// Los emotes se quitaron del cliente entero (dic 2026): la lista queda vacia en el launcher, el servidor y los mods.
+const allEmotes = () => [];
 function setCustomEmotes(list) { customEmotes.length = 0; customEmotes.push(...list); }
 
 // Valida y limpia un emote importado (se escribe dentro de un script Lua, asi que nada de comillas ni caracteres raros).
@@ -687,6 +688,16 @@ for (const it of ITEMS) if (it.slot === 'shoes') (it.cubes || []).forEach((q, n)
 for (const it of ITEMS) if (it.slot === 'cape') for (const q of it.cubes || []) if (!q.poly && q.from && q.to && !q.thin) {
   const z = v => Math.round((3.0 + (v - 3.05) * 1.8) * 100) / 100;
   q.from = [q.from[0], q.from[1], z(q.from[2])]; q.to = [q.to[0], q.to[1], z(q.to[2])]; q.thin = 1;
+}
+// Quitados del catalogo (dic 2026): todo lo de navidad, mascotas, auras y otros que ya no van.
+{
+  const GONE = new Set(['gorro-santa', 'casco-osito', 'santa-beard', 'reno', 'saco-regalos', 'botas-santa', 'capa-aurora-navidena',
+    'samurai', 'gorro-lana', 'auriculares', 'orejas-gato-rosa', 'gafas-sol', 'bigote', 'parche', 'jetpack', 'mochila-astronauta', 'guantes-boxeo',
+    'capa-luna-carmesi', 'capa-angel-celestial', 'capa-angel-caido', 'capa-latido', 'capa-corona-real']);
+  const keep = ITEMS.filter(i => !GONE.has(i.id) && i.slot !== 'aura' && !i.id.startsWith('mascota-') && !i.id.startsWith('aura-'));
+  ITEMS.length = 0; ITEMS.push(...keep);
+  // La Capa Katana Carmesi ya no es secreta: sale en la tienda.
+  const k = ITEMS.find(i => i.id === 'capa-katana-carmesi'); if (k) { k.tier = 'premium'; delete k.secret; k.excl = true; }
 }
 for (const it of ITEMS) it.cat = require('./more').catOf(it);
 // Nombres traducidos (en / pt) para la tienda y el armario.

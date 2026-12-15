@@ -6,6 +6,7 @@ import java.util.Map;
 /** Traduccion de los textos del mod. Los textos del codigo estan en espanol; el idioma sale de options.txt (lo pone el launcher segun el idioma que elijas, o el que elijas dentro de Minecraft). */
 public class Tr {
     private static final String[][] ROWS = {
+        {"No se pudo leer el chat en esta version.", "Couldn't read the chat in this version.", "Nao foi possivel ler o chat nesta versao."},
         {"Ve todo iluminado", "See everything lit up", "Veja tudo iluminado"},
         {"Sin los mods que no existen en la 1.8.9", "Without the mods that don't exist in 1.8.9", "Sem os mods que nao existem na 1.8.9"},
         {"Los objetos tirados caen acostados en el suelo y giran en el aire, como en Lunar", "Dropped items fall flat on the ground and spin in the air, like Lunar", "Os itens jogados caem deitados no chao e giram no ar, como no Lunar"},

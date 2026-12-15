@@ -343,7 +343,6 @@ public class ModMenuScreen extends BScreen {
         if (y >= top - 4 && y <= bottom - 16) sliderRow(c, mx, my, "Volumen de los emotes", y, d.emoteVolume, 0, 1, 0.05, v -> d.emoteVolume = (float) v); y += 28;
         if (y >= top - 4 && y <= bottom - 14) t(c, "TECLAS", CX + 8, y, 0xFF8A8AA0); y += 14;
         if (y >= top - 4 && y <= bottom - 16) keyRow(c, mx, my, "Abrir este menu", y, Bonth.menuKey); y += 20;
-        if (y >= top - 4 && y <= bottom - 16) keyRow(c, mx, my, "Rueda de emotes", y, Bonth.emoteKey); y += 20;
         c.disableScissor();
         settingsHeight = y + scroll - top + 6;
         int view = bottom - top;

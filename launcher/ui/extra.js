@@ -163,7 +163,6 @@ async function settingsCat(c) {
     out.push(sect(t('set.quitClose'), t('set.quitCloseDesc'), check(t('set.quitClose2'), 'quitOnClose')));
     if (s.showOnClose === undefined) s.showOnClose = true;
     out.push(sect(t('set.showClose'), t('set.showCloseDesc'), check(t('set.showClose2'), 'showOnClose')));
-    out.push(sect(t('set.emoteSound'), '', check(t('set.emoteSound'), 'emoteSound'), slider(t('set.emoteVolume'), 'emoteVolume', 0, 1, v => Math.round(v * 100) + '%')));
   }
   if (c === 'general') {
     out.push(sect(t('web.setTitle'), t('web.setDesc'), webCodeBox()));

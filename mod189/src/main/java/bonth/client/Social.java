@@ -143,12 +143,53 @@ public final class Social {
         return (m < 60 ? h + " " + m + " min" : m < 1440 ? h + " " + (m / 60) + " h" : h + " " + (m / 1440) + " d").trim();
     }
 
+    /** Los errores del servidor llegan como codigos cortos en espanol ("sin plus"): aqui se pasan al idioma del juego. */
+    private static final String[][] ERR = {
+        {"aun no", "Todavia no: vuelve mas tarde", "Not yet: come back later", "Ainda nao: volte mais tarde"},
+        {"codigo agotado", "Ese codigo ya se uso todas las veces", "That code has been used up", "Esse codigo ja foi usado todas as vezes"},
+        {"codigo vencido", "El codigo vencio", "The code expired", "O codigo expirou"},
+        {"codigo invalido", "Codigo invalido", "Invalid code", "Codigo invalido"},
+        {"demasiadas solicitudes", "Demasiadas solicitudes: espera un poco", "Too many requests: wait a bit", "Pedidos demais: espere um pouco"},
+        {"demasiado rapido", "Vas muy rapido: espera un momento", "You're going too fast: wait a moment", "Muito rapido: espere um momento"},
+        {"vas muy rapido", "Vas muy rapido: espera un momento", "You're going too fast: wait a moment", "Muito rapido: espere um momento"},
+        {"demasiados grupos", "Tienes demasiados grupos", "You have too many groups", "Voce tem grupos demais"},
+        {"demasiados intentos", "Demasiados intentos: prueba en 10 minutos", "Too many attempts: try again in 10 minutes", "Tentativas demais: tente em 10 minutos"},
+        {"demasiados reportes", "Ya reportaste muchos problemas: prueba en una hora", "You've reported many issues: try again in an hour", "Voce ja reportou muitos problemas: tente em uma hora"},
+        {"elige amigos", "Elige al menos un amigo", "Pick at least one friend", "Escolha pelo menos um amigo"},
+        {"estado", "Estado no valido", "Invalid status", "Status invalido"},
+        {"grupo lleno", "El grupo esta lleno", "The group is full", "O grupo esta cheio"},
+        {"grupo no existe", "Ese grupo ya no existe", "That group no longer exists", "Esse grupo nao existe mais"},
+        {"mojang", "No se pudo verificar tu cuenta con Mojang", "Couldn't verify your account with Mojang", "Nao foi possivel verificar sua conta com a Mojang"},
+        {"no esta en la tienda", "Eso ya no esta en la tienda", "That's no longer in the store", "Isso nao esta mais na loja"},
+        {"no existe", "No existe", "Doesn't exist", "Nao existe"},
+        {"no son amigos", "No son amigos", "You aren't friends", "Voces nao sao amigos"},
+        {"no te alcanza", "No te alcanzan las Bonth Coins", "You don't have enough Bonth Coins", "Voce nao tem Bonth Coins suficientes"},
+        {"no usa Bonth Client", "Ese jugador no usa Bonth Client todavia", "That player doesn't use Bonth Client yet", "Esse jogador ainda nao usa o Bonth Client"},
+        {"nombre invalido", "Nombre no valido", "Invalid name", "Nome invalido"},
+        {"nombre", "Nombre no valido", "Invalid name", "Nome invalido"},
+        {"precio", "Precio no valido", "Invalid price", "Preco invalido"},
+        {"pronto", "Muy pronto", "Coming soon", "Em breve"},
+        {"reto", "No se pudo verificar tu sesion: intentalo otra vez", "Couldn't verify your session: try again", "Nao foi possivel verificar sua sessao: tente de novo"},
+        {"sin plus", "Necesitas Bonth+ para esto", "You need Bonth+ for this", "Voce precisa do Bonth+ para isso"},
+        {"sin sesion", "Tu sesion vencio: vuelve a iniciar sesion", "Your session expired: sign in again", "Sua sessao expirou: entre de novo"},
+        {"sin solicitud", "No hay solicitud de amistad", "There's no friend request", "Nao ha pedido de amizade"},
+        {"solo el launcher", "Esto solo se puede hacer desde el launcher", "This can only be done from the launcher", "Isso so pode ser feito pelo launcher"},
+        {"solo el owner", "Solo el owner puede hacer esto", "Only the owner can do this", "So o owner pode fazer isso"},
+        {"solo puedes agregar a tus amigos", "Solo puedes agregar a tus amigos", "You can only add your friends", "Voce so pode adicionar seus amigos"},
+        {"titulo corto", "El titulo es muy corto", "The title is too short", "O titulo e muito curto"},
+        {"vacio", "El mensaje esta vacio", "The message is empty", "A mensagem esta vazia"},
+        {"vencido", "Vencio: intentalo otra vez", "Expired: try again", "Expirou: tente de novo"},
+        {"ya esta en el grupo", "Ya esta en el grupo", "Already in the group", "Ja esta no grupo"},
+        {"ya lo reclamaste", "Ya canjeaste este codigo", "You already redeemed this code", "Voce ja resgatou este codigo"},
+        {"ya lo tienes", "Ya lo tienes", "You already own it", "Voce ja tem"},
+        {"ya son amigos", "Ya son amigos", "You're already friends", "Voces ja sao amigos"},
+        {"ya usado", "Ese codigo ya se uso", "That code was already used", "Esse codigo ja foi usado"},
+        {"peticion", "Peticion no valida", "Invalid request", "Pedido invalido"},
+        {"respuesta invalida", "Respuesta no valida del servidor", "Invalid server response", "Resposta invalida do servidor"}
+    };
     public static String nice(String e) {
         if (e == null) return "";
-        if (e.equals("no usa Bonth Client")) return "Ese jugador no usa Bonth Client todavia.";
-        if (e.equals("ya son amigos")) return "Ya son amigos.";
-        if (e.equals("nombre invalido")) return "Nombre no valido.";
-        if (e.equals("vas muy rapido") || e.equals("demasiado rapido")) return "Vas muy rapido, espera un momento.";
+        for (String[] r : ERR) if (r[0].equals(e)) return r[1 + Math.max(0, Math.min(2, Tr.lang()))] + ".";
         return e;
     }
 }

@@ -49,8 +49,7 @@ public class BonthTitleScreen extends BScreen {
         button(c, mx, my, bx, by, bw, 26, "Un jugador", 0xE0141420, () -> go(mc, R26.make(new String[]{"net.minecraft.client.gui.screens.worldselection.SelectWorldScreen"}, this)));
         button(c, mx, my, bx, by + 30, bw, 26, "Multijugador", 0xE0141420, () -> go(mc, R26.make(new String[]{"net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen"}, this)));
         button(c, mx, my, bx, by + 60, bw, 26, "Mods", Draw.alpha(Config.color(), 0xE0), () -> go(mc, new ModMenuScreen(this)));
-        button(c, mx, my, bx, by + 90, 116, 22, "Cosmeticos", 0xE0141420, () -> go(mc, new CosmeticsScreen(this)));
-        button(c, mx, my, bx + 120, by + 90, 116, 22, "Emotes", 0xE0141420, () -> go(mc, new EmoteSlotsScreen(this)));
+        button(c, mx, my, bx, by + 90, bw, 22, "Cosmeticos", 0xE0141420, () -> go(mc, new CosmeticsScreen(this)));
         button(c, mx, my, bx, by + 116, 116, 22, "Opciones", 0xE0141420, () -> go(mc, R26.make(new String[]{"net.minecraft.client.gui.screens.options.OptionsScreen", "net.minecraft.client.gui.screens.OptionsScreen"}, this, mc.options)));
         button(c, mx, my, bx + 120, by + 116, 116, 22, "Salir", 0xE0141420, () -> R26.call(mc, "stop"));
 

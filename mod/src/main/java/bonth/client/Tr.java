@@ -9,6 +9,9 @@ import java.util.Map;
 /** Traduccion de los textos del mod. Los textos del codigo estan en espanol; el idioma sale de options.txt (lo pone el launcher segun el idioma que elijas, o el que elijas dentro de Minecraft). */
 public class Tr {
     private static final String[][] ROWS = {
+        {"Muestra la hitbox oficial del juego (la misma de F3+B)", "Shows the game's official hitbox (same as F3+B)", "Mostra a hitbox oficial do jogo (a mesma do F3+B)"},
+        {"Saturacion", "Saturation", "Saturacao"},
+        {"No se pudo leer el chat en esta version.", "Couldn't read the chat in this version.", "Nao foi possivel ler o chat nesta versao."},
         {"Los objetos tirados caen acostados en el suelo y giran en el aire, como en Lunar", "Dropped items fall flat on the ground and spin in the air, like Lunar", "Os itens jogados caem deitados no chao e giram no ar, como no Lunar"},
         {"Velocidad de giro", "Rotation speed", "Velocidade de giro"},
         {"Mostrar tu propio circulo", "Show your own circle", "Mostrar seu proprio circulo"},
