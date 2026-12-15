@@ -1,6 +1,9 @@
 // Bonth Client - funciones nuevas de la pantalla: noticias que se abren, barra de arriba (menu, historial, Discord),
 // ajustes como ventana (estilo Lunar), configuracion de cada version, amigos y mensajes, y cambiador de skin.
 'use strict';
+// Avisos del grupo ("Bonth creo el grupo"): el servidor los manda en espanol y aqui se traducen.
+const SYS_RE = [[/^(\S+) creo el grupo$/, 'gr.sys.create'], [/^(\S+) agrego a (\S+)$/, 'gr.sys.add'], [/^(\S+) cambio el nombre a (.+)$/, 'gr.sys.rename'], [/^(\S+) salio del grupo$/, 'gr.sys.leave']];
+function sysText(x) { for (const [re, k] of SYS_RE) { const m = re.exec(String(x || '')); if (m) return t(k, m[1], m[2] || ''); } return x; }
 // append/replaceChildren ignoran null/undefined/false (si no, escriben "null" en pantalla)
 for (const fn of ['append', 'replaceChildren', 'prepend']) {
   const orig = Element.prototype[fn];
@@ -367,7 +370,7 @@ function msgToasts(old, now) {
   }
   for (const g of now.groups || []) {
     const o = (old.groups || []).find(x => x.id === g.id);
-    if (g.unread > ((o && o.unread) || 0) && g.lastMsg && !g.lastMsg.mine) toast(t('gr.newMsg', g.name) + ': ' + (g.lastMsg.from ? g.lastMsg.from + ': ' : '') + g.lastMsg.text);
+    if (g.unread > ((o && o.unread) || 0) && g.lastMsg && !g.lastMsg.mine) toast(t('gr.newMsg', g.name) + ': ' + (g.lastMsg.from ? g.lastMsg.from + ': ' : '') + (g.lastMsg.from ? g.lastMsg.text : sysText(g.lastMsg.text)));
   }
   for (const n of now.incoming || []) if (!(old.incoming || []).includes(n)) toast(t('fr.newReq', n));
 }
@@ -461,7 +464,7 @@ const groupUnread = () => (social.groups || []).reduce((a, g) => a + (g.unread |
 const GR_ERR = { 'elige amigos': 'gr.e.pick', 'solo puedes agregar a tus amigos': 'gr.e.friends', 'ya esta en el grupo': 'gr.e.inGroup', 'grupo lleno': 'gr.e.full', 'demasiados grupos': 'gr.e.many', 'grupo no existe': 'gr.e.gone', 'vas muy rapido': 'chat.slow' };
 const grErr = e => (GR_ERR[e] ? t(GR_ERR[e]) : e);
 function groupRow(g, after) {
-  const last = g.lastMsg ? (g.lastMsg.mine ? t('chats.you') + ' ' : g.lastMsg.from ? g.lastMsg.from + ': ' : '') + g.lastMsg.text : t('gr.members', g.members.length);
+  const last = g.lastMsg ? (g.lastMsg.mine ? t('chats.you') + ' ' : g.lastMsg.from ? g.lastMsg.from + ': ' : '') + (g.lastMsg.from ? g.lastMsg.text : sysText(g.lastMsg.text)) : t('gr.members', g.members.length);
   return el('div', { className: 'frRow click', onclick: () => { if (after) after(); groupChat(g.id); } },
     el('div', { className: 'grAvatar', textContent: (g.name || 'G').slice(0, 1).toUpperCase() }),
     el('div', { className: 'info' }, el('b', { textContent: g.name }), el('small', { className: 'muted', textContent: last })),
@@ -515,7 +518,7 @@ function groupChat(id) {
     const key = JSON.stringify(r.messages.map(m => m.at));
     if (key === last) return; last = key;
     const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-    log.replaceChildren(...(r.messages.length ? r.messages.map(m => m.system ? el('div', { className: 'msgSys', textContent: m.text })
+    log.replaceChildren(...(r.messages.length ? r.messages.map(m => m.system ? el('div', { className: 'msgSys', textContent: sysText(m.text) })
       : el('div', { className: 'msg' + (m.mine ? ' mine' : '') }, m.mine ? null : el('i', { className: 'msgFrom', textContent: m.from }), el('span', { textContent: m.text }), el('small', { textContent: new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })))
       : [el('div', { className: 'frEmpty' }, el('small', { className: 'muted', textContent: t('gr.hi') }))]));
     if (atBottom || !log.dataset.init) { log.scrollTop = log.scrollHeight; log.dataset.init = 1; }

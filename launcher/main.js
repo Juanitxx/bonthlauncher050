@@ -60,7 +60,7 @@ async function ensure(uuid) {
 
 function signIn() {
   return new Promise((resolve, reject) => {
-    const w = new BrowserWindow({ parent: win, modal: true, width: 480, height: 720, autoHideMenuBar: true, title: 'Iniciar sesion con Microsoft', webPreferences: { partition: `login-${Date.now()}` } });
+    const w = new BrowserWindow({ parent: win, modal: true, width: 480, height: 720, autoHideMenuBar: true, title: bt('msTitle'), webPreferences: { partition: `login-${Date.now()}` } });
     let done = false;
     const finish = (err, code) => { if (done) return; done = true; w.destroy(); err ? reject(err) : resolve(code); };
     const watch = (e, url) => {
@@ -557,6 +557,7 @@ ipcMain.on('win', (_e, action) => {
 // ---------- Segundo plano: bandeja, inicio con Windows y aviso de actualizacion (como Lunar) ----------
 let tray = null, quitting = false, bgNoticeShown = false;
 const BG_TXT = {
+  msTitle: ['Iniciar sesión con Microsoft', 'Sign in with Microsoft', 'Entrar com a Microsoft'],
   open: ['Abrir Bonth Client', 'Open Bonth Client', 'Abrir o Bonth Client'], quit: ['Salir', 'Quit', 'Sair'],
   chk: ['Buscar actualizaciones', 'Check for updates', 'Verificar atualizações'],
   uptodate: ['Ya tienes la última versión ({0})', 'You are on the latest version ({0})', 'Você está na versão mais recente ({0})'],

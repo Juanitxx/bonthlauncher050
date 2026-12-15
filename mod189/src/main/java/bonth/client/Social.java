@@ -88,7 +88,7 @@ public final class Social {
                 JsonObject g = e.getAsJsonObject();
                 JsonObject lm = g.has("lastMsg") && g.get("lastMsg").isJsonObject() ? g.getAsJsonObject("lastMsg") : null;
                 gs.add(new Group(str(g, "id"), str(g, "name"), str(g, "owner"), names(g, "members"), g.has("unread") ? g.get("unread").getAsInt() : 0,
-                    lm == null ? null : str(lm, "text"), lm == null ? "" : str(lm, "from"), lm != null && lm.has("mine") && lm.get("mine").getAsBoolean(), lm != null && lm.has("at") ? lm.get("at").getAsLong() : 0));
+                    lm == null ? null : (str(lm, "from") == null || str(lm, "from").isEmpty() ? sysText(str(lm, "text")) : str(lm, "text")), lm == null ? "" : str(lm, "from"), lm != null && lm.has("mine") && lm.get("mine").getAsBoolean(), lm != null && lm.has("at") ? lm.get("at").getAsLong() : 0));
             }
             Collections.sort(gs, new Comparator<Group>() { public int compare(Group a, Group b) { return Long.compare(b.lastAt, a.lastAt); } });
             groups = gs;
@@ -103,7 +103,8 @@ public final class Social {
             List<Msg> out = new ArrayList<Msg>();
             if (o.has("messages") && o.get("messages").isJsonArray()) for (JsonElement e : (JsonArray) o.get("messages")) {
                 JsonObject m = e.getAsJsonObject();
-                out.add(new Msg(str(m, "text"), m.has("at") ? m.get("at").getAsLong() : 0, m.has("mine") && m.get("mine").getAsBoolean()));
+                boolean sy = m.has("system") && m.get("system").getAsBoolean();
+                out.add(new Msg(sy ? sysText(str(m, "text")) : str(m, "text"), m.has("at") ? m.get("at").getAsLong() : 0, m.has("mine") && m.get("mine").getAsBoolean()));
             }
             done.accept(out);
         } });
@@ -143,6 +144,21 @@ public final class Social {
         return (m < 60 ? h + " " + m + " min" : m < 1440 ? h + " " + (m / 60) + " h" : h + " " + (m / 1440) + " d").trim();
     }
 
+    /** Avisos del grupo ("Bonth creo el grupo"): el servidor los manda en espanol y aqui se pasan al idioma del juego. */
+    private static final String[][] SYS = {
+        {"^(\\S+) creo el grupo$", "%1$s creo el grupo", "%1$s created the group", "%1$s criou o grupo"},
+        {"^(\\S+) agrego a (\\S+)$", "%1$s agrego a %2$s", "%1$s added %2$s", "%1$s adicionou %2$s"},
+        {"^(\\S+) cambio el nombre a (.+)$", "%1$s cambio el nombre a %2$s", "%1$s renamed the group to %2$s", "%1$s mudou o nome para %2$s"},
+        {"^(\\S+) salio del grupo$", "%1$s salio del grupo", "%1$s left the group", "%1$s saiu do grupo"}
+    };
+    public static String sysText(String s) {
+        if (s == null) return s;
+        for (String[] r : SYS) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile(r[0]).matcher(s);
+            if (m.matches()) return String.format(r[1 + Math.max(0, Math.min(2, Tr.lang()))], m.group(1), m.groupCount() > 1 ? m.group(2) : "");
+        }
+        return s;
+    }
     /** Los errores del servidor llegan como codigos cortos en espanol ("sin plus"): aqui se pasan al idioma del juego. */
     private static final String[][] ERR = {
         {"aun no", "Todavia no: vuelve mas tarde", "Not yet: come back later", "Ainda nao: volte mais tarde"},

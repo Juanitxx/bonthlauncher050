@@ -30,7 +30,7 @@ public class Bonth implements ClientModInitializer {
         zoomKey = KeyBindingHelper.registerKeyBinding(Compat.key("Zoom", GLFW.GLFW_KEY_C));
         lookKey = KeyBindingHelper.registerKeyBinding(Compat.key("Free look", GLFW.GLFW_KEY_V));
         stopwatchKey = KeyBindingHelper.registerKeyBinding(Compat.key("Cronometro", GLFW.GLFW_KEY_UNKNOWN));
-        emoteKey = KeyBindingHelper.registerKeyBinding(Compat.key("Emotes", GLFW.GLFW_KEY_B));
+        emoteKey = Compat.key("Emotes", GLFW.GLFW_KEY_UNKNOWN); // sin registrar: los emotes se quitaron
         wpMenuKey = KeyBindingHelper.registerKeyBinding(Compat.key("Waypoints (menu)", GLFW.GLFW_KEY_M));
         wpAddKey = KeyBindingHelper.registerKeyBinding(Compat.key("Marcar waypoint (tecla 1)", GLFW.GLFW_KEY_UNKNOWN));
         wpModKey = KeyBindingHelper.registerKeyBinding(Compat.key("Marcar waypoint (tecla 2)", GLFW.GLFW_KEY_UNKNOWN));

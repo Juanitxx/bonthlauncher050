@@ -66,7 +66,7 @@ public class BonthMod {
         stopwatchKey = new KeyBinding("Bonth: cronometro", Keyboard.KEY_NONE, "Bonth Client");
         ClientRegistry.registerKeyBinding(menuKey);
         ClientRegistry.registerKeyBinding(zoomKey);
-        ClientRegistry.registerKeyBinding(emoteKey);
+        // emoteKey sin registrar: los emotes se quitaron
         ClientRegistry.registerKeyBinding(stopwatchKey);
         lookKey = new KeyBinding("Bonth: free look", Keyboard.KEY_V, "Bonth Client");
         wpMenuKey = new KeyBinding("Bonth: waypoints (menu)", Keyboard.KEY_M, "Bonth Client");

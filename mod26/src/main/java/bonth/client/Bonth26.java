@@ -45,7 +45,7 @@ public class Bonth26 implements ClientModInitializer {
         Bonth.zoomKey = reg("Zoom", InputConstants.KEY_C);
         Bonth.lookKey = reg("Free look", InputConstants.KEY_V);
         Bonth.stopwatchKey = reg("Cronometro", InputConstants.UNKNOWN.getValue());
-        Bonth.emoteKey = reg("Emotes", InputConstants.KEY_B);
+        Bonth.emoteKey = new KeyMapping("Emotes", InputConstants.UNKNOWN.getValue(), category()); // sin registrar: los emotes se quitaron
         Bonth.wpMenuKey = reg("Waypoints (menu)", InputConstants.KEY_M);
         Bonth.wpAddKey = reg("Marcar waypoint (tecla 1)", InputConstants.UNKNOWN.getValue());
         Bonth.wpModKey = reg("Marcar waypoint (tecla 2)", InputConstants.UNKNOWN.getValue());

@@ -25,8 +25,11 @@ let s, all = [], bonthVersion = '1.21.1', logged = false, acc = { active: null, 
 let emoteList = [], cosViewer, emoViewer, setTab = 'game', loadTimer = 0, modSel = null, skinKey = '', pics = {};
 
 function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return e; }
-function toast(m) { const k = 'err.' + String(m || '').replace(/^(Error: )?(error:?\s*)?/i, '').trim(); if (I18N.t(k) !== k) m = I18N.t(k); const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t.timer); t.timer = setTimeout(() => t.style.display = 'none', 5000); }
+function toast(m) { const k = 'err.' + String(m || '').replace(/^(Error: )?(error:?\s*)?/i, '').trim(); if (I18N.t(k) !== k) m = I18N.t(k); else m = trErr(String(m)); const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t.timer); t.timer = setTimeout(() => t.style.display = 'none', 5000); }
 const ERRS = {
+  'Inicio de sesion cancelado': ['Sign-in canceled', 'Login cancelado'], 'Microsoft rechazo el inicio de sesion': ['Microsoft rejected the sign-in', 'A Microsoft recusou o login'],
+  'Mojang rechazo la sesion': ['Mojang rejected the session', 'A Mojang recusou a sessão'], 'sin servidor': ['No server', 'Sem servidor'],
+  'XSTS (la cuenta puede no tener Xbox o ser de menor de edad)': ['XSTS (the account may not have Xbox or may belong to a minor)', 'XSTS (a conta pode não ter Xbox ou ser de menor de idade)'],
   'Cerraste la ventana de inicio de sesion': ['You closed the sign-in window', 'Você fechou a janela de login'], 'archivo invalido': ['Invalid file', 'Arquivo inválido'], 'enlace no encontrado': ['Link not found', 'Link não encontrado'],
   'sin cuenta': ['Add an account first', 'Adicione uma conta primeiro'], 'sin respuesta del servidor': ['No response from the server', 'Sem resposta do servidor'],
   'Cuenta desconocida': ['Unknown account', 'Conta desconhecida'], 'Primero agrega una cuenta (arriba a la derecha)': ['Add an account first (top right)', 'Adicione uma conta primeiro (canto superior direito)'],
@@ -35,7 +38,26 @@ const ERRS = {
   'Elige Fabric o Forge para usar mods': ['Pick Fabric or Forge to use mods', 'Escolha Fabric ou Forge para usar mods'], 'Proyecto no valido': ['Invalid project', 'Projeto inválido'],
   'Minecraft no pudo iniciar': ['Minecraft could not start', 'O Minecraft não conseguiu iniciar'], 'Esta cuenta no tiene Minecraft Java': ['This account does not own Minecraft Java', 'Esta conta não tem Minecraft Java']
 };
-const trErr = m => { const r = ERRS[m]; const i = I18N.lang === 'en' ? 0 : I18N.lang === 'pt' ? 1 : -1; return r && i >= 0 ? r[i] : m; };
+// Errores con datos dentro (version, archivo, cuenta): se reconocen por su forma y se traducen.
+const ERR_RE = [
+  [/^Vuelve a iniciar sesion con (.+)$/, 'Sign in again with $1', 'Entre de novo com $1'],
+  [/^No hay Forge para (.+)$/, 'There is no Forge for $1', 'Não há Forge para $1'],
+  [/^No se encontro Java (.+)$/, 'Java $1 was not found', 'O Java $1 não foi encontrado'],
+  [/^Fabric no existe para (.+?)\. Desactivalo\.$/, 'Fabric does not exist for $1. Turn it off.', 'O Fabric não existe para $1. Desative-o.'],
+  [/^Ese mod no tiene version para (.+)$/, 'That mod has no version for $1', 'Esse mod não tem versão para $1'],
+  [/^No hay version para (.+)$/, 'There is no version for $1', 'Não há versão para $1'],
+  [/^No se pudo descargar (.+)$/, 'Could not download $1', 'Não foi possível baixar $1'],
+  [/^Error (\d+) al consultar (.+)$/, 'Error $1 while contacting $2', 'Erro $1 ao consultar $2'],
+  [/^Elige el \.jar de OptiFine para (.+)$/, 'Pick the OptiFine .jar for $1', 'Escolha o .jar do OptiFine para $1'],
+  [/^La sesion expiro, vuelve a iniciar sesion \((.*)\)$/, 'The session expired, sign in again ($1)', 'A sessão expirou, entre de novo ($1)'],
+  [/^error (\d+)$/, 'error $1', 'erro $1']
+];
+const trErr = m => {
+  const i = I18N.lang === 'en' ? 0 : I18N.lang === 'pt' ? 1 : -1; if (i < 0) return m;
+  const r = ERRS[m]; if (r) return r[i];
+  for (const [re, en, pt] of ERR_RE) if (re.test(m)) return m.replace(re, i ? pt : en);
+  return m;
+};
 const run = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(trErr(String(e.message || e).replace(/^Error invoking remote method '\w+': (Error: )?/, ''))); } };
 const save = () => api.save(s);
 
