@@ -42,7 +42,7 @@ public enum Module {
         Opt.toggle("tgt", "Cambiar color al apuntar a un jugador", true), Opt.color("tcolor", "Color al apuntar a un jugador", 4)),
     FULLBRIGHT("Fullbright", "Ve todo iluminado", Category.VISUAL, Items.TORCH, false, false, 0, 0, false),
     HITBOX("Hitbox", "La hitbox de F3+B, del color que elijas", Category.VISUAL, Items.IRON_BARS, false, false, 0, 0, false,
-        Opt.color("color", "Color", 7), Opt.toggle("eyes", "Linea de los ojos (roja)", true), Opt.toggle("look", "Hacia donde mira (azul)", true)),
+        Opt.color("color", "Color", 7)),
     SHIELDSIZE("Tamano del escudo", "Escudo mas grande o pequeno en primera persona", Category.VISUAL, Items.SHIELD, false, false, 0, 0, true, Opt.slider("size", "Tamano", 0.3, 2.0, 0.1, 1.0)),
     FOVMOD("FOV Changer", "Tu FOV fijo, sin que cambie al correr, volar o con efectos (como en Lunar)", Category.VISUAL, Items.SPYGLASS, false, false, 0, 0, true,
         Opt.toggle("static", "Sin cambios al correr, volar o con efectos", true), Opt.toggle("custom", "Usar un FOV propio", false), Opt.slider("fov", "FOV", 30, 110, 1, 90)),

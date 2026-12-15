@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "package": "bonth.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "HitboxColorMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

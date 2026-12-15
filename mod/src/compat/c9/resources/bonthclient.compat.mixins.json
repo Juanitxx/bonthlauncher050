@@ -6,7 +6,8 @@
     "MinecraftClientAccessor",
     "PlayerStateMixin",
     "PlayerRendererMixin",
-    "PlayerModelMixin"
+    "PlayerModelMixin",
+    "HitboxColorMixin"
   ],
   "injectors": {
     "defaultRequire": 0

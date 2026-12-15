@@ -5,8 +5,15 @@
   "name": "Bonth Client",
   "description": "Menu de mods y HUD de Bonth Client para Minecraft 26.x",
   "environment": "client",
-  "entrypoints": { "client": [ "bonth.client.Bonth26" ] },
-  "mixins": [ "bonthclient.mixins.json" ],
+  "entrypoints": {
+    "client": [
+      "bonth.client.Bonth26"
+    ]
+  },
+  "mixins": [
+    "bonthclient.mixins.json",
+    "bonthclient.extra.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.18.0",
     "minecraft": "${mc}",

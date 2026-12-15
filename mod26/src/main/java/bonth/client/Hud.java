@@ -53,7 +53,7 @@ public class Hud {
         if (Module.SATURATION.on()) saturationBar(c, mc);
         Waypoints.render(c);
         HitRange.render(c);
-        Hitboxes.render(c);
+        Hitbox26.set(mc, Module.HITBOX.on());
         try { Pvp.render(c); } catch (Throwable t) { }
         Capturas26.render(c, mc);
         Notify.render(c, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
