@@ -57,8 +57,10 @@ public final class Pvp {
             Entity me = mc.player;
             for (Entity e : mc.level.entitiesForRendering()) {
                 if (e == me) continue;
-                boolean text = e.getType() == net.minecraft.world.entity.EntityType.TEXT_DISPLAY
-                        || ((e.getType() == net.minecraft.world.entity.EntityType.ARMOR_STAND || !(e instanceof LivingEntity)) && e.hasCustomName() && e.isCustomNameVisible());
+                // 26.x no esta ofuscado: se reconoce por el nombre de la clase (asi no depende de como se llamen las constantes de EntityType)
+                String cn = e.getClass().getSimpleName();
+                boolean text = cn.contains("TextDisplay")
+                        || ((cn.contains("ArmorStand") || !(e instanceof LivingEntity)) && e.hasCustomName() && e.isCustomNameVisible());
                 if (!text) continue;
                 double dx = e.getX() - me.getX(), dz = e.getZ() - me.getZ(), dy = e.getY() - me.getY();
                 if (dx * dx + dz * dz < 1.0 && dy > 0.3 && dy < 3.5) { found = true; break; }
