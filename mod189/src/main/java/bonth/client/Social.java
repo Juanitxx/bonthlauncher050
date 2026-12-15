@@ -17,7 +17,17 @@ public final class Social {
         public final String name, playing, lastMsg; public final boolean online, lastMine; public final long last; public final int unread;
         Friend(String name, boolean online, String playing, long last, int unread, String lastMsg, boolean lastMine) { this.name = name; this.online = online; this.playing = playing; this.last = last; this.unread = unread; this.lastMsg = lastMsg; this.lastMine = lastMine; }
     }
-    public static final class Msg { public final String text; public final long at; public final boolean mine; Msg(String t, long a, boolean m) { text = t; at = a; mine = m; } }
+    public static final class Msg {
+        public final String text, from; public final long at; public final boolean mine, system;
+        Msg(String t, long a, boolean m) { this(t, a, m, "", false); }
+        Msg(String t, long a, boolean m, String f, boolean s) { text = t; at = a; mine = m; from = f == null ? "" : f; system = s; }
+    }
+    /** Grupo de chat. */
+    public static final class Group {
+        public final String id, name, owner, lastMsg, lastFrom; public final List<String> members; public final int unread; public final boolean lastMine; public final long lastAt;
+        Group(String id, String name, String owner, List<String> members, int unread, String lastMsg, String lastFrom, boolean lastMine, long lastAt) { this.id = id; this.name = name == null ? "" : name; this.owner = owner; this.members = members; this.unread = unread; this.lastMsg = lastMsg; this.lastFrom = lastFrom == null ? "" : lastFrom; this.lastMine = lastMine; this.lastAt = lastAt; }
+    }
+    public static volatile List<Group> groups = new ArrayList<Group>();
 
     public static volatile List<Friend> friends = new ArrayList<Friend>();
     public static volatile List<String> incoming = new ArrayList<String>(), outgoing = new ArrayList<String>();
@@ -73,6 +83,15 @@ public final class Social {
             }
             Collections.sort(fs, new Comparator<Friend>() { public int compare(Friend a, Friend b) { return a.online != b.online ? (a.online ? -1 : 1) : a.name.compareToIgnoreCase(b.name); } });
             friends = fs; incoming = names(o, "incoming"); outgoing = names(o, "outgoing");
+            List<Group> gs = new ArrayList<Group>();
+            if (o.has("groups") && o.get("groups").isJsonArray()) for (JsonElement e : o.getAsJsonArray("groups")) {
+                JsonObject g = e.getAsJsonObject();
+                JsonObject lm = g.has("lastMsg") && g.get("lastMsg").isJsonObject() ? g.getAsJsonObject("lastMsg") : null;
+                gs.add(new Group(str(g, "id"), str(g, "name"), str(g, "owner"), names(g, "members"), g.has("unread") ? g.get("unread").getAsInt() : 0,
+                    lm == null ? null : str(lm, "text"), lm == null ? "" : str(lm, "from"), lm != null && lm.has("mine") && lm.get("mine").getAsBoolean(), lm != null && lm.has("at") ? lm.get("at").getAsLong() : 0));
+            }
+            Collections.sort(gs, new Comparator<Group>() { public int compare(Group a, Group b) { return Long.compare(b.lastAt, a.lastAt); } });
+            groups = gs;
             online = o.has("online") ? o.get("online").getAsInt() : on;
             loaded = true;
         } });
@@ -99,7 +118,23 @@ public final class Social {
         call(act, body("name", name), new Consumer<JsonObject>() { public void accept(JsonObject o) { refresh(); if (done != null) done.accept(o); } });
     }
 
-    public static int unread() { int n = incoming.size(); for (Friend f : friends) n += f.unread; return n; }
+    public static int unread() { int n = incoming.size(); for (Friend f : friends) n += f.unread; for (Group g : groups) n += g.unread; return n; }
+
+    public static void groupHistory(String id, final Consumer<List<Msg>> done) {
+        call("group-history", body("id", id), new Consumer<JsonObject>() { public void accept(JsonObject o) {
+            List<Msg> out = new ArrayList<Msg>();
+            if (o.has("messages") && o.get("messages").isJsonArray()) for (JsonElement e : (JsonArray) o.get("messages")) {
+                JsonObject m = e.getAsJsonObject();
+                out.add(new Msg(str(m, "text"), m.has("at") ? m.get("at").getAsLong() : 0, m.has("mine") && m.get("mine").getAsBoolean(), str(m, "from"), m.has("system") && m.get("system").getAsBoolean()));
+            }
+            done.accept(out);
+        } });
+    }
+
+    /** group-create / group-send / group-add / group-leave / group-rename. */
+    public static void group(String act, JsonObject b, final Consumer<JsonObject> done) {
+        call(act, b, new Consumer<JsonObject>() { public void accept(JsonObject o) { refresh(); if (done != null) done.accept(o); } });
+    }
 
     public static String ago(long at) {
         if (at <= 0) return "";

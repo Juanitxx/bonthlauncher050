@@ -14,6 +14,7 @@ public final class Notify {
     private static final ArrayDeque<Toast> QUEUE = new ArrayDeque<Toast>();
     private static Map<String, Integer> lastUnread;
     private static Set<String> lastIncoming;
+    private static Map<String, Integer> lastGroups;
     private static long lastSeen;
     private static int ticks;
     private Notify() {}
@@ -26,16 +27,22 @@ public final class Notify {
         Map<String, Integer> now = new HashMap<String, Integer>();
         for (Social.Friend f : Social.friends) now.put(f.name, f.unread);
         Set<String> inc = new HashSet<String>(Social.incoming);
+        Map<String, Integer> gnow = new HashMap<String, Integer>();
+        for (Social.Group g : Social.groups) gnow.put(g.id, g.unread);
         if (lastUnread != null) {
             boolean chatOpen = mc.currentScreen instanceof SocialScreen;
             for (Social.Friend f : Social.friends) {
                 Integer before = lastUnread.get(f.name);
                 if (!chatOpen && f.unread > (before == null ? 0 : before) && f.lastMsg != null && !f.lastMine) QUEUE.add(new Toast(Tr.t("Mensaje de") + " " + f.name, f.lastMsg));
             }
+            for (Social.Group g : Social.groups) {
+                Integer before = lastGroups == null ? null : lastGroups.get(g.id);
+                if (!chatOpen && g.unread > (before == null ? 0 : before) && g.lastMsg != null && !g.lastMine) QUEUE.add(new Toast(Tr.t("Mensaje en") + " " + g.name, (g.lastFrom.isEmpty() ? "" : g.lastFrom + ": ") + g.lastMsg));
+            }
             for (String n : inc) if (!lastIncoming.contains(n)) QUEUE.add(new Toast(Tr.t("Solicitud de amistad de") + " " + n, ""));
             while (QUEUE.size() > 3) QUEUE.poll();
         }
-        lastUnread = now; lastIncoming = inc;
+        lastUnread = now; lastIncoming = inc; lastGroups = gnow;
     }
 
     public static void render(ScaledResolution sr) {

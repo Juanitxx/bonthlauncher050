@@ -101,7 +101,7 @@ const MCLANG = { es: 'es_es', en: 'en_us', pt: 'pt_br', fr: 'fr_fr', de: 'de_de'
 function writeGameSettings(dir, st, first) {
   try {
     const lang = st.lang || 'es';
-    fs.writeFileSync(path.join(dir, 'bonth-settings.json'), JSON.stringify({ music: st.gameMusic !== false, musicVolume: typeof st.gameVolume === 'number' ? st.gameVolume : 0.5, emoteSound: st.emoteSound !== false, emoteVolume: typeof st.emoteVolume === 'number' ? st.emoteVolume : 0.8, perfMods: true, lang }));
+    fs.writeFileSync(path.join(dir, 'bonth-settings.json'), JSON.stringify({ music: st.gameMusic !== false, musicVolume: typeof st.gameVolume === 'number' ? st.gameVolume : 0.5, emoteSound: st.emoteSound !== false, emoteVolume: typeof st.emoteVolume === 'number' ? st.emoteVolume : 0.8, perfMods: true, lang, msgNotify: st.msgNotify !== false }));
     const code = MCLANG[lang] || 'en_us';
     // 1.8.9 escribe los idiomas como es_ES (las versiones nuevas, es_es)
     game.setOption(dir, 'lang', /1\.8\.9-/.test(path.basename(dir)) ? code.replace(/_(\w+)$/, (_, r) => '_' + r.toUpperCase()) : code); // el idioma del launcher manda en cada inicio
@@ -115,6 +115,7 @@ function readGameSettings(dir) {
     if (typeof o.musicVolume === 'number') st.gameVolume = o.musicVolume;
     if (typeof o.emoteSound === 'boolean') st.emoteSound = o.emoteSound;
     if (typeof o.emoteVolume === 'number') st.emoteVolume = o.emoteVolume;
+    if (typeof o.msgNotify === 'boolean') st.msgNotify = o.msgNotify;
     st.perfMods = true; // el boost de FPS siempre va activado
     writeJson('settings.json', st); send('settings', st);
   } catch {}
@@ -125,7 +126,7 @@ async function writeLook(dir, settings) {
   try {
     let slim = false; try { const sk = store.active ? await skinOf(store.active) : null; slim = !!(sk && sk.slim); } catch {}
     look = cosmetics.lookData(settings.equipped, await remoteItems(), settings.emotes, slim);
-    fs.writeFileSync(file_, JSON.stringify({ name: activeName(), look }));
+    fs.writeFileSync(file_, JSON.stringify({ name: activeName(), look, plus: (read().plus || {}).months || 0 }));
   } catch (e) { send('log', `No se pudo guardar tu look: ${e.message}`); return; }
   if (!cloud.hasServer || !activeName()) return;
   try {
@@ -137,11 +138,13 @@ async function writeLook(dir, settings) {
   } catch (e) { send('log', `Cosmeticos compartidos no disponibles: ${e.message}`); }
 }
 
-// Rueda de 8 espacios: cada emote ocupa el espacio que elijas (wheelSlots) y settings.emotes sigue la misma lista sin huecos.
+// Rueda de 8 espacios (16 con Bonth+): cada emote ocupa el espacio que elijas (wheelSlots) y settings.emotes sigue la misma lista sin huecos.
+const wheelMaxOf = st => (Number(st && st.wheelMax) === 16 ? 16 : 8);
 function normSlots(st) {
+  const max = wheelMaxOf(st);
   const em = Array.isArray(st.emotes) ? st.emotes : [];
-  let sl = Array.isArray(st.wheelSlots) ? st.wheelSlots.slice(0, 8).map(x => (em.includes(x) ? x : '')) : [];
-  while (sl.length < 8) sl.push('');
+  let sl = Array.isArray(st.wheelSlots) ? st.wheelSlots.slice(0, max).map(x => (em.includes(x) ? x : '')) : [];
+  while (sl.length < max) sl.push('');
   for (const id of em) if (!sl.includes(id)) { const i = sl.indexOf(''); if (i >= 0) sl[i] = id; }
   st.wheelSlots = sl; st.emotes = sl.filter(Boolean);
   return sl;
@@ -180,8 +183,10 @@ async function refreshGrants() {
   if (r.owner) st.ownerUuids[acc.uuid] = true; else delete st.ownerUuids[acc.uuid];
   st.unlocked = { items: r.items || [], emotes: r.emotes || [] }; // el servidor manda la lista completa de la cuenta
   st.coins = Number(r.coins) || 0; // Bonth Coins (las da el owner desde su archivo; se ven al reiniciar el launcher)
+  // Bonth+: meses (para el color del +), 16 espacios en la rueda y 15% menos en la tienda
+  st.plus = r.plus || null; st.wheelMax = Number(r.wheel) || 8; st.plusDiscount = Number(r.discount) || 0;
   writeJson('settings.json', st);
-  return { items: r.items, emotes: r.emotes, owner: !!r.owner, coins: st.coins };
+  return { items: r.items, emotes: r.emotes, owner: !!r.owner, coins: st.coins, plus: st.plus, wheelMax: st.wheelMax };
 }
 // Cada 2 minutos se vuelve a preguntar al servidor: las monedas o cosmeticos que da el owner llegan solos, sin reiniciar el launcher.
 setInterval(async () => {
@@ -189,7 +194,7 @@ setInterval(async () => {
     const before = read(), oldCoins = Number(before.coins) || 0, oldN = unlockedOf(before).items.length + unlockedOf(before).emotes.length;
     grantsP = null; const r = await grantsReady(15000); if (!r) return;
     const n = (r.items || []).length + (r.emotes || []).length;
-    if (r.coins !== oldCoins || n !== oldN) { storeCache = null; send('grants', { coins: r.coins, unlocked: { items: r.items || [], emotes: r.emotes || [] }, gained: r.coins - oldCoins, newItems: n - oldN }); }
+    if (r.coins !== oldCoins || n !== oldN || JSON.stringify(r.plus || null) !== JSON.stringify(before.plus || null)) { storeCache = null; send('grants', { coins: r.coins, unlocked: { items: r.items || [], emotes: r.emotes || [] }, gained: r.coins - oldCoins, newItems: n - oldN, plus: r.plus || null, wheelMax: r.wheelMax || 8 }); }
   } catch {}
 }, 120000);
 const grantsReady = (ms = 4000) => {
@@ -205,7 +210,7 @@ async function writeCloset(dir, settings) {
     const emotes = (await emoteList()).filter(e => !lockedEmote(e, settings)).map(e => ({ id: e.id, name: TN(e.name, lang, e.tr), cat: e.cat || 'gratis', locked: lockedEmote(e, settings), dur: e.dur, loop: !!e.loop, parts: e.parts }));
     const emoteCats = cosmetics.EMOTE_CATS.map(c => ({ id: c.id, name: TN(c.name, lang) }));
     const eq = {}; for (const [slot, id] of Object.entries(settings.equipped || {})) if (id) eq[slot] = id;
-    fs.writeFileSync(path.join(dir, 'bonth-closet.json'), JSON.stringify({ slots: Object.entries(cosmetics.SLOTS).map(([id, name]) => ({ id, name: TN(name, lang) })), cats, emoteCats, items, emotes, equipped: eq, wheel: (settings.emotes || []).filter(id => emotes.some(e => e.id === id)), slots8: normSlots(settings) }));
+    fs.writeFileSync(path.join(dir, 'bonth-closet.json'), JSON.stringify({ slots: Object.entries(cosmetics.SLOTS).map(([id, name]) => ({ id, name: TN(name, lang) })), cats, emoteCats, items, emotes, equipped: eq, wheel: (settings.emotes || []).filter(id => emotes.some(e => e.id === id)), slots8: normSlots(settings), wheelMax: wheelMaxOf(settings) }));
   } catch (e) { send('log', `No se pudo escribir el closet: ${e.message}`); }
 }
 // Skins de todas las cuentas guardadas: el juego las usa para dibujar tu cabeza y el mini cuerpo de los emotes.
@@ -269,12 +274,12 @@ async function handleRequests() {
             const em = (await emoteList()).filter(e => !lockedEmote(e, st)).map(e => e.id), id = String(r.id || '');
             st.emotes = (st.emotes || []).filter(x => em.includes(x));
             const sl = normSlots(st);
-            if (Number.isInteger(r.slot) && r.slot >= 0 && r.slot < 8) {
+            if (Number.isInteger(r.slot) && r.slot >= 0 && r.slot < wheelMaxOf(st)) {
               if (!id) sl[r.slot] = '';
               else if (em.includes(id)) { const o = sl.indexOf(id); if (o >= 0) sl[o] = ''; sl[r.slot] = id; }
               st.wheelSlots = sl; st.emotes = sl.filter(Boolean);
             } else if (st.emotes.includes(id)) st.emotes = st.emotes.filter(x => x !== id);
-            else if (em.includes(id) && st.emotes.length < 8) st.emotes.push(id);
+            else if (em.includes(id) && st.emotes.length < wheelMaxOf(st)) st.emotes.push(id);
             normSlots(st);
           }
           writeJson('settings.json', st); lastLookKey = JSON.stringify([st.equipped, st.emotes]); await syncGame(st); send('settings', st);
@@ -512,7 +517,7 @@ handle('shop', safe(async () => {
   if (!data || Date.now() - storeCache.at > 5 * 60e3) { const r = await fetch(cloud.BASE + '/store', { signal: AbortSignal.timeout(9000) }); if (!r.ok) throw new Error('sin respuesta del servidor'); data = await r.json(); storeCache = { at: Date.now(), data }; }
   const st = read(), c = await closet(), ems = await emoteList();
   const ids = new Set([...Object.keys(data.items || {}), ...(data.bundles || []).flatMap(b => b.items || [])]), eids = new Set([...Object.keys(data.emotes || {}), ...(data.bundles || []).flatMap(b => b.emotes || [])]);
-  return { ...data, catalog: c.items.filter(i => ids.has(i.id)), emoteCatalog: ems.filter(e => eids.has(e.id)), coins: Number(st.coins) || 0, owner: isOwnerNow(st), unlocked: unlockedOf(st) };
+  return { ...data, catalog: c.items.filter(i => ids.has(i.id)), emoteCatalog: ems.filter(e => eids.has(e.id)), coins: Number(st.coins) || 0, owner: isOwnerNow(st), unlocked: unlockedOf(st), myPlus: st.plus || null, discount: Number(st.plusDiscount) || 0 };
 }));
 handle('buy', safe(async id => {
   const r = await cloud.call(await cloudAcc(), '/buy', { id: String(id || '') }), st = read();
@@ -697,6 +702,7 @@ app.on('window-all-closed', () => { stopTitler(); app.quit(); });
 Object.assign(xctx, { handle, safe, root, read, game, ensure, store, send, getWin: () => win, manualCheck, app, shell, dialog, nativeImage, clipboard: require('electron').clipboard, discord });
 require('./extras-main')(xctx);
 // Amigos y mensajes: todo pasa por el servidor de Bonth con la sesion de la cuenta activa
-handle('social', safe(async (act, body) => { if (!/^(list|request|accept|decline|cancel|remove|history|send)$/.test(String(act))) throw new Error('act'); return cloud.call(await cloudAcc(), '/social/' + act, body || {}); }));
+handle('plusFree', safe(async () => { const r = await cloud.call(await cloudAcc(), '/plus/free', {}); grantsP = null; storeCache = null; return r; }));
+handle('social', safe(async (act, body) => { if (!/^(list|request|accept|decline|cancel|remove|history|send|groups|group-(create|add|leave|send|history|rename))$/.test(String(act))) throw new Error('act'); return cloud.call(await cloudAcc(), '/social/' + act, body || {}); }));
 xctx.onSkinChanged = () => { try { skinCache && skinCache.clear && skinCache.clear(); } catch {} };
 setTimeout(() => { try { xctx.applyDiscord(); } catch {} }, 1500);

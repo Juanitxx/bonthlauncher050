@@ -83,6 +83,7 @@ public class Config {
             com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(Files.readString(f)).getAsJsonObject();
             if (o.has("music")) data.music = o.get("music").getAsBoolean();
             if (o.has("emoteSound")) data.emoteSound = o.get("emoteSound").getAsBoolean();
+            if (o.has("msgNotify")) data.msgNotify = o.get("msgNotify").getAsBoolean();
             if (o.has("emoteVolume")) data.emoteVolume = Math.max(0f, Math.min(1f, o.get("emoteVolume").getAsFloat()));
             data.perfMods = true; // el boost de FPS siempre va activado
             if (o.has("musicVolume")) data.musicVolume = Math.max(0f, Math.min(1f, o.get("musicVolume").getAsFloat()));
@@ -116,7 +117,7 @@ public class Config {
             Path f = FabricLoader.getInstance().getGameDir().resolve("bonth-settings.json");
             com.google.gson.JsonObject o = Files.exists(f) ? com.google.gson.JsonParser.parseString(Files.readString(f)).getAsJsonObject() : new com.google.gson.JsonObject();
             o.addProperty("music", data.music); o.addProperty("musicVolume", data.musicVolume);
-            o.addProperty("emoteSound", data.emoteSound); o.addProperty("emoteVolume", data.emoteVolume); o.addProperty("perfMods", data.perfMods);
+            o.addProperty("emoteSound", data.emoteSound); o.addProperty("msgNotify", data.msgNotify); o.addProperty("emoteVolume", data.emoteVolume); o.addProperty("perfMods", data.perfMods);
             Files.writeString(f, o.toString());
             launcherStamp = Files.getLastModifiedTime(f).toMillis();
         } catch (Exception ignored) {}

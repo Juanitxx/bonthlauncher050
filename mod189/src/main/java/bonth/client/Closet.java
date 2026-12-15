@@ -22,7 +22,9 @@ public final class Closet {
     public static final List<Item> ITEMS = new ArrayList<Item>();
     public static final List<Emo> EMOTES = new ArrayList<Emo>();
     public static final Map<String, String> EQUIPPED = new LinkedHashMap<String, String>();
-    public static final String[] SLOTS8 = new String[8];
+    public static final String[] SLOTS8 = new String[16];
+    /** Espacios de la rueda: 8, o 16 con Bonth+. */
+    public static int MAX = 8;
     static { Arrays.fill(SLOTS8, ""); }
     private static long loadedAt;
 
@@ -45,8 +47,9 @@ public final class Closet {
             if (o.has("emotes")) for (JsonElement e : o.getAsJsonArray("emotes")) { JsonObject x = e.getAsJsonObject(); EMOTES.add(new Emo(s(x, "id", ""), s(x, "name", ""), Look.parseEmote(x), s(x, "cat", "gratis"), x.has("locked") && x.get("locked").getAsBoolean())); }
             if (o.has("equipped")) for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("equipped").entrySet()) EQUIPPED.put(e.getKey(), e.getValue().getAsString());
             Arrays.fill(SLOTS8, "");
+            MAX = o.has("wheelMax") ? Math.max(8, Math.min(16, o.get("wheelMax").getAsInt())) : 8;
             JsonArray a = o.has("slots8") ? o.getAsJsonArray("slots8") : o.has("wheel") ? o.getAsJsonArray("wheel") : null;
-            if (a != null) for (int i = 0; i < 8 && i < a.size(); i++) SLOTS8[i] = a.get(i).getAsString();
+            if (a != null) for (int i = 0; i < MAX && i < a.size(); i++) SLOTS8[i] = a.get(i).getAsString();
         } catch (Exception e) { System.err.println("[Bonth] Could not read bonth-closet.json: " + e); }
     }
 
@@ -62,9 +65,9 @@ public final class Closet {
 
     /** Pone el emote en el espacio (0-7) de la rueda; id vacio = dejarlo libre. Cada emote ocupa un solo espacio. */
     public static void setSlot(int slot, String id) {
-        if (slot < 0 || slot > 7) return;
+        if (slot < 0 || slot >= MAX) return;
         String v = id == null ? "" : id;
-        if (!v.isEmpty()) for (int i = 0; i < 8; i++) if (SLOTS8[i].equals(v)) SLOTS8[i] = "";
+        if (!v.isEmpty()) for (int i = 0; i < MAX; i++) if (SLOTS8[i].equals(v)) SLOTS8[i] = "";
         SLOTS8[slot] = v;
         JsonObject r = new JsonObject();
         r.addProperty("type", "wheel"); r.addProperty("id", v); r.addProperty("slot", slot);

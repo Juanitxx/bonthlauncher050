@@ -65,7 +65,8 @@ public class BonthPlayerRenderer extends RenderPlayer {
         String shown = p == mc.thePlayer && Module.NICKHIDER.on() ? Badge.nick() : p.getName();
         boolean badge = Looks.usesBonth(p.getName()) && str.contains(shown);
         if (!badge) { super.renderLivingLabel(p, str, x, y, z, maxDistance); return; }
-        String padded = PAD + str;
+        int pm = Plus.months(p.getName());
+        String padded = (pm > 0 ? "     " : PAD) + str;
         super.renderLivingLabel(p, padded, x, y, z, maxDistance);
         if (p.getDistanceSqToEntity(this.renderManager.livingPlayer) > maxDistance * maxDistance) return;
         // Mismo lugar y giro que el nombre de Minecraft: la B ocupa el hueco del principio.
@@ -84,9 +85,11 @@ public class BonthPlayerRenderer extends RenderPlayer {
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
         int half = fr.getStringWidth(padded) / 2, ix = -half, iy = "deadmau5".equals(str) ? -10 : 0;
         icon(ix, iy, 0x40);
+        if (pm > 0) fr.drawString("\u00a7l+", ix + 9, iy, 0x40000000 | Plus.color(pm));
         GlStateManager.enableDepth();
         GlStateManager.depthMask(true);
         icon(ix, iy, 0xFF);
+        if (pm > 0) fr.drawString("\u00a7l+", ix + 9, iy, 0xFF000000 | Plus.color(pm));
         GlStateManager.enableLighting();
         GlStateManager.disableBlend();
         GlStateManager.color(1f, 1f, 1f, 1f);

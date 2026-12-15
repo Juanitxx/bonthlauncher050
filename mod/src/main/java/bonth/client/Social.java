@@ -16,7 +16,12 @@ import java.util.function.Consumer;
 /** Amigos y mensajes de Bonth Client dentro del juego: habla directo con el servidor (/social/*) con la sesion que deja el launcher. */
 public class Social {
     public record Friend(String name, boolean online, String playing, long last, int unread, String lastMsg, boolean lastMine) {}
-    public record Msg(String text, long at, boolean mine) {}
+    public record Msg(String text, long at, boolean mine, String from, boolean system) {
+        public Msg(String text, long at, boolean mine) { this(text, at, mine, "", false); }
+    }
+    /** Grupo de chat: nombre, quien lo creo, miembros, no leidos y el ultimo mensaje. */
+    public record Group(String id, String name, String owner, List<String> members, int unread, String lastMsg, String lastFrom, boolean lastMine, long lastAt) {}
+    public static volatile List<Group> groups = List.of();
 
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build();
     public static volatile List<Friend> friends = List.of();
@@ -73,6 +78,7 @@ public class Social {
             }
             fs.sort((a, b) -> a.online() != b.online() ? (a.online() ? -1 : 1) : a.name().compareToIgnoreCase(b.name()));
             friends = fs; incoming = names(o, "incoming"); outgoing = names(o, "outgoing");
+            groups = parseGroups(o);
             online = o.has("online") ? o.get("online").getAsInt() : (int) fs.stream().filter(Friend::online).count();
             loaded = true;
         });
@@ -99,7 +105,35 @@ public class Social {
     /** request / accept / decline / cancel / remove: todas reciben el nombre. */
     public static void act(String act, String name, Consumer<JsonObject> done) { call(act, body("name", name), o -> { refresh(); if (done != null) done.accept(o); }); }
 
-    public static int unread() { int n = incoming.size(); for (Friend f : friends) n += f.unread(); return n; }
+    public static int unread() { int n = incoming.size(); for (Friend f : friends) n += f.unread(); for (Group g : groups) n += g.unread(); return n; }
+
+    private static List<Group> parseGroups(JsonObject o) {
+        List<Group> out = new ArrayList<>();
+        if (o.has("groups") && o.get("groups").isJsonArray()) for (JsonElement e : o.getAsJsonArray("groups")) {
+            JsonObject g = e.getAsJsonObject();
+            JsonObject lm = g.has("lastMsg") && g.get("lastMsg").isJsonObject() ? g.getAsJsonObject("lastMsg") : null;
+            out.add(new Group(str(g, "id"), str(g, "name"), str(g, "owner"), names(g, "members"), g.has("unread") ? g.get("unread").getAsInt() : 0,
+                lm == null ? null : str(lm, "text"), lm == null ? "" : String.valueOf(str(lm, "from")), lm != null && lm.has("mine") && lm.get("mine").getAsBoolean(), lm != null && lm.has("at") ? lm.get("at").getAsLong() : 0));
+        }
+        out.sort((a, b) -> Long.compare(b.lastAt(), a.lastAt()));
+        return out;
+    }
+
+    /** Mensajes de un grupo (y sus miembros actuales). */
+    public static void groupHistory(String id, Consumer<List<Msg>> done) {
+        JsonObject b = new JsonObject(); b.addProperty("id", id);
+        call("group-history", b, o -> {
+            List<Msg> out = new ArrayList<>();
+            if (o.has("messages") && o.get("messages").isJsonArray()) for (JsonElement e : (JsonArray) o.get("messages")) {
+                JsonObject m = e.getAsJsonObject();
+                out.add(new Msg(str(m, "text"), m.has("at") ? m.get("at").getAsLong() : 0, m.has("mine") && m.get("mine").getAsBoolean(), String.valueOf(str(m, "from")), m.has("system") && m.get("system").getAsBoolean()));
+            }
+            done.accept(out);
+        });
+    }
+
+    /** group-create / group-send / group-add / group-leave / group-rename. */
+    public static void group(String act, JsonObject body, Consumer<JsonObject> done) { call(act, body, o -> { refresh(); if (done != null) done.accept(o); }); }
 
     /** "hace 5 min", "hace 3 h"... */
     public static String ago(long at) {

@@ -72,9 +72,10 @@ public class Cloud {
                 JsonElement pe = players.get(key);
                 Looks.Remote r = Looks.REMOTE.get(key);
                 if (r == null) { r = new Looks.Remote(); Looks.REMOTE.put(key, r); }
-                if (pe == null || !pe.isJsonObject()) { r.emoteId = null; r.bonth = false; continue; }
+                if (pe == null || !pe.isJsonObject()) { r.emoteId = null; r.bonth = false; r.plus = 0; continue; }
                 JsonObject p = pe.getAsJsonObject();
                 r.bonth = true;
+                r.plus = p.has("plus") ? p.get("plus").getAsInt() : 0;
                 if (p.has("look") && p.get("look").isJsonObject()) { Look nl = Look.parse(p.getAsJsonObject("look")); nl.parts(); r.look = nl; r.version = p.get("v").getAsInt(); }
                 JsonElement em = p.get("emote");
                 if (em != null && em.isJsonObject()) { r.emoteId = em.getAsJsonObject().get("id").getAsString(); r.emoteStart = now - em.getAsJsonObject().get("age").getAsLong(); }

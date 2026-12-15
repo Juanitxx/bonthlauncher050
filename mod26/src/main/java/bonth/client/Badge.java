@@ -76,6 +76,10 @@ public class Badge {
         if (!name.equalsIgnoreCase(self) && !USERS.contains(low) && !(rm != null && rm.bonth)) return original;
         if (original != null && V264.str(original).startsWith("\uE000")) return original;
         Component icon = Component.literal("\uE000").withStyle(s -> Compat.font(s, "bonthclient:badge").withColor(ChatFormatting.WHITE));
-        return Component.empty().append(icon).append(" ").append(original);
+        // Bonth+: un + del color de su mes al lado de la B
+        int pm = Plus.months(name);
+        net.minecraft.network.chat.MutableComponent out = Component.empty().append(icon);
+        if (pm > 0) { final int col = Plus.color(pm); out.append(Component.literal("+").withStyle(s -> s.withColor(col).withBold(true))); }
+        return out.append(" ").append(original);
     }
 }

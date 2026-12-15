@@ -21,8 +21,19 @@ function modal(cls, title) {
 const gearIcon = () => icon('settings');
 
 // =================== Noticias que se abren (con botones: canjear codigo, ver en la tienda...) ===================
+// Noticias con "popup": true salen solas una vez (la primera vez que se abre el launcher despues de publicarlas); despues quedan en Noticias.
+let popupChecked = false;
+function newsPopup(items) {
+  if (popupChecked) return; popupChecked = true;
+  let seen = []; try { seen = JSON.parse(localStorage.getItem('bonthPopups') || '[]'); } catch {}
+  const n = items.find(x => x.popup && x.id && !seen.includes(x.id));
+  if (!n) return;
+  seen.push(n.id); try { localStorage.setItem('bonthPopups', JSON.stringify(seen)); } catch {}
+  setTimeout(() => openNews(n), 900);
+}
 async function paintNews() {
   const items = await api.news();
+  try { newsPopup(items); } catch {}
   $('#newsGrid').replaceChildren(...(items.length ? items.map(n => {
     const c = el('div', { className: 'news click', onclick: () => openNews(n) }, n.date ? el('i', { className: 'newsDate', textContent: n.date }) : null,
       el('b', { textContent: L3(n, 'title') }), L3(n, 'text') ? el('small', { textContent: L3(n, 'text') }) : null);
@@ -44,6 +55,7 @@ async function newsAction(a) {
   if (a.type === 'store') { go('store'); await new Promise(r => setTimeout(r, 400)); try { if (!shop || shop.error) shop = await api.shop(); const en = shopEntry(a.id); if (en) openShopItem(en); } catch {} return; }
   if (a.type === 'version') { if (all.some(v => v.id === a.id)) { setVersion(a.id); go('versions'); } return; }
   if (a.type === 'link' && a.url) api.openExternal(a.url);
+  if (a.type === 'plus') { go('store'); await new Promise(r => setTimeout(r, 400)); try { if (!shop || shop.error) shop = await api.shop(); openPlus(); } catch {} }
 }
 
 // =================== Barra de arriba: menu "Bonth Client", atras/adelante, ruta, Discord ===================
@@ -154,6 +166,8 @@ async function settingsCat(c) {
     out.push(sect(t('set.emoteSound'), '', check(t('set.emoteSound'), 'emoteSound'), slider(t('set.emoteVolume'), 'emoteVolume', 0, 1, v => Math.round(v * 100) + '%')));
   }
   if (c === 'general') {
+    if (s.msgNotify === undefined) s.msgNotify = true;
+    out.push(sect(t('set.msgNotify'), t('set.msgNotifyDesc'), check(t('set.msgNotify'), 'msgNotify')));
     const asOn = await api.autostart();
     if (asOn === 'store') out.push(sect(t('set.autostart'), t('set.autostartStore'), el('button', { className: 'soft', textContent: t('set.autostartOpen'), onclick: () => api.autostart(true) })));
     else {
@@ -335,15 +349,30 @@ function editServer(x, done) {
 }
 
 // =================== Amigos y mensajes ===================
-let social = { friends: [], incoming: [], outgoing: [], online: 0 }, socialTimer = 0, openChat = null;
+let social = { friends: [], incoming: [], outgoing: [], online: 0, groups: [] }, socialTimer = 0, openChat = null;
 const B_LOGO = '<svg viewBox="0 0 100 100" class="bLogo"><path d="M18 18h18v64H18z" transform="skewX(-8)"/><path d="M42 18h24c11 0 18 6 18 15 0 6-3 10-8 12 7 2 11 7 11 14 0 10-8 17-20 17H42V62h20c3 0 5-2 5-5s-2-5-5-5H42V40h18c3 0 5-2 5-5s-2-5-5-5H42z"/></svg>';
 async function loadSocial() {
   if (!logged) return;
   const r = await api.social('list');
-  if (r && !r.error) { social = r; paintFriends(); badge(); }
+  if (r && !r.error) { const old = social; social = { groups: [], ...r }; paintFriends(); badge(); try { msgToasts(old, social); } catch {} }
+}
+// Aviso pequeno cuando llega un mensaje (de un amigo o de un grupo) y no tienes ese chat abierto. Se apaga en Ajustes.
+let socialSeen = false;
+function msgToasts(old, now) {
+  if (!socialSeen) { socialSeen = true; return; } // la primera carga no avisa de lo viejo
+  if (s.msgNotify === false || window.BONTH_GAME) return;
+  for (const f of now.friends || []) {
+    const o = (old.friends || []).find(x => x.name === f.name);
+    if (f.unread > ((o && o.unread) || 0) && f.lastMsg && !f.lastMsg.mine && openChat !== f.name) toast(t('fr.newMsg', f.name) + ': ' + f.lastMsg.text);
+  }
+  for (const g of now.groups || []) {
+    const o = (old.groups || []).find(x => x.id === g.id);
+    if (g.unread > ((o && o.unread) || 0) && g.lastMsg && !g.lastMsg.mine) toast(t('gr.newMsg', g.name) + ': ' + (g.lastMsg.from ? g.lastMsg.from + ': ' : '') + g.lastMsg.text);
+  }
+  for (const n of now.incoming || []) if (!(old.incoming || []).includes(n)) toast(t('fr.newReq', n));
 }
 function badge() {
-  const n = social.friends.reduce((a, f) => a + (f.unread || 0), 0) + social.incoming.length;
+  const n = social.friends.reduce((a, f) => a + (f.unread || 0), 0) + social.incoming.length + (social.groups || []).reduce((a, g) => a + (g.unread || 0), 0);
   const b = document.querySelector('#rail button[data-tab="chats"]'); if (!b) return;
   let dot = b.querySelector('.railBadge'); if (!dot) { dot = el('i', { className: 'railBadge' }); b.append(dot); }
   dot.textContent = n > 9 ? '9+' : n; dot.hidden = !n;
@@ -371,8 +400,10 @@ function paintFriends() {
   const nReq = social.incoming.length;
   const tabs = el('div', { className: 'seg wide frTabs' },
     el('button', { className: frTab === 'friends' ? 'on' : '', onclick: () => { frTab = 'friends'; paintFriends(); } }, t('fr.tabFriends', social.friends.length)),
+    el('button', { className: frTab === 'groups' ? 'on' : '', onclick: () => { frTab = 'groups'; paintFriends(); } }, t('gr.tab'), groupUnread() ? el('i', { className: 'unread', textContent: groupUnread() }) : null),
     el('button', { className: frTab === 'requests' ? 'on' : '', onclick: () => { frTab = 'requests'; paintFriends(); } }, t('fr.tabRequests'), nReq ? el('i', { className: 'unread', textContent: nReq }) : null));
   if (frTab === 'requests') { p.replaceChildren(head, tabs, requestsView()); return; }
+  if (frTab === 'groups') { p.replaceChildren(head, tabs, groupsView()); return; }
   const list = social.friends.length ? el('div', { className: 'frList' }, ...social.friends.map(f => el('div', { className: 'frRow' + (f.online ? ' on' : ''), onclick: () => chatWith(f.name), oncontextmenu: e => { e.preventDefault(); friendMenu(e, f); } },
       el('div', { className: 'frHeadWrap' }, headImg(f.name), el('i', { className: 'st' })),
       el('div', { className: 'info' }, el('b', { textContent: f.name }), el('small', { className: 'muted', textContent: f.online ? (f.playing ? t('fr.playing', f.playing) : t('fr.on')) : f.last ? t('fr.lastSeen', agoTxt(f.last)) : t('fr.offline') })),
@@ -404,14 +435,90 @@ function addFriend() {
   d.append(el('p', { className: 'muted', textContent: t('fr.addHelp') }), inp, el('div', { className: 'row end' }, el('button', { className: 'soft', textContent: t('cancel'), onclick: () => d.close() }), el('button', { className: 'primary', textContent: t('fr.send'), onclick: send })));
   d.showModal(); inp.focus();
 }
+// =================== Grupos ===================
+const groupUnread = () => (social.groups || []).reduce((a, g) => a + (g.unread || 0), 0);
+const GR_ERR = { 'elige amigos': 'gr.e.pick', 'solo puedes agregar a tus amigos': 'gr.e.friends', 'ya esta en el grupo': 'gr.e.inGroup', 'grupo lleno': 'gr.e.full', 'demasiados grupos': 'gr.e.many', 'grupo no existe': 'gr.e.gone', 'vas muy rapido': 'chat.slow' };
+const grErr = e => (GR_ERR[e] ? t(GR_ERR[e]) : e);
+function groupRow(g, after) {
+  const last = g.lastMsg ? (g.lastMsg.mine ? t('chats.you') + ' ' : g.lastMsg.from ? g.lastMsg.from + ': ' : '') + g.lastMsg.text : t('gr.members', g.members.length);
+  return el('div', { className: 'frRow click', onclick: () => { if (after) after(); groupChat(g.id); } },
+    el('div', { className: 'grAvatar', textContent: (g.name || 'G').slice(0, 1).toUpperCase() }),
+    el('div', { className: 'info' }, el('b', { textContent: g.name }), el('small', { className: 'muted', textContent: last })),
+    g.unread ? el('i', { className: 'unread', textContent: g.unread }) : null);
+}
+function groupsView(after) {
+  const gs = social.groups || [];
+  return el('div', { className: 'frList' }, el('button', { className: 'primary small grNew', onclick: () => { if (after) after(); createGroup(); } }, '+ ', t('gr.new')),
+    ...(gs.length ? gs.map(g => groupRow(g, after)) : [el('div', { className: 'frEmpty' }, el('small', { className: 'muted', textContent: t('gr.empty') }))]));
+}
+// Crear grupo: nombre y amigos (o agregar amigos a un grupo que ya existe)
+function createGroup(addTo) {
+  if (!logged) { toast(t('acct.needLogin')); return; }
+  const g = addTo ? (social.groups || []).find(x => x.id === addTo) : null;
+  const d = modal('miniDlg grDlg', addTo ? t('gr.addTitle') : t('gr.new'));
+  const picked = new Set();
+  const name = addTo ? null : el('input', { placeholder: t('gr.namePh'), maxLength: 32 });
+  const list = el('div', { className: 'grPick' }, ...social.friends.filter(f => !g || !g.members.some(m => m.toLowerCase() === f.name.toLowerCase())).map(f => {
+    const row = el('label', { className: 'frRow click' }, el('input', { type: 'checkbox', onchange: e => { if (e.target.checked) picked.add(f.name); else picked.delete(f.name); } }), headImg(f.name), el('div', { className: 'info' }, el('b', { textContent: f.name })));
+    return row;
+  }));
+  if (!list.children.length) list.append(el('small', { className: 'muted', textContent: addTo ? t('gr.allIn') : t('fr.empty') }));
+  const ok = run(async () => {
+    if (!picked.size) { toast(t('gr.e.pick')); return; }
+    if (addTo) {
+      for (const n of picked) { const r = await api.social('group-add', { id: addTo, name: n }); if (r && r.error) throw new Error(grErr(r.error)); }
+      toast(t('gr.added', picked.size)); d.close(); loadSocial(); return;
+    }
+    const r = await api.social('group-create', { name: name.value.trim(), members: [...picked] });
+    if (r && r.error) throw new Error(grErr(r.error));
+    d.close(); await loadSocial(); groupChat(r.id);
+  });
+  d.append(name, el('p', { className: 'muted', textContent: t('gr.pickHelp') }), list, el('div', { className: 'row end' }, el('button', { className: 'soft', textContent: t('cancel'), onclick: () => d.close() }), el('button', { className: 'primary', textContent: addTo ? t('gr.add') : t('gr.create'), onclick: ok })));
+  d.showModal(); if (name) name.focus();
+}
+// Chat de grupo: muestra quien escribio cada mensaje; arriba, agregar amigos y salir del grupo
+function groupChat(id) {
+  document.querySelectorAll('.chatDlg').forEach(x => x.close());
+  const d = modal('chatDlg', '');
+  const g = (social.groups || []).find(x => x.id === id) || { id, name: t('gr.group'), members: [] };
+  const who = el('small', { className: 'muted', textContent: t('gr.members', g.members.length) + ' · ' + g.members.join(', ') });
+  const title = el('b', { textContent: g.name });
+  d.querySelector('.xhead h2').replaceWith(el('div', { className: 'chatWho' }, el('div', { className: 'grAvatar', textContent: (g.name || 'G').slice(0, 1).toUpperCase() }), el('div', {}, title, who),
+    el('button', { className: 'soft small', textContent: '+ ' + t('gr.add'), onclick: () => { d.close(); createGroup(id); } }),
+    el('button', { className: 'soft small danger', textContent: t('gr.leave'), onclick: run(async () => { if (!confirm(t('gr.leaveQ', g.name))) return; const r = await api.social('group-leave', { id }); if (r && r.error) throw new Error(grErr(r.error)); toast(t('gr.left', g.name)); d.close(); loadSocial(); }) })));
+  const log = el('div', { className: 'chatLog' }), inp = el('input', { placeholder: t('gr.msgPh', g.name), maxLength: 500 });
+  let last = '';
+  const load = async () => {
+    const r = await api.social('group-history', { id }); if (!r || r.error) { if (r && r.error === 'grupo no existe') d.close(); return; }
+    title.textContent = r.name; who.textContent = t('gr.members', r.members.length) + ' · ' + r.members.join(', ');
+    const key = JSON.stringify(r.messages.map(m => m.at));
+    if (key === last) return; last = key;
+    const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+    log.replaceChildren(...(r.messages.length ? r.messages.map(m => m.system ? el('div', { className: 'msgSys', textContent: m.text })
+      : el('div', { className: 'msg' + (m.mine ? ' mine' : '') }, m.mine ? null : el('i', { className: 'msgFrom', textContent: m.from }), el('span', { textContent: m.text }), el('small', { textContent: new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })))
+      : [el('div', { className: 'frEmpty' }, el('small', { className: 'muted', textContent: t('gr.hi') }))]));
+    if (atBottom || !log.dataset.init) { log.scrollTop = log.scrollHeight; log.dataset.init = 1; }
+  };
+  const send = run(async () => { const text = inp.value.trim(); if (!text) return; inp.value = ''; const r = await api.social('group-send', { id, text }); if (r && r.error) { inp.value = text; throw new Error(grErr(r.error)); } await load(); });
+  inp.onkeydown = e => { if (e.key === 'Enter') send(); };
+  d.append(log, el('div', { className: 'chatInput' }, inp, el('button', { className: 'primary', textContent: '➤', onclick: send })));
+  d.showModal(); inp.focus();
+  load().then(() => loadSocial());
+  const tm = setInterval(load, 4000);
+  d.addEventListener('close', () => { clearInterval(tm); loadSocial(); });
+}
+window.groupChat = groupChat;
+
 // Lista de chats y solicitudes (icono de la barra izquierda)
 function openChats() {
   const d = modal('chatsDlg', t('chats.title'));
   const body = el('div', { className: 'chatsBody' });
   const draw = () => {
     body.replaceChildren(
-      el('div', { className: 'row' }, el('button', { className: 'primary', onclick: () => { d.close(); addFriend(); } }, '+ ', t('fr.add'))),
+      el('div', { className: 'row' }, el('button', { className: 'primary', onclick: () => { d.close(); addFriend(); } }, '+ ', t('fr.add')), el('button', { className: 'soft', onclick: () => { d.close(); createGroup(); } }, '+ ', t('gr.new'))),
       (social.incoming.length || social.outgoing.length) ? requestsView(draw) : null,
+      (social.groups || []).length ? el('h4', { textContent: t('gr.tab') }) : null,
+      ...(social.groups || []).map(g => groupRow(g, () => d.close())),
       el('h4', { textContent: t('chats.conv') }),
       ...(social.friends.length ? [...social.friends].sort((a, b) => ((b.lastMsg && b.lastMsg.at) || 0) - ((a.lastMsg && a.lastMsg.at) || 0)).map(f => el('div', { className: 'frRow click' + (f.online ? ' on' : ''), onclick: () => { d.close(); chatWith(f.name); } },
         el('div', { className: 'frHeadWrap' }, headImg(f.name), el('i', { className: 'st' })),

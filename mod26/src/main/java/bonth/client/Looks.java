@@ -16,6 +16,8 @@ public class Looks {
         public volatile Look look;
         /** Usa Bonth (lo dice el servidor): muestra la B en la lista de jugadores y sobre el nombre. */
         public volatile boolean bonth;
+        /** Meses de Bonth+ (0 = no tiene). */
+        public volatile int plus;
         public volatile int version;
         public volatile String emoteId;
         public volatile long emoteStart;
@@ -23,6 +25,8 @@ public class Looks {
 
     public static volatile Look mine = new Look();
     public static String myName = "";
+    /** Mis meses de Bonth+ (lo escribe el launcher en bonth-look.json; 0 = no tengo). */
+    public static volatile int myPlus;
     public static String url = "";
     public static String token = "";
     private static long loadedAt;
@@ -36,6 +40,7 @@ public class Looks {
             loadedAt = Files.getLastModifiedTime(f).toMillis();
             JsonObject o = JsonParser.parseString(Files.readString(f)).getAsJsonObject();
             myName = o.has("name") && !o.get("name").isJsonNull() ? o.get("name").getAsString() : "";
+            myPlus = o.has("plus") && o.get("plus").isJsonPrimitive() ? o.get("plus").getAsInt() : 0;
             String u = o.has("url") && !o.get("url").isJsonNull() ? o.get("url").getAsString().trim() : "";
             url = u.startsWith("http://") || u.startsWith("https://") ? u.replaceAll("/+$", "") : "";
             token = o.has("token") && !o.get("token").isJsonNull() ? o.get("token").getAsString() : "";

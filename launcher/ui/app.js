@@ -395,9 +395,10 @@ async function paintCosmetics() {
 let hoverViewer = null, hoverCv = null, emoCat = '';
 let pvBox = null, pvCv = null, pvViewer = null, pvName = null;
 const EMO_CATS = [['', 'Todos'], ['navidad', 'Navidad'], ['exclusivos', 'Exclusivos']];
+const wheelMax = () => (Number(s.wheelMax) === 16 ? 16 : 8); // 16 espacios con Bonth+
 function wheelSlots() {
-  let a = Array.isArray(s.wheelSlots) ? s.wheelSlots.slice(0, 8) : [];
-  while (a.length < 8) a.push('');
+  let a = Array.isArray(s.wheelSlots) ? s.wheelSlots.slice(0, wheelMax()) : [];
+  while (a.length < wheelMax()) a.push('');
   a = a.map(x => (s.emotes.includes(x) ? x : ''));
   for (const id of s.emotes) if (!a.includes(id)) { const k = a.indexOf(''); if (k >= 0) a[k] = id; }
   return a;
@@ -601,9 +602,12 @@ function entryArt(en, big) {
   [...en.items.slice(0, 4).map(i => thumb3d(i, 200)), ...en.emotes.slice(0, Math.max(0, 4 - en.items.length)).map(e => emoteThumb(e, 170, 230))].forEach(src => wrap.append(el('img', { src, alt: '' })));
   return wrap;
 }
+// Bonth+: 15% menos en todo (el servidor cobra lo mismo que se muestra)
+const payPrice = en => (en.price > 0 && shop && shop.discount > 0 && !shop.owner ? Math.ceil(en.price * (1 - shop.discount)) : en.price);
 function priceTag(en) {
   if (owns(en)) return el('span', { className: 'priceTag owned', textContent: '✓ ' + t('shop.owned') });
   if (!(en.price > 0)) return el('span', { className: 'priceTag free', textContent: t('shop.free') });
+  if (payPrice(en) < en.price) return el('span', { className: 'priceTag plusPrice', title: t('plus.discountTip') }, coin(), el('b', { textContent: fmtCoins(payPrice(en)) }), el('s', { textContent: fmtCoins(en.price) }), el('i', { className: 'plusMini', textContent: 'B+' }));
   const worth = en.kind === 'b' ? [...en.items.map(i => shop.items[i.id] || 0), ...en.emotes.map(e => shop.emotes[e.id] || 0)].reduce((a, b) => a + b, 0) : 0;
   return el('span', { className: 'priceTag' }, coin(), el('b', { textContent: fmtCoins(en.price) }), worth > en.price ? el('s', { textContent: fmtCoins(worth) }) : null);
 }
@@ -628,6 +632,7 @@ async function paintStore() {
   const body = [];
   const allItems = Object.keys(shop.items || {}), byCat = cat => allItems.filter(id => { const it = shop.catalog.find(i => i.id === id); return it && it.cat === cat; });
   if (shopCat === 'featured') {
+    body.push(plusBanner());
     const f = (shop.featured || []).map(shopEntry).filter(Boolean), hero = f[0];
     if (hero) {
       const h = el('div', { className: 'shopHero' }, el('div', { className: 'heroCopy' }, el('span', { className: 'tag', textContent: t('shop.featured') }), el('h1', { textContent: hero.name }),
@@ -655,9 +660,10 @@ function openShopItem(en) {
   const bal = el('p', { className: 'muted balLine' }, t('shop.youHave') + ' ', coin(), el('b', { textContent: ' ' + fmtCoins(s.coins) }));
   const btn = el('button', { className: 'primary buyBtn' });
   let confirm = false;
-  const setBtn = () => { btn.replaceChildren(...(have ? [t('shop.owned')] : confirm ? [t('shop.confirm'), ' ', coin(), ' ' + fmtCoins(en.price)] : en.price > 0 ? [t('shop.buyFor'), ' ', coin(), ' ' + fmtCoins(en.price)] : [t('shop.getFree')])); btn.disabled = have; btn.classList.toggle('confirm', confirm); };
+  const pay = payPrice(en);
+  const setBtn = () => { btn.replaceChildren(...(have ? [t('shop.owned')] : confirm ? [t('shop.confirm'), ' ', coin(), ' ' + fmtCoins(pay)] : en.price > 0 ? [t('shop.buyFor'), ' ', coin(), ' ' + fmtCoins(pay)] : [t('shop.getFree')])); btn.disabled = have; btn.classList.toggle('confirm', confirm); };
   btn.onclick = run(async () => {
-    if (!shop.owner && s.coins < en.price) { toast(t('shop.e.poor')); openCoins(); return; }
+    if (!shop.owner && s.coins < pay) { toast(t('shop.e.poor')); openCoins(); return; }
     if (!confirm && en.price > 0) { confirm = true; setBtn(); return; }
     btn.disabled = true;
     const r = await api.buy(en.id);
@@ -677,6 +683,40 @@ function openShopItem(en) {
   shopViewer.start();
   d.onclose = () => { try { shopViewer.stop(); } catch {} };
 }
+// =================== Bonth+ ===================
+// 12 colores del + (uno por mes de suscripcion; el mes 12 es arcoiris). Los mismos que dibuja el mod.
+const PLUS_COLORS = ['#FF4D4D', '#FF8A3D', '#FFD23F', '#7CFF6B', '#2EE6A6', '#39C5FF', '#4D7CFF', '#9B5CFF', '#FF5CE1', '#FFFFFF', '#FFB800', 'rainbow'];
+function plusIcon(month, size) {
+  const c = PLUS_COLORS[Math.max(1, Math.min(12, month || 1)) - 1];
+  return el('span', { className: 'plusIcon' + (c === 'rainbow' ? ' rainbow' : ''), style: `--pc:${c === 'rainbow' ? '#fff' : c};--ps:${size || 22}px` }, el('img', { src: 'logo.png', alt: '' }), el('b', { textContent: '+' }));
+}
+function plusBanner() {
+  const p = shop && shop.plus, mine = s.plus;
+  const b = el('div', { className: 'plusBanner', onclick: openPlus }, el('div', { className: 'plusLogo' }, plusIcon(mine ? mine.months : 12, 46)),
+    el('div', {}, el('h3', {}, 'Bonth', el('span', { className: 'plusTxt', textContent: '+' })), el('p', { className: 'muted', textContent: mine ? t('plus.active', mine.months) : t('plus.bannerSub', (p && p.price) || '$2.99') })),
+    el('button', { className: 'primary', textContent: mine ? t('plus.manage') : t('plus.see') }));
+  return b;
+}
+function openPlus() {
+  const d = $('#shopDlg'), p = (shop && shop.plus) || {}, mine = s.plus;
+  const perks = [['🏷️', 'plus.p.icon'], ['💰', 'plus.p.discount'], ['🎁', 'plus.p.free'], ['✨', 'plus.p.excl'], ['💃', 'plus.p.wheel'], ['🎨', 'plus.p.colors'], ['💬', 'plus.p.discord']];
+  const months = el('div', { className: 'plusMonths' }, ...PLUS_COLORS.map((_, i) => el('div', { className: 'plusMonth' + (mine && mine.months === i + 1 ? ' on' : '') }, plusIcon(i + 1, 26), el('small', { textContent: t('plus.month', i + 1) }))));
+  const status = mine
+    ? el('div', { className: 'plusStatus' }, el('b', { textContent: t('plus.active', mine.months) }), el('small', { className: 'muted', textContent: mine.permanent ? t('plus.permanent') : t('plus.until', new Date(mine.until).toLocaleDateString()) }))
+    : null;
+  const freeBtn = mine ? el('button', { className: 'soft', textContent: mine.nextFree > 0 ? t('plus.freeIn', Math.ceil(mine.nextFree / 864e5)) : t('plus.claimFree'), disabled: mine.nextFree > 0,
+    onclick: run(async () => { const r = await api.plusFree(); if (r.error) { toast(r.error === 'pronto' ? t('plus.freeSoon') : r.error === 'aun no' ? t('plus.freeIn', Math.ceil((r.wait || 0) / 864e5)) : r.error); return; } toast(t('plus.gotFree')); closet = null; emoteList = []; d.close(); run(paintStore)(); }) }) : null;
+  const buy = el('button', { className: 'primary buyBtn', disabled: !p.available || !!mine, textContent: mine ? t('plus.youHave') : p.available ? t('plus.subscribe', p.price || '$2.99') : t('plus.soon') });
+  d.replaceChildren(el('div', { className: 'plusDlg' },
+    el('div', { className: 'plusHead' }, plusIcon(mine ? mine.months : 1, 56), el('div', {}, el('h2', {}, 'Bonth', el('span', { className: 'plusTxt', textContent: '+' })), el('p', { className: 'muted', textContent: t('plus.price', p.price || '$2.99') }))),
+    status,
+    el('div', { className: 'plusPerks' }, ...perks.map(([ic, k]) => el('div', { className: 'plusPerk' }, el('span', { textContent: ic }), el('span', { textContent: t(k) })))),
+    el('h4', { textContent: t('plus.colorsTitle') }), months,
+    el('div', { className: 'row end' }, freeBtn, el('button', { className: 'soft', textContent: t('cancel'), onclick: () => d.close() }), buy)));
+  d.showModal();
+}
+window.openPlus = openPlus;
+
 // Aviso cuando llegan monedas o cosmeticos (pago aceptado o regalo del owner).
 function thanks(coins, items) {
   const d = el('dialog', { className: 'thanksDlg' });
@@ -823,11 +863,12 @@ async function init() {
   // Monedas o cosmeticos nuevos (los da el owner o un pago aceptado): llegan solos cada 2 minutos, sin reiniciar.
   api.on('grants', d => {
     s.coins = d.coins; s.unlocked = d.unlocked; closet = null; emoteList = []; paintCoins();
+    if ('plus' in d) { s.plus = d.plus; s.wheelMax = d.wheelMax || 8; }
     if (d.gained > 0 || d.newItems > 0) thanks(d.gained, d.newItems);
     if ($('#store').classList.contains('on')) run(paintStore)();
   });
   api.on('settings', d => {
-    s.equipped = d.equipped || {}; s.emotes = d.emotes || []; s.wheelSlots = d.wheelSlots || []; s.unlocked = d.unlocked || { items: [], emotes: [] }; s.perAccount = d.perAccount; if (typeof d.coins === 'number') s.coins = d.coins; try { paintCoins(); } catch {}
+    s.equipped = d.equipped || {}; s.emotes = d.emotes || []; s.wheelSlots = d.wheelSlots || []; s.unlocked = d.unlocked || { items: [], emotes: [] }; s.perAccount = d.perAccount; if (typeof d.coins === 'number') s.coins = d.coins; if ('plus' in d) { s.plus = d.plus; s.wheelMax = d.wheelMax || 8; } try { paintCoins(); } catch {}
     for (const k of ['gameMusic', 'gameVolume', 'emoteSound', 'emoteVolume']) if (d[k] !== undefined) s[k] = d[k];
     closet = null; emoteList = [];
     queueSheets(); // cambio hecho desde el juego: se regeneran las imagenes del preview

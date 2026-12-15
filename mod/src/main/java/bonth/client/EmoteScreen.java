@@ -9,7 +9,7 @@ public class EmoteScreen extends BScreen {
 
     public EmoteScreen() { super("Emotes"); }
 
-    private int radius() { return Math.max(48, Math.min(92, height / 2 - 40)); }
+    private int radius() { return Closet.MAX > 8 ? Math.max(64, Math.min(128, height / 2 - 34)) : Math.max(48, Math.min(92, height / 2 - 40)); }
 
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
@@ -17,7 +17,7 @@ public class EmoteScreen extends BScreen {
         lastMx = mx; lastMy = my;
         c.fill(0, 0, width, height, 0x88000000);
         Closet.reloadIfChanged();
-        int n = 8, have = Looks.mine.emotes.size(), cx = width / 2, cy = height / 2, R = radius();
+        int n = Closet.MAX, have = Looks.mine.emotes.size(), cx = width / 2, cy = height / 2, R = radius();
         String me = Accounts.current();
         // Aro de la rueda
         for (int i = 0; i < 72; i++) {
@@ -42,14 +42,17 @@ public class EmoteScreen extends BScreen {
             int ex = cx + (int) Math.round(Math.cos(a) * R), ey = cy + (int) Math.round(Math.sin(a) * R);
             boolean h = i == hover && e != null;
             int w = 46, ht = 56;
+            float k = n > 8 ? 0.7f : 1f; // 16 espacios (Bonth+): tarjetas mas pequenas
+            if (k < 1f) Compat.push(c, ex * (1 - k), ey * (1 - k), k);
             Draw.round(c, ex - w / 2, ey - ht / 2, w, ht, 9, h ? Draw.alpha(Config.color(), 0xE0) : e == null ? 0x60121218 : 0xD0121218);
-            if (e == null) { Draw.center(c, String.valueOf(i + 1), ex, ey - 4, 0xFF4A4F60); continue; }
+            if (e == null) { Draw.center(c, String.valueOf(i + 1), ex, ey - 4, 0xFF4A4F60); if (k < 1f) Compat.pop(c); continue; }
             boolean ok3d = h ? Skins.drawSheet(c, "sheet-emo-" + e.id(), 4, 3, Skins.emoteFrame(e, (System.currentTimeMillis() % 600000) / 1000.0), ex - 20, ey - 27, 40, 40) : Skins.drawThumb(c, "emo-" + e.id(), ex - 20, ey - 27, 40, 40);
             if (!ok3d && !Skins.drawThumb(c, "emo-" + e.id(), ex - 20, ey - 27, 40, 40) && !Skins.figure(c, me, ex - 8, ey - 22, 1)) Draw.textShadow(c, e.name().substring(0, 1).toUpperCase(), ex - 2, ey - 14, -1);
             String nm = client.textRenderer.trimToWidth(Tr.t(e.name()), w - 4);
             Draw.textShadow(c, nm, ex - Draw.width(nm) / 2, ey + 14, -1);
+            if (k < 1f) Compat.pop(c);
             final Look.Emote em = e;
-            hits.add(new Hit(ex - w / 2, ey - ht / 2, w, ht, () -> { Emotes.play(em); close(); }));
+            if (n <= 8) hits.add(new Hit(ex - w / 2, ey - ht / 2, w, ht, () -> { Emotes.play(em); close(); }));
         }
         String center = hover >= 0 && at(hover) != null ? at(hover).name() : "Emotes";
         Draw.center(c, client.textRenderer.trimToWidth(center, 56), cx, cy - 4, -1);

@@ -68,7 +68,7 @@ try { owned = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch {}
 const GIST_ID = process.env.GIST_ID || '', GH_TOKEN = process.env.GITHUB_TOKEN || '';
 const STATE_FILE = process.env.STATE_FILE || path.join(__dirname, 'state.json');
 const ADMIN_FILE = process.env.ADMIN_FILE || path.join(__dirname, 'admin.json');
-let admin = { coins: {}, grants: {}, codes: {} };
+let admin = { coins: {}, grants: {}, codes: {}, plus: {} };
 let state = { uses: {}, bought: {}, codeCoins: {}, spent: {}, log: [], seen: {}, social: { friends: {}, req: {}, chats: {}, read: {} } };
 let STORE = { items: {}, emotes: {}, bundles: [], packs: [], featured: [], sections: [] };
 // Promociones con fecha de fin (store.json "expira": id -> fecha ISO). Pasada la fecha, el pack/seccion/destacado ya no sale.
@@ -82,8 +82,42 @@ function setAdmin(a) {
   for (const [c, v] of Object.entries(a.codes || {})) if (!c.startsWith('_') && v && typeof v === 'object') codes[normCode(c)] = { items: Array.isArray(v.items) ? v.items.map(String) : [], emotes: Array.isArray(v.emotes) ? v.emotes.map(String) : [], coins: Math.max(0, Math.min(1e6, Number(v.coins) || 0)), max: Math.max(0, Number(v.max) || 0) };
   if (!codes.EARLYTESTER) codes.EARLYTESTER = { items: ['capa-early-tester'], emotes: [], coins: 0, max: 0 };
   if (!codes.CHRISTMAS) codes.CHRISTMAS = { items: ['capa-aurora-navidena'], emotes: [], coins: 0, max: 0 }; // noticia de Navidad 2026
-  admin = { coins: lowerKeys(a.coins), grants: lowerKeys(a.grants), codes };
+  admin = { coins: lowerKeys(a.coins), grants: lowerKeys(a.grants), codes, plus: lowerKeys(a.plus) };
 }
+
+// ---------- Bonth+ ----------
+// admin.json "plus": { nombre: valor }. Valor puede ser:
+//   "permanente"                 -> para siempre
+//   "2027-01-12"                 -> hasta esa fecha (se quita sola)
+//   { "meses": 1 } / { "dias": 15 } -> ese tiempo contado desde que el servidor lo ve por primera vez
+//   { "desde": "2026-12-12", "hasta": "2027-01-12" } (o "hasta": "permanente")
+// El servidor recuerda cuando empezo cada uno (state.plusStart) para el color del + (cambia cada mes, 12 colores).
+const DAY = 864e5, MONTH = 30 * DAY;
+function plusOf(k) {
+  const v = admin.plus[k];
+  if (v === undefined || v === null || v === false || v === '') return { active: false };
+  const ps = state.plusStart ||= {};
+  if (!ps[k]) { ps[k] = Date.now(); saveState(); }
+  let since = ps[k], until = null;
+  const perm = x => typeof x === 'string' && /^(perm|siempre|forever|true)/i.test(x.trim());
+  if (v === true || perm(v)) until = null;
+  else if (typeof v === 'string') { until = Date.parse(v.length === 10 ? v + 'T23:59:59Z' : v); if (!Number.isFinite(until)) return { active: false }; }
+  else if (typeof v === 'object') {
+    if (v.desde || v.since) { const d = Date.parse(v.desde || v.since); if (Number.isFinite(d)) since = d; }
+    const h = v.hasta ?? v.until;
+    if (h !== undefined) { if (perm(h)) until = null; else { until = Date.parse(String(h).length === 10 ? h + 'T23:59:59Z' : h); if (!Number.isFinite(until)) return { active: false }; } }
+    else if (v.meses || v.months) until = since + Math.max(0, Number(v.meses || v.months)) * MONTH;
+    else if (v.dias || v.days) until = since + Math.max(0, Number(v.dias || v.days)) * DAY;
+    else if (v.permanente || v.permanent) until = null;
+  }
+  if (until !== null && Date.now() > until) return { active: false, expired: true };
+  const months = Math.max(1, Math.min(12, Math.floor((Date.now() - since) / MONTH) + 1));
+  return { active: true, months, since, until, permanent: until === null };
+}
+const PLUS_DISCOUNT = 0.15, PLUS_WHEEL = 16, FREE_EVERY = 14 * DAY;
+const wheelMax = k => plusOf(k).active ? PLUS_WHEEL : 8;
+// Cosmeticos solo de Bonth+ (store.json "plus.exclusive") y el regalo cada 2 semanas (store.json "plus.biweekly", en orden).
+const plusExclusive = () => Array.isArray(STORE.plus && STORE.plus.exclusive) ? STORE.plus.exclusive.map(String) : [];
 setAdmin({});
 const gh = (method, body) => fetch(`https://api.github.com/gists/${GIST_ID}`, { method, signal: AbortSignal.timeout(10000),
   headers: { Authorization: `Bearer ${GH_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'bonth-server', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -105,7 +139,7 @@ let saveTimer = null;
 function saveState() {
   try { fs.writeFileSync(STATE_FILE, JSON.stringify(state)); } catch {}
   if (!(GIST_ID && GH_TOKEN) || saveTimer) return;
-  saveTimer = setTimeout(async () => { saveTimer = null; try { const r = await gh('PATCH', { files: { 'state.json': { content: JSON.stringify(state, null, 1) } } }); if (!r.ok) console.log('No se pudo guardar en el Gist', r.status); } catch (e) { console.log('No se pudo guardar en el Gist', e.message); } }, 8000);
+  saveTimer = setTimeout(async () => { saveTimer = null; try { const r = await gh('PATCH', { files: { 'state.json': { content: JSON.stringify(state, null, 1) }, 'balances.json': { content: JSON.stringify(balances(), null, 1) } } }); if (!r.ok) console.log('No se pudo guardar en el Gist', r.status); } catch (e) { console.log('No se pudo guardar en el Gist', e.message); } }, 8000);
 }
 const ready = loadData(true).then(() => {
   // codigos y regalos viejos (codes.json de antes) pasan al estado nuevo
@@ -115,8 +149,16 @@ setInterval(() => loadData(false).catch(() => {}), 60000); // el owner edita adm
 const coinsOf = k => Math.max(0, (Number(admin.coins[k]) || 0) + (Number(state.codeCoins[k]) || 0) - (Number(state.spent[k]) || 0));
 const grantOf = k => {
   const a = admin.grants[k] || {}, b = state.bought[k] || {};
-  return { items: [...new Set([...(a.items || []), ...(b.items || [])])], emotes: [...new Set([...(a.emotes || []), ...(b.emotes || [])])] };
+  const px = plusOf(k).active ? plusExclusive() : [];
+  return { items: [...new Set([...(a.items || []), ...(b.items || []), ...px.filter(x => items.has(x))])], emotes: [...new Set([...(a.emotes || []), ...(b.emotes || []), ...px.filter(x => emoteMap.has(x))])] };
 };
+// Copia de solo lectura en el Gist (balances.json): cuantas monedas tiene cada jugador ahora, cuanto le diste y cuanto gasto.
+function balances() {
+  const names = new Set([...Object.keys(admin.coins), ...Object.keys(state.spent || {}), ...Object.keys(state.codeCoins || {})]);
+  const out = { _ayuda: 'Solo para ver (lo escribe el servidor). Para dar monedas edita admin.json > coins.', actualizado: new Date().toISOString(), jugadores: {} };
+  for (const k of [...names].sort()) out.jugadores[(state.seen && state.seen[k] && state.seen[k].name) || k] = { tiene: coinsOf(k), dadas: Number(admin.coins[k]) || 0, deCodigos: Number(state.codeCoins[k]) || 0, gastadas: Number(state.spent[k]) || 0, plus: plusOf(k).active };
+  return out;
+}
 const fails = new Map(); // nombre -> { n, at } intentos fallidos de codigos
 // Usuarios del cliente: el launcher pregunta /grants al abrir y cada 2 minutos; asi se sabe quien lo tiene y quien esta conectado.
 async function touch(k, name) {
@@ -157,7 +199,7 @@ function resolve(sel) {
     for (const c of it.cubes || []) if (cubes.length < 8000) cubes.push({ p: c.p, ...(c.v ? { v: c.v } : { f: c.f, t: c.t }), c: c.c, ...(it.slot === 'cape' ? { k: 1 } : c.k === 2 ? { k: 2 } : {}), ...(c.s ? { s: c.s } : {}), ...(c.b ? { b: c.b } : {}), ...(c.m ? { m: c.m } : {}), ...(c.n ? { a: c.a, n: c.n, ...(c.d ? { d: c.d } : {}) } : {}), ...(typeof c.x === 'string' && /^[a-z0-9-]{1,40}:\d{1,2}:\d{2,5}$/.test(c.x) ? { x: c.x } : {}) });
     if (it.particle) particle = it.particle;
   }
-  const em = sel.emotes.map(id => emoteMap.get(id)).filter(Boolean).slice(0, 8).map(e => ({ id: e.id, name: e.name, dur: e.dur, loop: !!e.loop, parts: e.parts }));
+  const em = sel.emotes.map(id => emoteMap.get(id)).filter(Boolean).slice(0, PLUS_WHEEL).map(e => ({ id: e.id, name: e.name, dur: e.dur, loop: !!e.loop, parts: e.parts }));
   return { cubes, particle, cape, emotes: em };
 }
 function lookOf(k) {
@@ -187,7 +229,8 @@ http.createServer(async (req, res) => {
         const l = lookOf(key(n)), e = emotes.get(key(n));
         const u = online.get(key(n)), isBonth = !!(l || e || (u && Date.now() - u.at < TTL * 5));
         if (!isBonth) continue;
-        out[key(n)] = { bonth: true, v: l ? l.v : 0, look: l && String(l.v) !== have[key(n)] ? l.look : undefined, emote: e && Date.now() - e.at < 60000 ? { id: e.id, age: Date.now() - e.at } : null };
+        const pl = plusOf(key(n));
+        out[key(n)] = { bonth: true, ...(pl.active ? { plus: pl.months } : {}), v: l ? l.v : 0, look: l && String(l.v) !== have[key(n)] ? l.look : undefined, emote: e && Date.now() - e.at < 60000 ? { id: e.id, age: Date.now() - e.at } : null };
       }
       return reply(200, { players: out });
     }
@@ -246,13 +289,68 @@ http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/social/')) {
       await touch(k, who.name);
       const so = state.social ||= { friends: {}, req: {}, chats: {}, read: {} };
-      so.friends ||= {}; so.req ||= {}; so.chats ||= {}; so.read ||= {};
+      so.friends ||= {}; so.req ||= {}; so.chats ||= {}; so.read ||= {}; so.groups ||= {}; so.gread ||= {};
       const nameOf = x => (state.seen[x] && state.seen[x].name) || x;
       const fr = x => (so.friends[x] ||= []);
       const pair = (a, c) => [a, c].sort().join('|');
       const isOn = x => { const o = online.get(x); return !!(o && Date.now() - o.at < 180000); };
       const target = key(b.name || '');
       const act = url.pathname.slice(8);
+      // ---------- Grupos ----------
+      const myGroups = () => Object.entries(so.groups).filter(([, g]) => g.members.includes(k));
+      const groupOut = ([id, g]) => { const rd = (so.gread[k] || {})[id] || 0, last = g.msgs[g.msgs.length - 1];
+        return { id, name: g.name, owner: nameOf(g.owner), members: g.members.map(nameOf), unread: g.msgs.filter(m => m.f !== k && m.f !== '*' && m.at > rd).length,
+          lastMsg: last ? { text: last.x.slice(0, 60), at: last.at, mine: last.f === k, from: last.f === '*' ? '' : nameOf(last.f) } : null }; };
+      const gName = n => String(n || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 32);
+      const sys = (g, text) => { g.msgs.push({ f: '*', x: text, at: Date.now() }); if (g.msgs.length > 300) g.msgs.splice(0, g.msgs.length - 300); };
+      if (act === 'groups') return reply(200, { groups: myGroups().map(groupOut).sort((a, c) => ((c.lastMsg || {}).at || 0) - ((a.lastMsg || {}).at || 0)) });
+      if (act.startsWith('group-')) {
+        if (act === 'group-create') {
+          if (myGroups().length >= 20) return reply(429, { error: 'demasiados grupos' });
+          const members = [...new Set((Array.isArray(b.members) ? b.members : []).map(key))].filter(x => RE.test(x) && fr(k).includes(x)).slice(0, 19);
+          if (!members.length) return reply(400, { error: 'elige amigos' });
+          const id = rnd(6), name = gName(b.name) || [who.name, ...members.map(nameOf)].join(', ').slice(0, 32);
+          so.groups[id] = { name, owner: k, members: [k, ...members], msgs: [], created: Date.now() };
+          sys(so.groups[id], who.name + ' creo el grupo');
+          saveState(); return reply(200, { ok: true, id });
+        }
+        const g = so.groups[String(b.id || '')];
+        if (!g || !g.members.includes(k)) return reply(404, { error: 'grupo no existe' });
+        const id = String(b.id);
+        if (act === 'group-history') {
+          (so.gread[k] ||= {})[id] = Date.now();
+          return reply(200, { messages: g.msgs.slice(-100).map(m => ({ mine: m.f === k, system: m.f === '*', from: m.f === '*' ? '' : nameOf(m.f), text: m.x, at: m.at })), members: g.members.map(nameOf), name: g.name, owner: nameOf(g.owner) });
+        }
+        if (act === 'group-send') {
+          const text = String(b.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 500);
+          if (!text) return reply(400, { error: 'vacio' });
+          if (g.msgs.filter(m => m.f === k && Date.now() - m.at < 10000).length >= 8) return reply(429, { error: 'vas muy rapido' });
+          g.msgs.push({ f: k, x: text, at: Date.now() }); if (g.msgs.length > 300) g.msgs.splice(0, g.msgs.length - 300);
+          (so.gread[k] ||= {})[id] = Date.now();
+          saveState(); return reply(200, { ok: true });
+        }
+        if (act === 'group-add') {
+          const t = key(b.name || '');
+          if (!RE.test(t) || !fr(k).includes(t)) return reply(400, { error: 'solo puedes agregar a tus amigos' });
+          if (g.members.includes(t)) return reply(409, { error: 'ya esta en el grupo' });
+          if (g.members.length >= 20) return reply(429, { error: 'grupo lleno' });
+          g.members.push(t); sys(g, who.name + ' agrego a ' + nameOf(t));
+          saveState(); return reply(200, { ok: true });
+        }
+        if (act === 'group-rename') {
+          const n = gName(b.name); if (!n) return reply(400, { error: 'nombre' });
+          g.name = n; sys(g, who.name + ' cambio el nombre a ' + n);
+          saveState(); return reply(200, { ok: true });
+        }
+        if (act === 'group-leave') {
+          g.members = g.members.filter(x => x !== k);
+          if (!g.members.length) delete so.groups[id];
+          else { if (g.owner === k) g.owner = g.members[0]; sys(g, who.name + ' salio del grupo'); }
+          if (so.gread[k]) delete so.gread[k][id];
+          saveState(); return reply(200, { ok: true });
+        }
+        return reply(404, { error: 'no existe' });
+      }
       if (act === 'list') {
         const mine = fr(k), rd = so.read[k] || {};
         const friends = mine.map(x => { const o = online.get(x), msgs = so.chats[pair(k, x)] || [], lastMsg = msgs[msgs.length - 1];
@@ -260,7 +358,7 @@ http.createServer(async (req, res) => {
             unread: msgs.filter(m => m.f === x && m.at > (rd[x] || 0)).length, lastMsg: lastMsg ? { text: lastMsg.x.slice(0, 60), at: lastMsg.at, mine: lastMsg.f === k } : null }; })
           .sort((a, c) => (c.online - a.online) || a.name.localeCompare(c.name));
         const incoming = (so.req[k] || []).map(nameOf), outgoing = Object.entries(so.req).filter(([to, list]) => list.includes(k)).map(([to]) => nameOf(to));
-        return reply(200, { friends, incoming, outgoing, online: friends.filter(f => f.online).length });
+        return reply(200, { friends, incoming, outgoing, online: friends.filter(f => f.online).length, groups: myGroups().map(groupOut) });
       }
       if (!RE.test(b.name || '') || target === k) return reply(400, { error: 'nombre invalido' });
       if (act === 'request') {
@@ -311,12 +409,31 @@ http.createServer(async (req, res) => {
       const okItem = id => { const it = items.get(id); return !!it && (!it.excl || own || gr.items.includes(id)); };
       const okEmote = id => { const e = emoteMap.get(id); return !!e && (!e.excl || own || gr.emotes.includes(id)); };
       for (const [slot, id] of Object.entries(b.equipped && typeof b.equipped === 'object' ? b.equipped : {}).slice(0, 8)) if (typeof id === 'string' && okItem(id)) eq[String(slot).slice(0, 12)] = id;
-      const em = (Array.isArray(b.emotes) ? b.emotes : []).filter(id => typeof id === 'string' && okEmote(id)).slice(0, 8);
+      const em = (Array.isArray(b.emotes) ? b.emotes : []).filter(id => typeof id === 'string' && okEmote(id)).slice(0, wheelMax(k));
       if (selections.size > 5000) selections.delete(selections.keys().next().value);
       selections.set(k, { equipped: eq, emotes: em, v: counter++ });
       return reply(200, { ok: true, items: Object.keys(eq).length, emotes: em.length });
     }
-    if (url.pathname === '/grants') { await touch(k, who.name); return reply(200, { ...grantOf(k), owner: OWNERS.has(k), coins: coinsOf(k) }); }
+    if (url.pathname === '/grants') {
+      await touch(k, who.name);
+      const p = plusOf(k), last = (state.plusFree || {})[k] || 0;
+      return reply(200, { ...grantOf(k), owner: OWNERS.has(k), coins: coinsOf(k), plus: p.active ? { months: p.months, until: p.until, permanent: p.permanent, nextFree: Math.max(0, last + FREE_EVERY - Date.now()) } : null, wheel: wheelMax(k), discount: p.active ? PLUS_DISCOUNT : 0 });
+    }
+    // Bonth+: un cosmetico gratis cada 2 semanas (de la lista store.json plus.biweekly, el siguiente que no tengas)
+    if (url.pathname === '/plus/free') {
+      await ready;
+      const p = plusOf(k);
+      if (!p.active) return reply(403, { error: 'sin plus' });
+      const pf = state.plusFree ||= {}, last = pf[k] || 0;
+      if (Date.now() - last < FREE_EVERY) return reply(429, { error: 'aun no', wait: last + FREE_EVERY - Date.now() });
+      const pool = (Array.isArray(STORE.plus && STORE.plus.biweekly) ? STORE.plus.biweekly : []).map(String), g = grantOf(k);
+      const id = pool.find(x => (items.has(x) && !g.items.includes(x)) || (emoteMap.has(x) && !g.emotes.includes(x)));
+      if (!id) return reply(404, { error: 'pronto' });
+      const bt = state.bought[k] ||= { items: [], emotes: [] };
+      if (items.has(id)) bt.items = [...new Set([...bt.items, id])]; else bt.emotes = [...new Set([...bt.emotes, id])];
+      pf[k] = Date.now(); saveState();
+      return reply(200, { ok: true, id, ...grantOf(k) });
+    }
     if (url.pathname === '/buy') {
       await ready;
       const id = String(b.id || ''), g = grantOf(k), own = OWNERS.has(k);
@@ -329,6 +446,7 @@ http.createServer(async (req, res) => {
       addI = addI.filter(x => !g.items.includes(x)); addE = addE.filter(x => !g.emotes.includes(x));
       if (!addI.length && !addE.length) return reply(409, { error: 'ya lo tienes' });
       if (!Number.isFinite(price) || price < 0) return reply(400, { error: 'precio' });
+      if (plusOf(k).active && price > 0) price = Math.ceil(price * (1 - PLUS_DISCOUNT)); // Bonth+: 15% menos
       if (!own && coinsOf(k) < price) return reply(402, { error: 'no te alcanza', coins: coinsOf(k), price });
       const bt = state.bought[k] ||= { items: [], emotes: [] };
       bt.items = [...new Set([...bt.items, ...addI])]; bt.emotes = [...new Set([...bt.emotes, ...addE])];
@@ -358,7 +476,7 @@ http.createServer(async (req, res) => {
       // solo el owner: quien tiene el cliente, quien esta conectado ahora y sus monedas
       if (!OWNERS.has(k)) return reply(403, { error: 'solo el owner' });
       await ready; const now = Date.now();
-      const users = Object.entries(state.seen || {}).map(([uk, v]) => { const o = online.get(uk); return { name: v.name, first: v.first, last: Math.max(v.last, o ? o.at : 0), online: !!(o && now - o.at < 180000), playing: o && now - o.at < 180000 ? o.playing : null, coins: coinsOf(uk), items: grantOf(uk).items.length }; })
+      const users = Object.entries(state.seen || {}).map(([uk, v]) => { const o = online.get(uk); return { name: v.name, first: v.first, last: Math.max(v.last, o ? o.at : 0), online: !!(o && now - o.at < 180000), playing: o && now - o.at < 180000 ? o.playing : null, coins: coinsOf(uk), items: grantOf(uk).items.length, plus: plusOf(uk).active }; })
         .sort((a, b) => (b.online - a.online) || (b.last - a.last));
       return reply(200, { total: users.length, online: users.filter(u => u.online).length, users });
     }

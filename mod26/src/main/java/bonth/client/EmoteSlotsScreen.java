@@ -12,7 +12,9 @@ import java.util.List;
  */
 public class EmoteSlotsScreen extends PanelScreen {
     private static final int LX = 10, LW = 96, GX = 114, CARD_W = 90, CARD_H = 104, GAP = 6, COLS = 3, TOP = 36, BOTTOM = PH - 10;
-    private static final int RX = 404, RW = 126, SLOT_W = 56, SLOT_H = 52;
+    private static final int RX = 404, RW = 126, SLOT_W = 56;
+    /** Alto de cada espacio: 52 con 8 espacios, 26 con los 16 de Bonth+. */
+    private static int SLOT_H = 52;
     private String cat = "";
     private int sel = -1;
     private String hoverId = "", big = "";
@@ -37,13 +39,13 @@ public class EmoteSlotsScreen extends PanelScreen {
 
     private Closet.Emo find(String id) { for (Closet.Emo e : Closet.EMOTES) if (e.id().equals(id)) return e; return null; }
 
-    private int slotOf(String id) { for (int i = 0; i < 8; i++) if (Closet.SLOTS8[i].equals(id)) return i; return -1; }
+    private int slotOf(String id) { for (int i = 0; i < Closet.MAX; i++) if (Closet.SLOTS8[i].equals(id)) return i; return -1; }
 
     private static int slotX(int i) { return RX + 4 + (i % 2) * (SLOT_W + 4); }
     private static int slotY(int i) { return TOP + 14 + (i / 2) * (SLOT_H + 4); }
 
     private int slotAt(double px, double py) {
-        for (int i = 0; i < 8; i++) if (Draw.in(px, py, slotX(i), slotY(i), SLOT_W, SLOT_H)) return i;
+        for (int i = 0; i < Closet.MAX; i++) if (Draw.in(px, py, slotX(i), slotY(i), SLOT_W, SLOT_H)) return i;
         return -1;
     }
 
@@ -112,15 +114,25 @@ public class EmoteSlotsScreen extends PanelScreen {
         // ---- Rueda de 8 espacios ----
         Draw.round(c, RX, TOP - 8, RW, BOTTOM - TOP + 8, 8, 0xFF14161F);
         Draw.center(c, "TU RUEDA", RX + RW / 2, TOP - 3, accent);
+        SLOT_H = Closet.MAX > 8 ? 26 : 52;
+        boolean compact = Closet.MAX > 8;
         int over = dragging ? slotAt(mx, my) : -1;
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < Closet.MAX; i++) {
             int sx = slotX(i), sy = slotY(i);
             String id = Closet.SLOTS8[i];
             boolean on = i == sel, hv = Draw.in(mx, my, sx, sy, SLOT_W, SLOT_H) && free;
             boolean lifted = dragging && pressMode == 2 && pressSlot == i;
             Draw.round(c, sx, sy, SLOT_W, SLOT_H, 7, i == over ? Draw.alpha(accent, 0x55) : on ? 0xFF2A3A5C : hv ? 0xFF222637 : 0xFF1A1E2D);
             if (on || i == over) Draw.border(c, sx, sy, SLOT_W, SLOT_H, accent);
-            Draw.textShadow(c, String.valueOf(i + 1), sx + 4, sy + 4, 0xFF6A6F80);
+            if (!compact) Draw.textShadow(c, String.valueOf(i + 1), sx + 4, sy + 4, 0xFF6A6F80);
+            if (compact) {
+                if (!id.isEmpty() && !lifted) {
+                    Closet.Emo e = find(id);
+                    if (!Skins.drawThumb(c, "emo-" + id, sx + 2, sy + 2, 22, 22)) Icons.dance(c, sx + 5, sy + 5, 16, accent);
+                    Draw.textShadow(c, Draw.trim(Tr.t(e == null ? id : e.name()), SLOT_W - 28), sx + 26, sy + 9, -1);
+                } else if (id.isEmpty()) Draw.textShadow(c, String.valueOf(i + 1), sx + SLOT_W / 2 - 3, sy + 9, 0xFF3A3F52);
+                continue;
+            }
             if (!id.isEmpty() && !lifted) {
                 Closet.Emo e = find(id);
                 String nm = e == null ? id : e.name();
@@ -185,11 +197,11 @@ public class EmoteSlotsScreen extends PanelScreen {
         int at = slotOf(e.id());
         if (at >= 0) { Closet.setSlot(at, ""); return; }
         int to = sel;
-        if (to < 0) for (int i = 0; i < 8; i++) if (Closet.SLOTS8[i].isEmpty()) { to = i; break; }
+        if (to < 0) for (int i = 0; i < Closet.MAX; i++) if (Closet.SLOTS8[i].isEmpty()) { to = i; break; }
         if (to < 0) { say("La rueda esta llena: elige un espacio y se reemplaza."); return; }
         Closet.setSlot(to, e.id());
         sel = -1;
-        for (int i = 0; i < 8; i++) if (Closet.SLOTS8[i].isEmpty()) { sel = i; break; }
+        for (int i = 0; i < Closet.MAX; i++) if (Closet.SLOTS8[i].isEmpty()) { sel = i; break; }
     }
 
     // ---------- Entrada: clic, arrastre y soltar ----------

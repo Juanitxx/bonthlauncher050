@@ -545,3 +545,30 @@ textarea{font:inherit;color:var(--t);background:rgba(8,9,13,.8);border:1px solid
 .pack.disabled{cursor:default;opacity:.55;filter:saturate(.6)}.pack.disabled:hover{transform:none}
 .ptag.soonTag{background:#3a3f52;color:#cfd3de}
 .howBuy.soon{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+
+/* ---------- Bonth+ ---------- */
+.plusIcon{position:relative;display:inline-flex;width:var(--ps);height:var(--ps);flex:none}
+.plusIcon img{width:100%;height:100%;border-radius:22%}
+.plusIcon b{position:absolute;right:-28%;top:-30%;font-size:calc(var(--ps)*.72);line-height:1;font-weight:900;color:var(--pc);text-shadow:0 0 6px rgba(0,0,0,.7),0 1px 0 #000}
+.plusIcon.rainbow b{background:linear-gradient(90deg,#ff4d4d,#ffd23f,#7cff6b,#39c5ff,#9b5cff,#ff5ce1);-webkit-background-clip:text;background-clip:text;color:transparent;animation:plusHue 3s linear infinite}
+@keyframes plusHue{to{filter:hue-rotate(360deg)}}
+.plusBanner{display:flex;align-items:center;gap:20px;padding:18px 24px;border-radius:20px;cursor:pointer;margin-bottom:18px;background:linear-gradient(100deg,rgba(155,92,255,.22),rgba(57,197,255,.08));border:1px solid rgba(155,92,255,.4)}
+.plusBanner>div:nth-child(2){flex:1}.plusBanner:hover{filter:brightness(1.1)}.plusBanner h3{margin:0 0 4px;font-size:20px}
+.plusLogo{padding:6px 14px 0 4px}
+.plusTxt{color:#b98cff;margin-left:2px;font-weight:900}
+.plusDlg{padding:24px;width:min(620px,90vw);display:flex;flex-direction:column;gap:14px}
+.plusHead{display:flex;align-items:center;gap:22px}.plusHead h2{margin:0;font-size:28px}
+.plusStatus{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:12px;background:rgba(155,92,255,.14);border:1px solid rgba(155,92,255,.35)}
+.plusPerks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.plusPerk{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.05)}
+.plusMonths{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.plusMonth{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px 6px;border-radius:12px;background:rgba(255,255,255,.04)}
+.plusMonth.on{outline:2px solid #b98cff}
+.priceTag.plusPrice .plusMini{font-style:normal;font-size:10px;font-weight:800;padding:1px 5px;border-radius:6px;background:#9b5cff;color:#fff;margin-left:4px}
+/* ---------- Grupos ---------- */
+.grAvatar{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-weight:800;background:var(--accent,#e0261b);color:#fff;flex:none}
+.grNew{margin:4px 0 8px;align-self:flex-start}
+.grPick{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.grPick input[type=checkbox]{width:16px;height:16px}
+.msgSys{align-self:center;font-size:11.5px;opacity:.55;padding:2px 0}
+.msgFrom{font-style:normal;font-size:11px;font-weight:700;color:#8ec5ff}

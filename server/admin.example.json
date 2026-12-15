@@ -6,11 +6,38 @@
   },
   "grants": {
     "_ayuda": "Cosmeticos o emotes regalados directo a un jugador, sin codigo.",
-    "NombreDeJugador": { "items": ["capa-rosa"], "emotes": ["jamal"] }
+    "NombreDeJugador": {
+      "items": [
+        "capa-rosa"
+      ],
+      "emotes": [
+        "jamal"
+      ]
+    }
   },
   "codes": {
     "_ayuda": "CODIGO: lo que da. max = cuantas personas lo pueden usar (0 = sin limite). coins = Bonth Coins que regala.",
-    "EARLYTESTER": { "items": ["capa-early-tester"], "emotes": [], "coins": 0, "max": 0 },
-    "NAVIDAD500": { "items": [], "emotes": [], "coins": 500, "max": 50 }
+    "EARLYTESTER": {
+      "items": [
+        "capa-early-tester"
+      ],
+      "emotes": [],
+      "coins": 0,
+      "max": 0
+    },
+    "NAVIDAD500": {
+      "items": [],
+      "emotes": [],
+      "coins": 500,
+      "max": 50
+    }
+  },
+  "plus": {
+    "_ayuda": "Bonth+: nombre -> cuanto tiempo. \"permanente\" = para siempre; \"2027-01-12\" = hasta esa fecha; {\"meses\": 1} o {\"dias\": 15} = desde que el servidor lo lee; {\"desde\": \"2026-12-12\", \"hasta\": \"2027-01-12\"}. Para quitarlo antes, borra la linea.",
+    "NombreMensual": {
+      "meses": 1
+    },
+    "NombrePermanente": "permanente",
+    "NombreHastaFecha": "2027-01-12"
   }
 }

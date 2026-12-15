@@ -84,7 +84,7 @@ public class Config {
             JsonObject o = f.exists() ? json(f) : null;
             if (o == null) o = new JsonObject();
             o.addProperty("music", data.music); o.addProperty("musicVolume", data.musicVolume);
-            o.addProperty("emoteSound", data.emoteSound); o.addProperty("emoteVolume", data.emoteVolume);
+            o.addProperty("emoteSound", data.emoteSound); o.addProperty("msgNotify", data.msgNotify); o.addProperty("emoteVolume", data.emoteVolume);
             Files2.write(f, o.toString());
             launcherStamp = f.lastModified();
         } catch (Exception ignored) {}
@@ -103,6 +103,7 @@ public class Config {
             if (o.has("music")) data.music = o.get("music").getAsBoolean();
             if (o.has("musicVolume")) data.musicVolume = Math.max(0f, Math.min(1f, o.get("musicVolume").getAsFloat()));
             if (o.has("emoteSound")) data.emoteSound = o.get("emoteSound").getAsBoolean();
+            if (o.has("msgNotify")) data.msgNotify = o.get("msgNotify").getAsBoolean();
             if (o.has("emoteVolume")) data.emoteVolume = Math.max(0f, Math.min(1f, o.get("emoteVolume").getAsFloat()));
             MenuMusic.applyVolume();
         } catch (Exception e) { System.err.println("[Bonth] bonth-settings.json: " + e); }

@@ -14,6 +14,7 @@ public class Notify {
     private static final ArrayDeque<Toast> QUEUE = new ArrayDeque<>();
     private static Map<String, Integer> lastUnread;
     private static Set<String> lastIncoming;
+    private static Map<String, Integer> lastGroups;
     private static long lastSeen;
     private static int ticks;
 
@@ -25,16 +26,22 @@ public class Notify {
         Map<String, Integer> now = new HashMap<>();
         for (Social.Friend f : Social.friends) now.put(f.name(), f.unread());
         Set<String> inc = new HashSet<>(Social.incoming);
+        Map<String, Integer> gnow = new HashMap<>();
+        for (Social.Group g : Social.groups) gnow.put(g.id(), g.unread());
         if (lastUnread != null) {
             boolean chatOpen = Bonth26.screen(mc) instanceof SocialScreen;
             for (Social.Friend f : Social.friends) {
                 int before = lastUnread.getOrDefault(f.name(), 0);
                 if (!chatOpen && f.unread() > before && f.lastMsg() != null && !f.lastMine()) QUEUE.add(new Toast(Tr.t("Mensaje de") + " " + f.name(), f.lastMsg(), System.currentTimeMillis()));
             }
+            for (Social.Group g : Social.groups) {
+                int before = lastGroups == null ? 0 : lastGroups.getOrDefault(g.id(), 0);
+                if (!chatOpen && g.unread() > before && g.lastMsg() != null && !g.lastMine()) QUEUE.add(new Toast(Tr.t("Mensaje en") + " " + g.name(), (g.lastFrom().isEmpty() ? "" : g.lastFrom() + ": ") + g.lastMsg(), System.currentTimeMillis()));
+            }
             for (String n : inc) if (!lastIncoming.contains(n)) QUEUE.add(new Toast(Tr.t("Solicitud de amistad de") + " " + n, "", System.currentTimeMillis()));
             while (QUEUE.size() > 3) QUEUE.poll();
         }
-        lastUnread = now; lastIncoming = inc;
+        lastUnread = now; lastIncoming = inc; lastGroups = gnow;
     }
 
     public static void render(GuiGraphicsExtractor c, int W, int H) {
