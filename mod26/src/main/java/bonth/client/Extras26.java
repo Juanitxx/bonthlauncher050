@@ -63,7 +63,7 @@ final class Extras26 {
             Object listener = Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[] { iface }, (p, m, a) -> {
                 if (m.getDeclaringClass() == Object.class) return switch (m.getName()) { case "hashCode" -> System.identityHashCode(p); case "equals" -> p == a[0]; default -> "BonthListener"; };
                 Object msg = a[0];
-                try { if (msg instanceof Component c) { Hooks.hit("system"); return Badge.hide(c); } } catch (Throwable t) { }
+                try { if (msg instanceof Component c) { Hooks.hit("system"); Pvp.onChat(c.getString()); return Badge.hide(c); } } catch (Throwable t) { }
                 return msg;
             });
             // Event es la clase publica; ArrayBackedEvent (la real) no lo es y da IllegalAccessException.

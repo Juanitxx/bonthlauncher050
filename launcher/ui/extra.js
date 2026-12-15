@@ -166,6 +166,7 @@ async function settingsCat(c) {
     out.push(sect(t('set.quitClose'), t('set.quitCloseDesc'), check(t('set.quitClose2'), 'quitOnClose')));
     if (s.showOnClose === undefined) s.showOnClose = true;
     out.push(sect(t('set.showClose'), t('set.showCloseDesc'), check(t('set.showClose2'), 'showOnClose')));
+    out.push(sect(t('set.emoteSound'), '', check(t('set.emoteSound'), 'emoteSound'), slider(t('set.emoteVolume'), 'emoteVolume', 0, 1, v => Math.round(v * 100) + '%')));
   }
   if (c === 'general') {
     out.push(sect(t('web.setTitle'), t('web.setDesc'), webCodeBox()));
@@ -192,7 +193,7 @@ async function settingsCat(c) {
     if (s.allowRequests === undefined) s.allowRequests = true;
     out.push(sect(t('set.allowReq'), '', check(t('set.allowReq2'), 'allowRequests')));
   }
-  if (c === 'look') out.push(sect(t('set.color'), t('set.colorHelp'), colorRow()), sect(t('set.effects'), '', check(t('set.snow'), 'snow')));
+  if (c === 'look') out.push(sect(t('set.color'), t('set.colorHelp'), colorRow()), ...(XMAS ? [sect(t('set.effects'), '', check(t('set.snow'), 'snow'))] : []));
   if (c === 'codes') out.push(...await codesCards());
   if (c === 'discord') {
     if (s.discordRpc === undefined) s.discordRpc = true;

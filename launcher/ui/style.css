@@ -58,16 +58,17 @@ h2{font-size:24px}h3{font-size:17px}h4{font-size:13px;color:var(--m);font-weight
   background:radial-gradient(circle at 85% 8%,rgba(255,236,170,.55),rgba(255,236,170,0) 18%),radial-gradient(circle at 85% 10%,rgba(214,48,64,.35),transparent 55%),
    linear-gradient(180deg,rgba(10,30,52,.86) 0%,rgba(18,52,70,.78) 62%,rgba(24,70,66,.82) 100%)}
 .hero>*{position:relative;z-index:1}
-/* Navidad: nieve (2 capas, solo se mueve el fondo) y colinas con pinos abajo */
-.hero::before,.hero::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+/* Navidad: nieve (2 capas, solo se mueve el fondo) y colinas con pinos abajo. Solo con <body class="xmas"> (XMAS en app.js). */
+body.xmas .hero::before,body.xmas .hero::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
   background-image:radial-gradient(2.2px 2.2px at 20px 30px,#fff,transparent),radial-gradient(1.8px 1.8px at 90px 120px,#fff,transparent),radial-gradient(2.6px 2.6px at 160px 70px,#fff,transparent),radial-gradient(1.6px 1.6px at 230px 190px,#fff,transparent),radial-gradient(2px 2px at 300px 20px,#fff,transparent);
   background-size:320px 240px;opacity:.85;animation:snowA 14s linear infinite}
-.hero::after{background-size:210px 170px;opacity:.55;animation:snowB 9s linear infinite}
+body.xmas .hero::after{background-size:210px 170px;opacity:.55;animation:snowB 9s linear infinite}
 @keyframes snowA{to{background-position:-40px 240px}}
 @keyframes snowB{to{background-position:30px 170px}}
-.hero .xmasHills{position:absolute;left:0;right:0;bottom:0;height:70px;z-index:0;pointer-events:none;
+.hero .xmasHills,.hero .xmasLights{display:none}
+body.xmas .hero .xmasHills{display:block;position:absolute;left:0;right:0;bottom:0;height:70px;z-index:0;pointer-events:none;
   background:radial-gradient(120% 100% at 20% 120%,#eef6fb 52%,transparent 53%),radial-gradient(110% 100% at 80% 130%,#dfeaf3 55%,transparent 56%)}
-.hero .xmasLights{position:absolute;left:0;right:0;top:0;height:10px;z-index:1;pointer-events:none;
+body.xmas .hero .xmasLights{display:block;position:absolute;left:0;right:0;top:0;height:10px;z-index:1;pointer-events:none;
   background:repeating-linear-gradient(90deg,#ff4d5e 0 10px,#ffd25e 10px 20px,#5ee08a 20px 30px,#5ec8ff 30px 40px);opacity:.75;border-radius:0 0 8px 8px;mask:radial-gradient(circle at 10px 0,#000 6px,transparent 7px) 0 0/20px 100%;-webkit-mask:radial-gradient(circle at 10px 0,#000 6px,transparent 7px) 0 0/20px 100%}
 .tag{color:var(--a);font-weight:800;letter-spacing:4px;font-size:12px}.heroText h1{font-size:40px;margin:6px 0}
 .launchRow{display:flex;gap:12px;align-items:center}
@@ -225,7 +226,7 @@ select option{background:#12141b;color:var(--t)}
 .pickList{max-height:230px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 10px;padding:6px;background:rgba(0,0,0,.2);border-radius:12px}
 .pickList label.inline{font-size:13px}.codeList{display:flex;flex-direction:column;gap:8px}
 
-/* Barra de descarga grande con el porcentaje dentro (franjas navidenas que se mueven) */
+/* Barra de descarga grande con el porcentaje dentro (franjas que se mueven) */
 .bigBar{position:relative;width:100%;height:30px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);overflow:hidden;box-shadow:inset 0 2px 6px rgba(0,0,0,.4)}
 .bigBar i{position:absolute;left:0;top:0;bottom:0;width:4%;border-radius:99px;transition:width .35s ease;
   background:repeating-linear-gradient(-45deg,#e0261b 0 12px,#ff5a4a 12px 24px);background-size:34px 34px;animation:barMove 1s linear infinite;

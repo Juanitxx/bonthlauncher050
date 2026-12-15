@@ -31,9 +31,12 @@ public class HudEditorScreen extends BScreen {
         int cx = width / 2, cy = height / 2;
         Draw.logo(c, cx - 28, cy - 78, 56);
         Draw.center(c, "BONTH CLIENT", cx, cy - 16, -1);
+        button(c, mx, my, cx - 82, cy, 36, 28, "", 0xCC1B1E2A, () -> Bonth26.open(client, new EmoteSlotsScreen(this)));
+        Icons.dance(c, cx - 72, cy + 6, 16, 0xFFE8EAF2);
         button(c, mx, my, cx - 42, cy, 84, 28, "MODS", 0xCC1B1E2A, () -> Bonth26.open(client, new ModMenuScreen(this)));
         button(c, mx, my, cx + 46, cy, 36, 28, "", 0xCC1B1E2A, () -> Bonth26.open(client, new CosmeticsScreen(this)));
         Icons.shirt(c, cx + 56, cy + 6, 16, 0xFFE8EAF2);
+        Draw.center(c, "Emotes", cx - 64, cy + 32, 0xFFA8ACC0);
         Draw.center(c, "Cosmeticos", cx + 64, cy + 32, 0xFFA8ACC0);
         Module hover = null;
         for (Module m : Module.values()) {

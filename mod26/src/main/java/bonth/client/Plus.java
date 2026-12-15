@@ -8,9 +8,13 @@ public final class Plus {
     /** Meses de Bonth+ de un jugador (0 = no tiene). */
     public static int months(String name) {
         if (name == null || name.isEmpty()) return 0;
-        if (name.equalsIgnoreCase(Looks.myName)) return Looks.myPlus;
         Looks.Remote r = Looks.REMOTE.get(name.toLowerCase());
-        return r == null ? 0 : r.plus;
+        int remote = r == null ? 0 : r.plus;
+        // Tu propio nombre: lo que dice el launcher (bonth-look.json) o, si no lo trae, lo que diga el servidor
+        String self = "";
+        try { self = net.minecraft.client.Minecraft.getInstance().getUser().getName(); } catch (Throwable t) { }
+        if (name.equalsIgnoreCase(Looks.myName) || name.equalsIgnoreCase(self)) return Math.max(Looks.myPlus, remote);
+        return remote;
     }
 
     /** Color RGB del + para esos meses. */

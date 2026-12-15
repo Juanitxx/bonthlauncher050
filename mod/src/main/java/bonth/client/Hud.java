@@ -47,6 +47,7 @@ public class Hud {
         Waypoints.render(c);
         HitRange.render(c);
         Hitboxes.render(c);
+        Pvp.render(c);
         Capturas.render(c);
         Notify.render(c, mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
     }
@@ -163,6 +164,7 @@ public class Hud {
                 long mins = Stats.joinedAt == 0 ? 0 : (System.currentTimeMillis() - Stats.joinedAt) / 60000;
                 lines.add(String.format("%dh %02dm", mins / 60, mins % 60));
             }
+            case TPS -> lines.add(Pvp.tpsText());
             case SERVER -> lines.add(mc.getCurrentServerEntry() == null ? "Un jugador" : mc.getCurrentServerEntry().address);
             case CLOCK -> lines.add(LocalTime.now().format(DateTimeFormatter.ofPattern(m.flag("h24") ? "HH:mm" : "hh:mm a")));
             case MEMORY -> {

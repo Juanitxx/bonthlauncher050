@@ -53,7 +53,8 @@ public class Hud {
         if (Module.SATURATION.on()) saturationBar(c, mc);
         Waypoints.render(c);
         HitRange.render(c);
-        Hitbox26.set(mc, Module.HITBOX.on());
+        Hitboxes.render(c);
+        try { Pvp.render(c); } catch (Throwable t) { }
         Capturas26.render(c, mc);
         Notify.render(c, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
     }
@@ -179,6 +180,7 @@ public class Hud {
                 long mins = Stats.joinedAt == 0 ? 0 : (System.currentTimeMillis() - Stats.joinedAt) / 60000;
                 lines.add(String.format("%dh %02dm", mins / 60, mins % 60));
             }
+            case TPS -> lines.add(Pvp.tpsText());
             case SERVER -> {
                 Object ip = R26.field(mc.getCurrentServer(), "ip");
                 lines.add(ip == null ? "Un jugador" : ip.toString());

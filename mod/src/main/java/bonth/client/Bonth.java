@@ -30,7 +30,7 @@ public class Bonth implements ClientModInitializer {
         zoomKey = KeyBindingHelper.registerKeyBinding(Compat.key("Zoom", GLFW.GLFW_KEY_C));
         lookKey = KeyBindingHelper.registerKeyBinding(Compat.key("Free look", GLFW.GLFW_KEY_V));
         stopwatchKey = KeyBindingHelper.registerKeyBinding(Compat.key("Cronometro", GLFW.GLFW_KEY_UNKNOWN));
-        emoteKey = Compat.key("Emotes", GLFW.GLFW_KEY_UNKNOWN); // sin registrar: los emotes se quitaron
+        emoteKey = KeyBindingHelper.registerKeyBinding(Compat.key("Emotes", GLFW.GLFW_KEY_B));
         wpMenuKey = KeyBindingHelper.registerKeyBinding(Compat.key("Waypoints (menu)", GLFW.GLFW_KEY_M));
         wpAddKey = KeyBindingHelper.registerKeyBinding(Compat.key("Marcar waypoint (tecla 1)", GLFW.GLFW_KEY_UNKNOWN));
         wpModKey = KeyBindingHelper.registerKeyBinding(Compat.key("Marcar waypoint (tecla 2)", GLFW.GLFW_KEY_UNKNOWN));
@@ -38,15 +38,15 @@ public class Bonth implements ClientModInitializer {
         shotCopyKey = KeyBindingHelper.registerKeyBinding(Compat.key("Captura: copiar", GLFW.GLFW_KEY_F7));
         shotDelKey = KeyBindingHelper.registerKeyBinding(Compat.key("Captura: borrar", GLFW.GLFW_KEY_F8));
         chatCopyKey = KeyBindingHelper.registerKeyBinding(Compat.key("Copiar chat", GLFW.GLFW_KEY_END));
-        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> { if (!overlay) Capturas.addChat(message.getString()); });
-        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, ts) -> Capturas.addChat(message.getString()));
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> { if (!overlay) { Capturas.addChat(message.getString()); Pvp.onChat(message.getString()); } });
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, ts) -> { Capturas.addChat(message.getString()); Pvp.onChat(message.getString()); });
         Looks.loadMine();
         Compat.registerCosmetics();
         Badge.load();
         Accounts.load();
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-            if (world.isClient() && player == MinecraftClient.getInstance().player) { Stats.combo++; Stats.reach = player.distanceTo(entity); }
+            if (world.isClient() && player == MinecraftClient.getInstance().player) { Stats.combo++; Stats.reach = player.distanceTo(entity); Pvp.onAttack(entity); }
             return ActionResult.PASS;
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { Config.save(); MenuMusic.stop(); });
@@ -102,7 +102,7 @@ public class Bonth implements ClientModInitializer {
         if (files) Looks.reloadIfChanged();
         if (mc.player != null && ++diagTick % 600 == 1) System.out.println("[Bonth] diag: look cubos=" + Looks.mine.cubeCount + " emotes=" + Looks.mine.emotes.size() + " dibujados=" + CosmeticsRender.drawn + " emotesAplicados=" + Emotes.applied + " freelook=" + FreeLook.swaps + " prevOk=" + FreeLook.prevOk + " nombre=" + Looks.myName);
         if (files) Closet.reloadIfChanged();
-        while (emoteKey.wasPressed()) { } // los emotes se quitaron del cliente
+        while (emoteKey.wasPressed()) if (mc.currentScreen == null && mc.player != null) mc.setScreen(new EmoteScreen());
         while (menuKey.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new HudEditorScreen());
         boolean wp = mc.currentScreen == null && mc.player != null;
         while (wpMenuKey.wasPressed()) if (wp) mc.setScreen(new WaypointScreen(null));
@@ -120,6 +120,7 @@ public class Bonth implements ClientModInitializer {
         while (stopwatchKey.wasPressed()) Stats.stopwatchPress();
         Capturas.tick(mc);
         Notify.tick(mc);
+        Pvp.tick(mc);
         if (mc.player == null) { bright = false; Stats.joinedAt = 0; Stats.combo = 0; FreeLook.stop(mc); return; }
         if (Stats.joinedAt == 0) Stats.joinedAt = System.currentTimeMillis();
         Stats.speed = Math.hypot(mc.player.getX() - lastX, mc.player.getZ() - lastZ) * 20;
@@ -129,7 +130,7 @@ public class Bonth implements ClientModInitializer {
         if (mc.player.hurtTime > lastHurt || (lastHp > 0 && hp < lastHp - 0.01f)) Stats.combo = 0;
         lastHurt = mc.player.hurtTime; lastHp = hp;
         if (boxes) { Compat.hitboxes(mc, false); boxes = false; }
-        if (Module.FREELOOK.on() && lookKey.isPressed() && mc.currentScreen == null) FreeLook.start(mc);
+        if (Module.FREELOOK.on() && !Servers.hypixel(mc) && lookKey.isPressed() && mc.currentScreen == null) FreeLook.start(mc);
         else if (!Emotes.active()) FreeLook.stop(mc);
 
         if (Module.SPRINT.on()) { mc.options.sprintKey.setPressed(true); sprinting = true; }

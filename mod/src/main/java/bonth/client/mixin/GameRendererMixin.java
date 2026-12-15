@@ -17,6 +17,7 @@ public class GameRendererMixin {
     @Inject(method = "getFov(Lnet/minecraft/client/render/Camera;FZ)D", at = @At("RETURN"), cancellable = true, require = 0)
     private void bonth$zoomD(Camera camera, float delta, boolean changing, CallbackInfoReturnable<Double> cir) {
         if (!changing) return;
+        cir.setReturnValue(bonth.client.Pvp.fov(cir.getReturnValue()));
         if (Module.ZOOM.on()) {
             double f = bonth.client.Zoom.factor(Bonth.zoomKey.isPressed());
             if (f > 1.001) cir.setReturnValue(cir.getReturnValue() / f);
@@ -27,6 +28,7 @@ public class GameRendererMixin {
     @Inject(method = "getFov(Lnet/minecraft/client/render/Camera;FZ)F", at = @At("RETURN"), cancellable = true, require = 0)
     private void bonth$zoomF(Camera camera, float delta, boolean changing, CallbackInfoReturnable<Float> cir) {
         if (!changing) return;
+        cir.setReturnValue((float) bonth.client.Pvp.fov(cir.getReturnValue()));
         if (Module.ZOOM.on()) {
             double f = bonth.client.Zoom.factor(Bonth.zoomKey.isPressed());
             if (f > 1.001) cir.setReturnValue((float) (cir.getReturnValue() / f));

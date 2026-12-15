@@ -17,7 +17,7 @@ const ICONS = {
   min: '<path d="M5 12h14"/>', max: '<rect x="5" y="5" width="14" height="14" rx="1"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>'
 };
 const icon = n => { const sp = document.createElement('span'); sp.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[n]}</svg>`; return sp.firstChild; };
-const TABS = [['launchpad', 'rocket'], ['versions', 'gamepad'], ['mods', 'puzzle'], ['store', 'bag'], ['cosmetics', 'gift'], ['gap'], ['chats', 'chat'], ['skins', 'shirt'], ['settings', 'settings']];
+const TABS = [['launchpad', 'rocket'], ['versions', 'gamepad'], ['mods', 'puzzle'], ['store', 'bag'], ['cosmetics', 'gift'], ['emotes', 'run'], ['gap'], ['chats', 'chat'], ['skins', 'shirt'], ['settings', 'settings']];
 const DEFAULTS = { coins: 0, unlocked: { items: [], emotes: [] }, version: '1.21.1', loader: 'fabric', ram: 4, equipped: {}, emotes: [], profiles: [], accent: '#e0261b', perfMods: true, volume: 0.5, ambient: false, loadMusic: false, gameMusic: true, gameVolume: 0.5, snow: true, emoteSound: true, emoteVolume: 0.8 };
 const ACCENTS = ['#e0261b', '#2fd072', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#22d3ee'];
 
@@ -61,7 +61,10 @@ const trErr = m => {
 const run = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(trErr(String(e.message || e).replace(/^Error invoking remote method '\w+': (Error: )?/, ''))); } };
 const save = () => api.save(s);
 
-// ---------- Fondo: imagen nocturna + nieve ----------
+// ---------- Fondo: imagen nocturna (+ nieve solo en navidad) ----------
+// Tema de navidad (nieve, luces y colinas): cambia a true en diciembre.
+const XMAS = false;
+if (XMAS) document.body.classList.add('xmas');
 function startFx() {
   const cv = $('#bgfx'), g = cv.getContext('2d'), img = new Image(); img.src = 'background.jpg';
   const flakes = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.2, v: 0.02 + Math.random() * 0.05, d: Math.random() * 6 }));
@@ -76,7 +79,7 @@ function startFx() {
     if (img.complete && img.naturalWidth) { const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k; g.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih); }
     const grad = g.createLinearGradient(0, 0, w, 0); grad.addColorStop(0, 'rgba(4,6,10,.72)'); grad.addColorStop(1, 'rgba(4,6,10,.38)'); g.fillStyle = grad; g.fillRect(0, 0, w, h);
     const A = window.ACCENT_RGB; if (A) { const rg = g.createRadialGradient(w * 0.8, h * 0.15, 0, w * 0.8, h * 0.15, Math.max(w, h) * 0.85); rg.addColorStop(0, `rgba(${A[0]},${A[1]},${A[2]},.30)`); rg.addColorStop(1, `rgba(${A[0]},${A[1]},${A[2]},0)`); g.fillStyle = rg; g.fillRect(0, 0, w, h); }
-    if (s && s.snow) {
+    if (XMAS && s && s.snow) {
       g.fillStyle = 'rgba(255,255,255,.8)';
       for (const f of flakes) { f.y += f.v * dt; f.d += dt; if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); } g.beginPath(); g.arc((f.x + Math.sin(f.d) * 0.01) * w, f.y * h, f.r, 0, 7); g.fill(); }
     }
@@ -492,7 +495,7 @@ async function paintSettings() {
     const asChk = el('input', { type: 'checkbox', checked: !!asOn }); asChk.onchange = async () => { asChk.checked = await api.autostart(asChk.checked); };
     body.push(card(el('label', { className: 'inline' }, asChk, ' ', t('set.autostart'))));
   }
-  if (setTab === 'game') body.push(card(slider(t('set.ram'), 'ram', 2, Math.max(2, Math.min(32, Math.floor(ramGb * 0.75))), v => v + ' GB'), el('p', { className: 'help', textContent: t('set.ramInfo', ramGb, Math.min(4, Math.max(2, Math.floor(ramGb / 2)))) })));
+  if (setTab === 'game') body.push(card(check(t('set.emoteSound'), 'emoteSound'), slider(t('set.emoteVolume'), 'emoteVolume', 0, 1, v => Math.round(v * 100) + '%'), slider(t('set.ram'), 'ram', 2, Math.max(2, Math.min(32, Math.floor(ramGb * 0.75))), v => v + ' GB'), el('p', { className: 'help', textContent: t('set.ramInfo', ramGb, Math.min(4, Math.max(2, Math.floor(ramGb / 2)))) })));
   if (setTab === 'accounts') body.push(card(el('h3', { textContent: t('set.msAccounts') }),
     ...acc.list.map(a => el('div', { className: 'friendRow' + (a.uuid === acc.active ? ' online' : '') }, headImg(a.name), el('div', { className: 'info' }, el('b', { textContent: a.name }), el('small', { textContent: a.uuid === acc.active ? t('acct.inUse') : t('acct.saved') })),
       a.uuid === acc.active ? null : el('button', { className: 'soft', textContent: t('acct.use'), onclick: run(async () => paintAccounts(await api.switchAccount(a.uuid))) }), el('button', { className: 'x', textContent: '✕', onclick: run(async () => paintAccounts(await api.removeAccount(a.uuid))) }))),
@@ -502,7 +505,7 @@ async function paintSettings() {
     const lang = el('select', {}, ...I18N.LANGS.map(([c, n]) => el('option', { value: c, textContent: n, selected: c === I18N.lang })));
     lang.onchange = async () => { I18N.set(lang.value); s.lang = lang.value; await api.save(s); location.reload(); };
     body.push(card(el('label', {}, el('span', { textContent: t('set.language') }), lang), el('h3', { textContent: t('set.color') }), colorRow(),
-      check(t('set.snow'), 'snow'), check(t('set.loadMusic'), 'loadMusic'), check(t('set.ambient'), 'ambient', () => applyAmbient()), slider(t('set.volume'), 'volume', 0, 1, v => Math.round(v * 100) + '%'), el('h3', { textContent: t('set.gameMusic') }), check(t('set.gameMusicOn'), 'gameMusic'), slider(t('set.gameVolume'), 'gameVolume', 0, 1, v => Math.round(v * 100) + '%')));
+      XMAS ? check(t('set.snow'), 'snow') : null, check(t('set.loadMusic'), 'loadMusic'), check(t('set.ambient'), 'ambient', () => applyAmbient()), slider(t('set.volume'), 'volume', 0, 1, v => Math.round(v * 100) + '%'), el('h3', { textContent: t('set.gameMusic') }), check(t('set.gameMusicOn'), 'gameMusic'), slider(t('set.gameVolume'), 'gameVolume', 0, 1, v => Math.round(v * 100) + '%')));
   }
   if (setTab === 'codes') body.push(...await codesCards());
   if (setTab === 'about') body.push(card(el('h3', { textContent: 'Bonth Client' }), el('p', { className: 'muted', textContent: t('set.version', $('#appVer').textContent.replace('v', '')) }), el('p', { className: 'help', textContent: t('set.aboutText') }),
@@ -608,7 +611,7 @@ function paintCoins() {
   pill.replaceChildren(coin(), el('b', { textContent: fmtCoins(s.coins) }), el('span', { className: 'plus', textContent: '+' }));
   pill.hidden = !logged;
 }
-const SHOP_CATS = [['featured', 'shop.c.featured'], ['bundles', 'shop.c.bundles'], ['capas', 'shop.c.capes'], ['sombreros', 'shop.c.hats']];
+const SHOP_CATS = [['featured', 'shop.c.featured'], ['bundles', 'shop.c.bundles'], ['capas', 'shop.c.capes'], ['sombreros', 'shop.c.hats'], ['emotes', 'shop.c.emotes']];
 const trName = (o, base = 'name') => (o[base + '_' + I18N.lang] || o[base] || '');
 const shopEntry = id => {
   const b = (shop.bundles || []).find(x => x.id === id);
@@ -723,7 +726,7 @@ function plusBanner() {
 }
 function openPlus() {
   const d = $('#shopDlg'), p = (shop && shop.plus) || {}, mine = s.plus;
-  const perks = [['🏷️', 'plus.p.icon'], ['💰', 'plus.p.discount'], ['🎁', 'plus.p.free'], ['✨', 'plus.p.excl'], ['🎨', 'plus.p.colors'], ['💬', 'plus.p.discord']];
+  const perks = [['🏷️', 'plus.p.icon'], ['💰', 'plus.p.discount'], ['🎁', 'plus.p.free'], ['✨', 'plus.p.excl'], ['💃', 'plus.p.wheel'], ['🎨', 'plus.p.colors'], ['💬', 'plus.p.discord']];
   const months = el('div', { className: 'plusMonths' }, ...PLUS_COLORS.map((_, i) => el('div', { className: 'plusMonth' + (mine && mine.months === i + 1 ? ' on' : '') }, plusIcon(i + 1, 26), el('small', { textContent: t('plus.month', i + 1) }))));
   const status = mine
     ? el('div', { className: 'plusStatus' }, el('b', { textContent: t('plus.active', mine.months) }), el('small', { className: 'muted', textContent: mine.permanent ? t('plus.permanent') : t('plus.until', new Date(mine.until).toLocaleDateString()) }))

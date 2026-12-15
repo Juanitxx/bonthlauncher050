@@ -131,7 +131,10 @@ public final class Draw {
     }
 
     /** Nieve ligera animada. */
+    /** Tema de navidad (nieve en el menu y la pantalla de carga): cambia a true en diciembre. */
+    public static boolean XMAS = false;
     public static void snow(int w, int h) {
+        if (!XMAS) return;
         double t = System.currentTimeMillis() / 1000.0;
         for (int i = 0; i < 60; i++) {
             double seed = (i * 7919L % 1000) / 1000.0, seed2 = (i * 104729L % 1000) / 1000.0;

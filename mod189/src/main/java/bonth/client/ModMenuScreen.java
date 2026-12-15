@@ -307,6 +307,7 @@ public class ModMenuScreen extends BScreen {
         if (y >= top - 4 && y <= bottom - 16) toggleRow(mx, my, "Ver accesorios de otros jugadores", y, d.othersAcc, v -> d.othersAcc = v); y += 22;
         if (y >= top - 4 && y <= bottom - 14) t("TECLAS", CX + 8, y, 0xFF8A8AA0); y += 14;
         if (y >= top - 4 && y <= bottom - 16) keyRow(mx, my, "Abrir este menu", y, BonthMod.menuKey); y += 20;
+        if (y >= top - 4 && y <= bottom - 16) keyRow(mx, my, "Rueda de emotes", y, BonthMod.emoteKey); y += 20;
         if (y >= top - 4 && y <= bottom - 16) keyRow(mx, my, "Waypoints (menu)", y, BonthMod.wpMenuKey); y += 20;
         Draw.noScissor();
         settingsHeight = y + scroll - top + 6;

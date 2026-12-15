@@ -183,6 +183,7 @@ public final class Hud {
                 lines.add(String.format(Locale.ROOT, "%dh %02dm", mins / 60, mins % 60));
                 break;
             }
+            case TPS: lines.add(Pvp.tpsText()); break;
             case SERVER: lines.add(mc.getCurrentServerData() == null ? "Un jugador" : mc.getCurrentServerData().serverIP); break;
             case CLOCK: lines.add(new SimpleDateFormat(m.flag("h24") ? "HH:mm" : "hh:mm a").format(new Date())); break;
             case MEMORY: {

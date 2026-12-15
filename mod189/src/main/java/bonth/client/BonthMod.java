@@ -66,7 +66,7 @@ public class BonthMod {
         stopwatchKey = new KeyBinding("Bonth: cronometro", Keyboard.KEY_NONE, "Bonth Client");
         ClientRegistry.registerKeyBinding(menuKey);
         ClientRegistry.registerKeyBinding(zoomKey);
-        // emoteKey sin registrar: los emotes se quitaron
+        ClientRegistry.registerKeyBinding(emoteKey);
         ClientRegistry.registerKeyBinding(stopwatchKey);
         lookKey = new KeyBinding("Bonth: free look", Keyboard.KEY_V, "Bonth Client");
         wpMenuKey = new KeyBinding("Bonth: waypoints (menu)", Keyboard.KEY_M, "Bonth Client");
@@ -124,6 +124,7 @@ public class BonthMod {
         BonthTab.install(mc);
         if (mc.theWorld != null && mc.theWorld.getTotalWorldTime() % 20 == 0) BonthPlayerRenderer.ensure(mc.getRenderManager());
         Notify.tick(mc);
+        try { Pvp.tick(mc); } catch (Throwable t) { }
         MenuMusic.tick(mc);
         try { Cloud.tick(mc); } catch (Throwable t) { }
         Fx.tick(mc);
@@ -138,14 +139,14 @@ public class BonthMod {
         }
         shiftDown = shift;
         while (menuKey.isPressed()) { }
-        while (emoteKey.isPressed()) { } // los emotes se quitaron del cliente
+        while (emoteKey.isPressed()) if (mc.currentScreen == null && mc.thePlayer != null) mc.displayGuiScreen(new EmoteScreen());
         while (stopwatchKey.isPressed()) Stats.stopwatchPress();
         Capturas.tick(mc);
         boolean wp = mc.currentScreen == null && mc.thePlayer != null, marked = false;
         while (wpMenuKey.isPressed()) if (wp) mc.displayGuiScreen(new WaypointScreen(null));
         while (wpAddKey.isPressed()) if (wp && !marked && (wpModKey.getKeyCode() == 0 || wpModKey.isKeyDown())) { Waypoints.addHere(mc); marked = true; }
         while (wpModKey.isPressed()) if (wp && !marked && wpAddKey.getKeyCode() != 0 && wpAddKey.isKeyDown()) { Waypoints.addHere(mc); marked = true; }
-        if (Module.FREELOOK.on() && lookKey.getKeyCode() != 0 && lookKey.isKeyDown() && mc.currentScreen == null && mc.thePlayer != null) FreeLook.start(mc);
+        if (Module.FREELOOK.on() && !Servers.hypixel(mc) && lookKey.getKeyCode() != 0 && lookKey.isKeyDown() && mc.currentScreen == null && mc.thePlayer != null) FreeLook.start(mc);
         else if (FreeLook.active) FreeLook.stop(mc);
 
         if (mc.thePlayer == null) {
@@ -171,7 +172,8 @@ public class BonthMod {
             mc.gameSettings.gammaSetting = 100f;
         } else if (savedGamma >= 0) { mc.gameSettings.gammaSetting = savedGamma; savedGamma = -1; }
 
-        if (Module.HITBOX.on() != boxes) { boxes = Module.HITBOX.on(); mc.getRenderManager().setDebugBoundingBox(boxes); }
+        // la hitbox ahora la dibuja Hitboxes (con color); si la oficial quedo prendida por la version anterior, se apaga una vez
+        if (boxes) { boxes = false; mc.getRenderManager().setDebugBoundingBox(false); }
 
         if (mc.theWorld != null && Module.WEATHER.on()) {
             int type = (int) Module.WEATHER.num("type");
@@ -210,16 +212,35 @@ public class BonthMod {
     }
 
     @SubscribeEvent
-    public void onWorldLast(RenderWorldLastEvent e) { HitRange.render(e.partialTicks); Waypoints.render(e.partialTicks); }
+    public void onWorldLast(RenderWorldLastEvent e) { Pvp.renderWorld(e.partialTicks); Hitboxes.render(e.partialTicks); HitRange.render(e.partialTicks); Waypoints.render(e.partialTicks); }
 
     @SubscribeEvent
     public void onFov(EntityViewRenderEvent.FOVModifier e) {
         Minecraft mc = Minecraft.getMinecraft();
         boolean pressed = Module.ZOOM.on() && mc.currentScreen == null && zoomKey.getKeyCode() != 0 && zoomKey.isKeyDown();
+        e.setFOV(Pvp.fovBase(e.getFOV()));
         double f = Zoom.factor(pressed);
         if (f > 1.0001) e.setFOV((float) (e.getFOV() / f));
         // al hacer zoom la camara se mueve mas suave, como en Lunar
         if (pressed != zooming) { zooming = pressed; mc.gameSettings.smoothCamera = pressed; }
+    }
+
+    /** FOV Changer: sin el cambio del FOV al correr, volar o con efectos. */
+    @SubscribeEvent
+    public void onFovUpdate(net.minecraftforge.client.event.FOVUpdateEvent e) { if (Pvp.staticFov()) e.newfov = 1.0f; }
+
+    /** Block Overlay: el contorno del bloque que miras, del color que elijas y con o sin relleno. */
+    @SubscribeEvent
+    public void onBlockHighlight(net.minecraftforge.client.event.DrawBlockHighlightEvent e) {
+        try { if (Pvp.blockOverlay(e.player, e.target, e.partialTicks)) e.setCanceled(true); } catch (Throwable t) { }
+    }
+
+    /** Fog Changer: quita o baja la niebla. */
+    @SubscribeEvent
+    public void onFog(EntityViewRenderEvent.FogDensity e) {
+        if (!Module.FOG.on()) return;
+        e.density = (float) (Module.FOG.num("amount") / 100.0 * 0.04);
+        e.setCanceled(true);
     }
 
     // ---------------- Entrada / combate / chat ----------------
@@ -233,6 +254,7 @@ public class BonthMod {
         Minecraft mc = Minecraft.getMinecraft();
         if (e.entityPlayer != mc.thePlayer || e.target == null) return;
         Stats.combo++;
+        Pvp.onAttack(e.target);
         Stats.reach = mc.objectMouseOver != null && mc.objectMouseOver.hitVec != null
             ? mc.thePlayer.getPositionEyes(1f).distanceTo(mc.objectMouseOver.hitVec)
             : mc.thePlayer.getDistanceToEntity(e.target);
@@ -240,7 +262,7 @@ public class BonthMod {
 
     @SubscribeEvent
     public void onChat(ClientChatReceivedEvent e) {
-        if (e.message != null && e.type != 2) Capturas.addChat(e.message.getUnformattedText());
+        if (e.message != null && e.type != 2) { Capturas.addChat(e.message.getUnformattedText()); Pvp.onChat(e.message.getUnformattedText()); }
         if (!Module.NICKHIDER.on() || e.message == null) return;
         String me = Badge.self();
         if (me.isEmpty()) return;

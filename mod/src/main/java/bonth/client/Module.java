@@ -32,6 +32,7 @@ public enum Module {
     // ---- Servidor ----
     PING("Ping", "Latencia del servidor", Category.SERVER, Items.ENDER_PEARL, true, true, 5, 433, false, Opt.toggle("quality", "Color segun la calidad", true)),
     SERVER("Servidor", "Direccion del servidor", Category.SERVER, Items.ENDER_EYE, false, true, 5, 451, false),
+    TPS("TPS", "Ticks por segundo del servidor (20 = sin lag)", Category.SERVER, Items.REPEATER, false, true, 5, 487, true),
     PLAYTIME("Tiempo de juego", "Tiempo en esta sesion", Category.SERVER, Items.CLOCK, false, true, 5, 469, false),
     // ---- Visual ----
     CROSSHAIR("Crosshair", "Mira personalizada con ejemplos", Category.VISUAL, Items.TARGET, false, false, 0, 0, false,
@@ -40,8 +41,18 @@ public enum Module {
         Opt.toggle("dot", "Punto central", false), Opt.slider("alpha", "Opacidad %", 20, 100, 5, 100),
         Opt.toggle("tgt", "Cambiar color al apuntar a un jugador", true), Opt.color("tcolor", "Color al apuntar a un jugador", 4)),
     FULLBRIGHT("Fullbright", "Ve todo iluminado", Category.VISUAL, Items.TORCH, false, false, 0, 0, false),
-    HITBOX("Hitbox", "Muestra la hitbox oficial del juego (la misma de F3+B)", Category.VISUAL, Items.IRON_BARS, false, false, 0, 0, false),
+    HITBOX("Hitbox", "La hitbox de F3+B, del color que elijas", Category.VISUAL, Items.IRON_BARS, false, false, 0, 0, false,
+        Opt.color("color", "Color", 7), Opt.toggle("eyes", "Linea de los ojos (roja)", true), Opt.toggle("look", "Hacia donde mira (azul)", true)),
     SHIELDSIZE("Tamano del escudo", "Escudo mas grande o pequeno en primera persona", Category.VISUAL, Items.SHIELD, false, false, 0, 0, true, Opt.slider("size", "Tamano", 0.3, 2.0, 0.1, 1.0)),
+    FOVMOD("FOV Changer", "Tu FOV fijo, sin que cambie al correr, volar o con efectos (como en Lunar)", Category.VISUAL, Items.SPYGLASS, false, false, 0, 0, true,
+        Opt.toggle("static", "Sin cambios al correr, volar o con efectos", true), Opt.toggle("custom", "Usar un FOV propio", false), Opt.slider("fov", "FOV", 30, 110, 1, 90)),
+    OWNTAG("Nametag propio", "Tu nombre sobre tu cabeza en tercera persona (F5)", Category.VISUAL, Items.NAME_TAG, false, false, 0, 0, true),
+    PARTICLES("Particulas", "Mas particulas al golpear, aunque no sea critico", Category.VISUAL, Items.BLAZE_POWDER, false, false, 0, 0, true,
+        Opt.slider("mult", "Multiplicador", 1, 10, 1, 2), Opt.toggle("sharp", "Particulas de filo (encantamiento)", true), Opt.toggle("crit", "Particulas de critico", true)),
+    ITEMSIZE("Item Size", "Tamano del item en tu mano (primera persona)", Category.VISUAL, Items.GOLDEN_SWORD, false, false, 0, 0, true, Opt.slider("size", "Tamano", 0.3, 2.0, 0.1, 1.0)),
+    TNTTIMER("TNT Timer", "Segundos que le quedan a la TNT encendida", Category.VISUAL, Items.TNT, false, false, 0, 0, true),
+    BLOCKOVERLAY("Block Overlay", "Contorno del bloque que miras, con o sin relleno", Category.VISUAL, Items.GLASS, false, false, 0, 0, true,
+        Opt.color("color", "Color", 0), Opt.toggle("fill", "Relleno", false), Opt.slider("alpha", "Opacidad del relleno %", 5, 100, 5, 25), Opt.slider("width", "Grosor", 1, 4, 1, 2)),
     WEATHER("Weather Changer", "Fija el clima", Category.VISUAL, Items.WATER_BUCKET, false, false, 0, 0, true, Opt.choice("type", "Clima", 0, "Despejado", "Lluvia", "Tormenta")),
     HURTCAM("No Hurt Cam", "Quita el tambaleo al recibir dano", Category.VISUAL, Items.RED_DYE, false, false, 0, 0, true),
     NICKHIDER("Nick Hider", "Oculta tu nombre (chat, tab y sobre tu cabeza) y pone el que quieras", Category.VISUAL, Items.NAME_TAG, false, false, 0, 0, true),
@@ -55,7 +66,11 @@ public enum Module {
     // ---- Mecanicas ----
     ZOOM("Zoom", "Acerca la vista", Category.MECHANIC, Items.SPYGLASS, true, false, 0, 0, false,
         Opt.key("zoom", "Tecla de zoom"), Opt.slider("factor", "Aumento", 1.5, 12, 0.5, 4), Opt.slider("smooth", "Suavidad (0 = instantaneo)", 0, 10, 1, 5)),
-    FREELOOK("Free Look", "Gira la camara sin girarte", Category.MECHANIC, Items.ENDER_EYE, true, false, 0, 0, false, Opt.key("look", "Tecla de free look")),
+    FREELOOK("Free Look", "Gira la camara sin girarte (se apaga solo en Hypixel)", Category.MECHANIC, Items.ENDER_EYE, true, false, 0, 0, false, Opt.key("look", "Tecla de free look")),
+    HITSOUND("Hit Sound", "Un sonido cada vez que golpeas", Category.MECHANIC, Items.NOTE_BLOCK, false, false, 0, 0, true,
+        Opt.choice("sound", "Sonido", 0, "Ding", "Orbe", "Critico"), Opt.slider("vol", "Volumen %", 10, 100, 5, 70)),
+    AUTOGG("Auto GG", "Escribe gg al terminar una partida (Hypixel y otros)", Category.MECHANIC, Items.WRITABLE_BOOK, false, false, 0, 0, true,
+        Opt.choice("msg", "Mensaje", 0, "gg", "GG", "gg wp", "good game"), Opt.slider("delay", "Espera (segundos)", 0, 5, 0.5, 1)),
     SPRINT("Toggle Sprint", "Siempre corriendo", Category.MECHANIC, Items.LEATHER_BOOTS, false, false, 0, 0, false),
     SNEAK("Toggle Sneak", "Siempre agachado", Category.MECHANIC, Items.IRON_BOOTS, false, false, 0, 0, false),
     SCREENSHOTS("Screenshots", "Tras una captura (F2) muestra un cuadro para abrirla, copiarla o borrarla", Category.MECHANIC, Items.PAINTING, true, false, 0, 0, true,
@@ -108,7 +123,7 @@ public enum Module {
 
     public Config.State state() { return Config.data.modules.get(name()); }
     /** Mods que no funcionan en esta version de Minecraft no se muestran ni se activan. */
-    public boolean usable() { return this != SHIELDSIZE || Compat.SHIELD_OK; }
+    public boolean usable() { return (this != SHIELDSIZE && this != ITEMSIZE) || Compat.SHIELD_OK; }
     public boolean on() { return usable() && state().enabled; }
     public double num(String key) {
         Double v = state().opts.get(key);

@@ -45,7 +45,7 @@ public class Bonth26 implements ClientModInitializer {
         Bonth.zoomKey = reg("Zoom", InputConstants.KEY_C);
         Bonth.lookKey = reg("Free look", InputConstants.KEY_V);
         Bonth.stopwatchKey = reg("Cronometro", InputConstants.UNKNOWN.getValue());
-        Bonth.emoteKey = new KeyMapping("Emotes", InputConstants.UNKNOWN.getValue(), category()); // sin registrar: los emotes se quitaron
+        Bonth.emoteKey = reg("Emotes", InputConstants.KEY_B);
         Bonth.wpMenuKey = reg("Waypoints (menu)", InputConstants.KEY_M);
         Bonth.wpAddKey = reg("Marcar waypoint (tecla 1)", InputConstants.UNKNOWN.getValue());
         Bonth.wpModKey = reg("Marcar waypoint (tecla 2)", InputConstants.UNKNOWN.getValue());
@@ -56,7 +56,7 @@ public class Bonth26 implements ClientModInitializer {
         System.err.println("[Bonth] Mod 26.x started");
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-            if (world.isClientSide() && player == Minecraft.getInstance().player) { Stats.combo++; Stats.reach = player.distanceTo(entity); }
+            if (world.isClientSide() && player == Minecraft.getInstance().player) { Stats.combo++; Stats.reach = player.distanceTo(entity); Pvp.onAttack(entity); }
             return InteractionResult.PASS;
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { Extras26.fovRestore(mc); Config.save(); MenuMusic.stop(); });
@@ -104,6 +104,7 @@ public class Bonth26 implements ClientModInitializer {
         MenuMusic.tick(mc);
         try { Capturas26.tick(mc); } catch (Throwable t) { }
         try { Notify.tick(mc); } catch (Throwable t) { }
+        try { Pvp.tick(mc); } catch (Throwable t) { }
         if (mc.level != null && ++layerTick % 100 == 1) CosmeticsLayer.attach(mc);
         Fx.tick(mc); // ya llama a Emotes.tick
         Extras26.tick(mc);
@@ -119,13 +120,13 @@ public class Bonth26 implements ClientModInitializer {
         while (Bonth.wpAddKey.consumeClick()) if (free && !marked && (unbound(Bonth.wpModKey) || pressed(Bonth.wpModKey))) { Waypoints.addHere(mc); marked = true; }
         while (Bonth.wpModKey.consumeClick()) if (free && !marked && !unbound(Bonth.wpAddKey) && pressed(Bonth.wpAddKey)) { Waypoints.addHere(mc); marked = true; }
         while (Bonth.stopwatchKey.consumeClick()) Stats.stopwatchPress();
-        while (Bonth.emoteKey.consumeClick()) { } // los emotes se quitaron del cliente
+        while (Bonth.emoteKey.consumeClick()) if (free) open(mc, new EmoteScreen());
         if (mc.player == null) { bright = false; Stats.joinedAt = 0; Stats.combo = 0; FreeLook.stop(mc); return; }
         if (Stats.joinedAt == 0) Stats.joinedAt = System.currentTimeMillis();
         Stats.speed = Math.hypot(mc.player.getX() - lastX, mc.player.getZ() - lastZ) * 20;
         lastX = mc.player.getX(); lastZ = mc.player.getZ();
 
-        if (Module.FREELOOK.on() && pressed(Bonth.lookKey) && screen(mc) == null) FreeLook.start(mc);
+        if (Module.FREELOOK.on() && !Servers.hypixel(mc) && pressed(Bonth.lookKey) && screen(mc) == null) FreeLook.start(mc);
         else if (!Emotes.active()) FreeLook.stop(mc);
 
         if (Module.SPRINT.on()) { R26.call(R26.field(mc.options, "keySprint"), "setDown", true); sprinting = true; }

@@ -29,8 +29,12 @@ public class Badge {
                 .exceptionally(e -> { System.err.println("[Bonth] Could not read list: " + e); return null; });
     }
 
-    /** Nombre falso que se muestra en vez del tuyo (Nick Hider). */
-    public static String nick() { String n = Config.data.nick; return n == null || n.isBlank() ? "Jugador" : n.trim(); }
+    /** Nombre falso que se muestra en vez del tuyo (Nick Hider). Si no escribiste uno, sale "Jugador" / "Player" / "Jogador" segun el idioma. */
+    public static String nick() {
+        String n = Config.data.nick == null ? "" : Config.data.nick.trim();
+        if (n.isEmpty() || n.equals("Jugador") || n.equals("Player") || n.equals("Jogador")) return new String[]{"Jugador", "Player", "Jogador"}[Math.max(0, Math.min(2, Tr.lang()))];
+        return n;
+    }
 
     /** Busca sin crear textos nuevos (antes se pasaban a minusculas los dos en cada llamada). */
     private static boolean containsIgnoreCase(String s, String what) {

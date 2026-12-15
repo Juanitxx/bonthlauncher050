@@ -689,9 +689,10 @@ for (const it of ITEMS) if (it.slot === 'cape') for (const q of it.cubes || []) 
   const z = v => Math.round((3.0 + (v - 3.05) * 1.8) * 100) / 100;
   q.from = [q.from[0], q.from[1], z(q.from[2])]; q.to = [q.to[0], q.to[1], z(q.to[2])]; q.thin = 1;
 }
-// Quitados del catalogo (dic 2026): todo lo de navidad, mascotas, auras y otros que ya no van.
+// Quitados del catalogo (dic 2026): mascotas, auras y otros que ya no van.
 {
-  const GONE = new Set(['gorro-santa', 'casco-osito', 'santa-beard', 'reno', 'saco-regalos', 'botas-santa', 'capa-aurora-navidena',
+  // Los de navidad (gorro, casco osito, cuernos, botas y capa aurora) se quedan para quien los tiene, pero no se venden.
+  const GONE = new Set(['santa-beard', 'saco-regalos',
     'samurai', 'gorro-lana', 'auriculares', 'orejas-gato-rosa', 'gafas-sol', 'bigote', 'parche', 'jetpack', 'mochila-astronauta', 'guantes-boxeo',
     'capa-luna-carmesi', 'capa-angel-celestial', 'capa-angel-caido', 'capa-latido', 'capa-corona-real']);
   const keep = ITEMS.filter(i => !GONE.has(i.id) && i.slot !== 'aura' && !i.id.startsWith('mascota-') && !i.id.startsWith('aura-'));

@@ -13,7 +13,9 @@
     "SplashOverlayMixin",
     "WindowMixin",
     "KeyMappingMixin",
-    "ItemPhysicsMixin"
+    "ItemPhysicsMixin",
+    "OwnTagMixin",
+    "TpsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

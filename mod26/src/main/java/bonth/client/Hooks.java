@@ -50,6 +50,8 @@ public class Hooks {
         double d = v instanceof Float f ? f : v instanceof Double db ? db : -1;
         if (d < 5 || d > 179) return; // no es un FOV en grados
         hit("fov");
+        double fd = Pvp.fov(d);
+        if (Math.abs(fd - d) > 0.001) { d = fd; cir.setReturnValue(v instanceof Float ? (Object) (float) d : (Object) d); v = cir.getReturnValue(); }
         if (Module.ZOOM.on()) {
             double z = Zoom.factor(Bonth.zoomKey != null && R26.down(Bonth.zoomKey));
             if (z > 1.001) { d /= z; cir.setReturnValue(v instanceof Float ? (Object) (float) d : (Object) d); }

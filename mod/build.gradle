@@ -17,4 +17,4 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fapi}"
 }
 tasks.withType(JavaCompile).configureEach { options.release = javaV; options.encoding = 'UTF-8' }
-processResources { inputs.property 'mc', mc; inputs.property 'java', javaV; filesMatching('fabric.mod.json') { expand(mc: mc, java: javaV) } }
+processResources { duplicatesStrategy = DuplicatesStrategy.EXCLUDE; inputs.property 'mc', mc; inputs.property 'java', javaV; filesMatching('fabric.mod.json') { expand(mc: mc, java: javaV) } }

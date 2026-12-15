@@ -56,6 +56,33 @@ public class BonthPlayerRenderer extends RenderPlayer {
         @Override public boolean shouldCombineTextures() { return false; }
     }
 
+    /** Nametag propio: tu nombre sobre tu cabeza en tercera persona. */
+    @Override
+    protected boolean canRenderName(AbstractClientPlayer e) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (e == mc.thePlayer && Module.OWNTAG.on() && mc.gameSettings.thirdPersonView != 0 && !e.isInvisible() && Minecraft.isGuiEnabled()) return true;
+        return super.canRenderName(e);
+    }
+
+    /** Hit Color: el color con el que se pinta un jugador al recibir un golpe (en Minecraft siempre es rojo). */
+    @Override
+    protected boolean setBrightness(AbstractClientPlayer e, float pt, boolean combine) {
+        boolean r = super.setBrightness(e, pt, combine);
+        if (r && Module.HITCOLOR.on() && (e.hurtTime > 0 || e.deathTime > 0)) {
+            int col = Config.COLORS[Math.floorMod((int) Module.HITCOLOR.num("color"), Config.COLORS.length)];
+            GlStateManager.setActiveTexture(net.minecraft.client.renderer.OpenGlHelper.lightmapTexUnit);
+            this.brightnessBuffer.position(0);
+            this.brightnessBuffer.put((col >> 16 & 255) / 255f);
+            this.brightnessBuffer.put((col >> 8 & 255) / 255f);
+            this.brightnessBuffer.put((col & 255) / 255f);
+            this.brightnessBuffer.put((float) (Module.HITCOLOR.num("alpha") / 100.0));
+            this.brightnessBuffer.flip();
+            GL11.glTexEnv(8960, 8705, this.brightnessBuffer);
+            GlStateManager.setActiveTexture(net.minecraft.client.renderer.OpenGlHelper.defaultTexUnit);
+        }
+        return r;
+    }
+
     /** Nombre sobre la cabeza: con la B de Bonth a la izquierda, y tu nick falso si usas Nick Hider. */
     @Override
     protected void renderLivingLabel(AbstractClientPlayer p, String str, double x, double y, double z, int maxDistance) {

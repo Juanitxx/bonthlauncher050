@@ -100,7 +100,8 @@ public class SocialScreen extends BScreen {
             if (!Skins.head(c, me, x + 10, y + 8, 22)) c.fill(x + 10, y + 8, x + 32, y + 30, 0xFF2A2E40);
             Draw.textShadow(c, me, x + 38, y + 9, -1);
             Draw.textShadow(c, Social.loaded ? Social.online + Tr.t(" amigos en linea") : "Cargando...", x + 38, y + 20, 0xFF9AA0B4);
-            button(c, mx, my, x + 8, y + 36, 198, 16, "Cosmeticos", 0xFF2A2E40, () -> Bonth26.open(client, new CosmeticsScreen(this)));
+            button(c, mx, my, x + 8, y + 36, 96, 16, "Cosmeticos", 0xFF2A2E40, () -> Bonth26.open(client, new CosmeticsScreen(this)));
+            button(c, mx, my, x + 110, y + 36, 96, 16, "Emotes", 0xFF2A2E40, () -> Bonth26.open(client, new EmoteSlotsScreen(this)));
             int n = Social.incoming.size(), gu = 0;
             for (Social.Group g : Social.groups) gu += g.unread();
             int on = Draw.alpha(Config.color(), 0xE0);

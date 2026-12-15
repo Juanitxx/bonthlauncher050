@@ -13,7 +13,9 @@
     "ScreenBackgroundMixin",
     "CapeHideMixin",
     "ChatHudMixin",
-    "ItemPhysicsMixin"
+    "ItemPhysicsMixin",
+    "OwnTagMixin",
+    "TpsMixin"
   ],
   "injectors": {
     "defaultRequire": 0
