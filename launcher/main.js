@@ -664,7 +664,20 @@ function startUpdater() {
 ipcMain.on('installUpdate', () => { if (updater && updReady) installNow(); });
 // Una sola ventana del launcher (evita que se abran dos si el instalador y el plan B lo reabren a la vez).
 const gotLock = app.requestSingleInstanceLock();
-if (!gotLock) app.quit(); else app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+// Enlaces bonthclient://login?code=XXXX desde la web (bonthclient.live): "Iniciar sesion con el Launcher".
+try { if (process.defaultApp) app.setAsDefaultProtocolClient('bonthclient', process.execPath, [path.resolve(process.argv[1] || '.')]); else app.setAsDefaultProtocolClient('bonthclient'); } catch {}
+let pendingWebLogin = null, uiReady = false;
+function webLink(argv) {
+  const u = (argv || []).find(a => /^bonthclient:\/\//i.test(String(a)));
+  if (!u) return;
+  try { const q = new URL(u); const code = (q.searchParams.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (code) { pendingWebLogin = code; if (uiReady) { send('webLogin', { code }); pendingWebLogin = null; } } } catch {}
+}
+webLink(process.argv);
+app.on('open-url', (e, u) => { e.preventDefault(); webLink([u]); if (win) { win.show(); win.focus(); } });
+if (!gotLock) app.quit(); else app.on('second-instance', (e, argv) => { webLink(argv); if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+// El launcher confirma el inicio de sesion de la web con la cuenta abierta
+handle('webApprove', safe(async code => { const acc = await cloudAcc(); if (!acc) throw new Error('sin cuenta'); return cloud.call(acc, '/web/login/approve', { code: String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) }); }));
+handle('webLoginPending', () => { uiReady = true; const c = pendingWebLogin; pendingWebLogin = null; return c; });
 app.whenReady().then(() => {
   if (!gotLock) return;
   app.setAppUserModelId('gg.bonth.launcher');

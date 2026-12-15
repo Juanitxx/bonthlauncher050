@@ -166,6 +166,7 @@ async function settingsCat(c) {
     out.push(sect(t('set.emoteSound'), '', check(t('set.emoteSound'), 'emoteSound'), slider(t('set.emoteVolume'), 'emoteVolume', 0, 1, v => Math.round(v * 100) + '%')));
   }
   if (c === 'general') {
+    out.push(sect(t('web.setTitle'), t('web.setDesc'), webCodeBox()));
     if (s.msgNotify === undefined) s.msgNotify = true;
     out.push(sect(t('set.msgNotify'), t('set.msgNotifyDesc'), check(t('set.msgNotify'), 'msgNotify')));
     const asOn = await api.autostart();
@@ -435,6 +436,27 @@ function addFriend() {
   d.append(el('p', { className: 'muted', textContent: t('fr.addHelp') }), inp, el('div', { className: 'row end' }, el('button', { className: 'soft', textContent: t('cancel'), onclick: () => d.close() }), el('button', { className: 'primary', textContent: t('fr.send'), onclick: send })));
   d.showModal(); inp.focus();
 }
+// =================== Iniciar sesion en la web (bonthclient.live) con el launcher ===================
+function webLoginAsk(code) {
+  if (!code) return;
+  document.querySelectorAll('.webLoginDlg').forEach(x => x.close());
+  const d = modal('miniDlg webLoginDlg', t('web.title'));
+  const who = (typeof acc !== 'undefined' && acc.list && acc.list.find(a => a.uuid === acc.active)) || null;
+  if (!logged || !who) { d.append(el('p', { className: 'muted', textContent: t('web.needLogin') }), el('div', { className: 'row end' }, el('button', { className: 'primary', textContent: 'OK', onclick: () => d.close() }))); d.showModal(); return; }
+  const ok = run(async () => { const r = await api.webApprove(code); if (r && r.error) throw new Error(r.error === 'codigo vencido' ? t('web.expired') : r.error); toast(t('web.done')); d.close(); });
+  d.append(el('div', { className: 'chatWho' }, headImg(who.name), el('div', {}, el('b', { textContent: who.name }), el('small', { className: 'muted', textContent: t('web.asWho') }))),
+    el('p', { className: 'muted', textContent: t('web.desc') }), el('div', { className: 'webCode', textContent: code }),
+    el('div', { className: 'row end' }, el('button', { className: 'soft', textContent: t('cancel'), onclick: () => d.close() }), el('button', { className: 'primary', textContent: t('web.confirm'), onclick: ok })));
+  d.showModal();
+}
+window.webLoginAsk = webLoginAsk;
+api.on('webLogin', d => webLoginAsk(d && d.code));
+setTimeout(async () => { try { webLoginAsk(await api.webLoginPending()); } catch {} }, 2500);
+function webCodeBox() {
+  const inp = el('input', { placeholder: 'ABC123', maxLength: 8, style: 'max-width:160px;text-transform:uppercase' });
+  return el('div', { className: 'row' }, inp, el('button', { className: 'soft', textContent: t('web.linkBtn'), onclick: () => { const c = inp.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length >= 6) webLoginAsk(c); else toast(t('web.badCode')); } }));
+}
+
 // =================== Grupos ===================
 const groupUnread = () => (social.groups || []).reduce((a, g) => a + (g.unread || 0), 0);
 const GR_ERR = { 'elige amigos': 'gr.e.pick', 'solo puedes agregar a tus amigos': 'gr.e.friends', 'ya esta en el grupo': 'gr.e.inGroup', 'grupo lleno': 'gr.e.full', 'demasiados grupos': 'gr.e.many', 'grupo no existe': 'gr.e.gone', 'vas muy rapido': 'chat.slow' };

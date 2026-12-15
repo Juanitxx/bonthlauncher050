@@ -1,0 +1,184 @@
+// Bonth Client — lo comun de toda la web: idioma, barra de arriba, pie, cuenta (inicio de sesion con el launcher) y ayudantes.
+(() => {
+  const API = 'https://bonth-server.onrender.com';
+  const REPO = 'Juanitxx/bonthlauncher050';
+  const RAW = `https://raw.githubusercontent.com/${REPO}/main/`;
+  const DOWNLOAD = `https://github.com/${REPO}/releases/latest/download/BonthClientSetup.exe`;
+  const DISCORD = 'https://discord.gg/TMe2AQu2M7';
+
+  // ---------- idioma ----------
+  const lang = (() => { try { const s = localStorage.getItem('bonthLang'); if (s) return s; } catch {} const n = (navigator.language || 'es').slice(0, 2); return n === 'pt' ? 'pt' : n === 'es' ? 'es' : 'en'; })();
+  window.I18N = { lang };
+  const L = () => ({ es: 0, en: 1, pt: 2 })[I18N.lang] ?? 0;
+  /** Texto en el idioma elegido: t(['es','en','pt']) o t('clave') del diccionario de la web. Los {0} se cambian por los argumentos. */
+  const t = (k, ...a) => { let v = Array.isArray(k) ? k : DICT[k]; if (typeof v === 'function') v = v(...a); let s = v ? v[L()] ?? v[0] : String(k); a.forEach((x, i) => { s = String(s).replace('{' + i + '}', x); }); return s; };
+  const DICT = {
+    home: ['Inicio', 'Home', 'Início'], store: ['Tienda', 'Store', 'Loja'], news: ['Noticias', 'News', 'Notícias'], download: ['Descargar', 'Download', 'Baixar'],
+    downloads: ['Descargas', 'Downloads', 'Downloads'], issues: ['Problemas', 'Issues', 'Problemas'], plus: ['Bonth+', 'Bonth+', 'Bonth+'],
+    login: ['Iniciar sesión', 'Sign in', 'Entrar'], logout: ['Cerrar sesión', 'Sign out', 'Sair'], account: ['Mi cuenta', 'My account', 'Minha conta'],
+    legal: ['No es un producto oficial de Minecraft. No está aprobado ni asociado con Mojang o Microsoft.', 'Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.', 'Não é um produto oficial do Minecraft. Não é aprovado nem associado à Mojang ou à Microsoft.'],
+    footTxt: ['El cliente de Minecraft para jugar mejor con tus amigos: HUD, mods de PvP, cosméticos, amigos y más.', 'The Minecraft client to play better with your friends: HUD, PvP mods, cosmetics, friends and more.', 'O cliente de Minecraft para jogar melhor com seus amigos: HUD, mods de PvP, cosméticos, amigos e mais.'],
+    product: ['Producto', 'Product', 'Produto'], community: ['Comunidad', 'Community', 'Comunidade'], help: ['Ayuda', 'Help', 'Ajuda'],
+    why: ['¿Por qué Windows muestra un aviso?', 'Why does Windows show a warning?', 'Por que o Windows mostra um aviso?'],
+    lTitle: ['Inicia sesión en <span>Bonth Client</span>', 'Sign in to <span>Bonth Client</span>', 'Entre no <span>Bonth Client</span>'],
+    lLauncher: ['Iniciar sesión con el Launcher', 'Sign in with the Launcher', 'Entrar com o Launcher'], or: ['o', 'or', 'ou'],
+    lMs: ['Iniciar sesión con Microsoft', 'Sign in with Microsoft', 'Entrar com a Microsoft'], soon: ['Pronto', 'Soon', 'Em breve'],
+    lNote: ['Tu contraseña se queda con Microsoft: nunca la vemos.', 'Your password stays with Microsoft — we never see it.', 'Sua senha fica com a Microsoft: nunca a vemos.'],
+    lMsSoon: ['El inicio con Microsoft llega pronto. Por ahora usa el launcher.', 'Microsoft sign-in is coming soon. For now, use the launcher.', 'O login com a Microsoft chega em breve. Por enquanto, use o launcher.'],
+    noLauncher: ['¿Aún no tienes el Launcher?', 'No Launcher yet?', 'Ainda não tem o Launcher?'],
+    wait: ['Esperando al <span>Launcher</span>', 'Waiting for the <span>Launcher</span>', 'Esperando o <span>Launcher</span>'],
+    waitSub: ['Confirma el inicio de sesión ahí.', 'Confirm the sign-in there.', 'Confirme o login lá.'],
+    st1: ['El Launcher se abre', 'The Launcher opens', 'O Launcher abre'], st2: ['Confírmalo ahí', 'Confirm there', 'Confirme lá'], st3: ['Listo', 'Done', 'Pronto'],
+    notOpen: ['¿No se abrió? En el launcher ve a Ajustes → General → "Iniciar sesión en bonthclient.live" y escribe este código:', "Didn't open? In the launcher go to Settings → General → \"Sign in to bonthclient.live\" and type this code:", 'Não abriu? No launcher vá em Ajustes → Geral → "Entrar no bonthclient.live" e digite este código:'],
+    openAgain: ['Abrir el launcher otra vez', 'Open the launcher again', 'Abrir o launcher de novo'], cancel: ['Cancelar', 'Cancel', 'Cancelar'],
+    expired: ['El código venció. Vuelve a intentarlo.', 'The code expired. Try again.', 'O código expirou. Tente de novo.'],
+    welcomeBack: ['¡Hola, {0}!', 'Hi, {0}!', 'Olá, {0}!'], offline: ['No se pudo conectar con el servidor. Inténtalo en un momento.', "Couldn't reach the server. Try again in a moment.", 'Não foi possível conectar ao servidor. Tente daqui a pouco.'],
+    wTitle: ['Importante: el aviso azul de Windows', 'Important: the blue Windows warning', 'Importante: o aviso azul do Windows'],
+    wSS: ['Windows protegió su PC', 'Windows protected your PC', 'O Windows protegeu o computador'],
+    wSSsub: ['Microsoft Defender SmartScreen impidió el inicio de una aplicación no reconocida…', 'Microsoft Defender SmartScreen prevented an unrecognized app from starting…', 'O Microsoft Defender SmartScreen impediu a inicialização de um aplicativo não reconhecido…'],
+    wWhy: ['Al abrir el instalador puede salir esta pantalla azul. <b>No quiere decir que tenga virus.</b> Windows la muestra con los programas nuevos que todavía no tienen una firma digital de pago ni muchas descargas. Bonth Client es un proyecto pequeño y nuevo, por eso sale.', 'When you open the installer, this blue screen may show up. <b>It does not mean it has a virus.</b> Windows shows it for new programs that don\'t have a paid digital signature or many downloads yet. Bonth Client is a small, new project, so it shows up.', 'Ao abrir o instalador, essa tela azul pode aparecer. <b>Isso não quer dizer que tenha vírus.</b> O Windows mostra isso para programas novos que ainda não têm uma assinatura digital paga nem muitos downloads. O Bonth Client é um projeto pequeno e novo, por isso aparece.'],
+    wHow: ['Para instalarlo:', 'To install it:', 'Para instalar:'],
+    wS1: ['Haz clic en <code>Más información</code>.', 'Click <code>More info</code>.', 'Clique em <code>Mais informações</code>.'],
+    wS2: ['Revisa que diga <b>BonthClientSetup.exe</b> y haz clic en <code>Ejecutar de todas formas</code>.', 'Check that it says <b>BonthClientSetup.exe</b> and click <code>Run anyway</code>.', 'Confira se aparece <b>BonthClientSetup.exe</b> e clique em <code>Executar assim mesmo</code>.'],
+    wWork: ['Estamos trabajando para quitar este aviso. Mientras tanto, descárgalo solo desde esta página o desde nuestro Discord.', "We're working to remove this warning. Meanwhile, only download it from this page or our Discord.", 'Estamos trabalhando para remover esse aviso. Enquanto isso, baixe só por esta página ou pelo nosso Discord.'],
+    wOk: ['Entendido', 'Got it', 'Entendi'], wLang: ['Cambiar idioma', 'Change language', 'Mudar idioma'],
+    needLogin: ['Inicia sesión para hacer esto.', 'Sign in to do this.', 'Entre para fazer isso.']
+  };
+
+  // ---------- ayudantes ----------
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids.flat()) if (k != null && k !== false) e.append(k); return e; };
+  const html = (tag, props, h) => { const e = el(tag, props); e.innerHTML = h; return e; };
+  const fmt = n => Number(n || 0).toLocaleString(I18N.lang);
+  const coinSvg = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'coin'); s.innerHTML = '<circle cx="12" cy="12" r="11" fill="#f2b53a"/><circle cx="12" cy="12" r="8.3" fill="#ffd96a" stroke="#d99a22" stroke-width="1.2"/><text x="12" y="16.3" text-anchor="middle" font-size="11" font-weight="900" fill="#a5650f" font-family="Segoe UI,Arial">B</text>'; return s; };
+  const head = (name, size = 64) => `https://mc-heads.net/avatar/${encodeURIComponent(name)}/${size}`;
+  let toastT = 0;
+  const toast = msg => { document.querySelectorAll('.toast').forEach(x => x.remove()); const n = el('div', { className: 'toast', textContent: msg }); document.body.append(n); clearTimeout(toastT); toastT = setTimeout(() => n.remove(), 3500); };
+  const modal = (content, cls = '') => {
+    const m = el('div', { className: 'modal ' + cls }, content);
+    const close = () => { m.remove(); document.body.style.overflow = ''; m.dispatchEvent(new Event('closed')); };
+    m.onclick = e => { if (e.target === m) close(); };
+    m.close = close;
+    const esc = e => { if (e.key === 'Escape' && document.body.contains(m)) { close(); removeEventListener('keydown', esc); } };
+    addEventListener('keydown', esc);
+    document.body.append(m); document.body.style.overflow = 'hidden';
+    return m;
+  };
+
+  // ---------- servidor y cuenta ----------
+  let token = ''; try { token = localStorage.getItem('bonthWeb') || ''; } catch {}
+  let me = null, mePromise = null;
+  async function api(path, body, auth = true) {
+    const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(auth && token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body || {}) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && auth && token) { setToken(''); me = null; paintUser(); }
+    if (!r.ok) { const e = new Error(j.error || 'error ' + r.status); e.status = r.status; e.data = j; throw e; }
+    return j;
+  }
+  const setToken = v => { token = v || ''; try { if (token) localStorage.setItem('bonthWeb', token); else localStorage.removeItem('bonthWeb'); } catch {} };
+  function loadMe(force) {
+    if (!token) { me = null; return Promise.resolve(null); }
+    if (mePromise && !force) return mePromise;
+    mePromise = api('/web/me').then(j => { me = j; paintUser(); document.dispatchEvent(new CustomEvent('bonth:me', { detail: me })); return me; }).catch(() => null);
+    return mePromise;
+  }
+  async function logout() { try { await api('/web/logout'); } catch {} setToken(''); me = null; mePromise = null; paintUser(); document.dispatchEvent(new CustomEvent('bonth:me', { detail: null })); toast(t(['Sesión cerrada', 'Signed out', 'Você saiu'])); }
+
+  // Ventana de inicio de sesion (igual que la del launcher): con el launcher ya funciona; con Microsoft llega pronto.
+  function openLogin(after) {
+    let viewer = null, poll = 0, done = false;
+    const left = el('div', { className: 'l' }), cv = el('canvas', { width: 480, height: 640 });
+    const box = el('div', { className: 'login' }, el('button', { className: 'x', textContent: '✕', onclick: () => m.close() }), left, el('div', { className: 'r' }, cv));
+    const m = modal(box);
+    m.addEventListener('closed', () => { done = true; clearTimeout(poll); try { viewer && viewer.stop(); } catch {} });
+    try { viewer = new Viewer(cv, { interactive: true, ss: 1.5, yaw: 0.5, focus: { cy: 18, size: 44 } }); viewer.set({ items: [] }); viewer.start(); } catch {}
+    const bottom = () => el('div', { className: 'bottom' }, t('noLauncher') + ' ', el('a', { href: 'download', textContent: t('download') }));
+    function first() {
+      left.replaceChildren(el('img', { className: 'logo', src: 'logo.png', alt: '' }), html('h2', { className: 'px' }, t('lTitle')),
+        el('button', { className: 'lb launcher', onclick: start }, '⚡ ', t('lLauncher')),
+        el('div', { className: 'or', textContent: t('or') }),
+        el('button', { className: 'lb ms', disabled: true, title: t('lMsSoon') }, msLogo(), ' ', t('lMs'), el('small', { className: 'muted', textContent: ' · ' + t('soon') })),
+        el('p', { className: 'note', textContent: '🔒 ' + t('lNote') }), bottom());
+    }
+    async function start() {
+      let code;
+      try { code = (await api('/web/login/start', {}, false)).code; } catch { toast(t('offline')); return; }
+      const open = () => { location.href = 'bonthclient://login?code=' + code; };
+      left.replaceChildren(el('img', { className: 'logo', src: 'logo.png', alt: '' }), html('h2', { className: 'px' }, t('wait')), el('p', { className: 'muted', textContent: t('waitSub') }), el('div', { className: 'bar' }),
+        el('div', { className: 'lsteps' }, el('div', { className: 'done' }, el('i', { textContent: '✓' }), t('st1')), el('div', { className: 'now' }, el('i', { textContent: '2' }), t('st2')), el('div', {}, el('i', { textContent: '3' }), t('st3'))),
+        el('p', { className: 'note', textContent: t('notOpen') }), el('div', { className: 'code', textContent: code }),
+        el('div', { className: 'row' }, el('button', { className: 'btn soft', textContent: t('openAgain'), onclick: open }), el('button', { className: 'btn soft', textContent: t('cancel'), onclick: () => { done = true; clearTimeout(poll); first(); setTimeout(() => { done = false; }, 0); } })), bottom());
+      open();
+      const tick = async () => {
+        if (done) return;
+        try {
+          const r = await api('/web/login/poll', { code }, false);
+          if (r.status === 'ok') { setToken(r.token); mePromise = null; await loadMe(true); m.close(); toast(t('welcomeBack', r.name)); if (after) after(); return; }
+        } catch (e) { if (e.status === 404) { toast(t('expired')); first(); return; } }
+        poll = setTimeout(tick, 2000);
+      };
+      poll = setTimeout(tick, 1500);
+    }
+    first();
+  }
+  const msLogo = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 20 20'); s.setAttribute('width', '18'); s.innerHTML = '<rect width="9" height="9" fill="#f25022"/><rect x="11" width="9" height="9" fill="#7fba00"/><rect y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/>'; return s; };
+  const needLogin = after => { if (me) return true; toast(t('needLogin')); openLogin(after); return false; };
+
+  // ---------- barra de arriba y pie ----------
+  const page = document.body.dataset.page || '';
+  const NAV = [['home', './'], ['store', 'store'], ['plus', 'plus'], ['news', 'news'], ['downloads', 'download'], ['issues', 'issues']];
+  let userBox;
+  function paintHeader() {
+    const top = document.getElementById('top'); if (!top) return;
+    const nav = el('nav', { className: 'nav' }, NAV.map(([k, href]) => el('a', { href, className: (page === k ? 'on' : '') + (k === 'plus' ? ' plusLink' : ''), textContent: t(k) })));
+    userBox = el('div', {});
+    top.replaceChildren(el('header', { className: 'top' }, el('div', { className: 'wrap' },
+      el('a', { className: 'brand', href: './' }, el('img', { src: 'logo.png', alt: '' }), el('span', { textContent: 'Bonth Client' })), nav, el('div', { className: 'grow' }),
+      el('div', { className: 'lang' }, ['es', 'en', 'pt'].map(l => el('button', { className: I18N.lang === l ? 'on' : '', textContent: l.toUpperCase(), onclick: () => setLang(l) }))),
+      userBox, el('a', { className: 'btn main dlTop', href: 'download', textContent: t('download') }),
+      el('button', { className: 'burger', textContent: '☰', onclick: () => nav.classList.toggle('open') }))));
+    paintUser();
+  }
+  function paintUser() {
+    if (!userBox) return;
+    if (!me) { userBox.replaceChildren(el('button', { className: 'btn soft', textContent: t('login'), onclick: () => openLogin() })); return; }
+    const menu = el('div', { className: 'userMenu', hidden: true },
+      el('div', { className: 'coinsRow' }, coinSvg(), fmt(me.coins), ' Bonth Coins'),
+      el('a', { href: 'account', textContent: t('account') }), el('a', { href: 'store', textContent: t('store') }),
+      el('button', { textContent: t('logout'), onclick: logout }));
+    const b = el('button', { className: 'userBtn', onclick: e => { e.stopPropagation(); menu.hidden = !menu.hidden; } }, el('img', { src: head(me.name, 32), alt: '' }), me.name, me.plus ? el('b', { className: 'plusTxt', textContent: '+' }) : null, menu);
+    addEventListener('click', () => { menu.hidden = true; });
+    userBox.replaceChildren(b);
+  }
+  function paintFooter() {
+    const f = document.getElementById('foot'); if (!f) return;
+    f.replaceChildren(el('footer', { className: 'foot' }, el('div', { className: 'wrap' },
+      el('div', { className: 'cols' },
+        el('div', {}, el('a', { className: 'brand', href: './' }, el('img', { src: 'logo.png', alt: '' }), 'Bonth Client'), el('p', { style: 'margin-top:10px;max-width:320px', textContent: t('footTxt') })),
+        el('div', {}, el('h4', { textContent: t('product') }), el('a', { href: 'download', textContent: t('download') }), el('a', { href: 'store', textContent: t('store') }), el('a', { href: 'plus', textContent: 'Bonth+' })),
+        el('div', {}, el('h4', { textContent: t('community') }), el('a', { href: DISCORD, target: '_blank', rel: 'noopener', textContent: 'Discord' }), el('a', { href: 'news', textContent: t('news') })),
+        el('div', {}, el('h4', { textContent: t('help') }), el('a', { href: 'issues', textContent: t('issues') }), el('a', { href: '#', textContent: t('why'), onclick: e => { e.preventDefault(); welcome(true); } }))),
+      el('p', { className: 'legal', textContent: '© ' + new Date().getFullYear() + ' Bonth Client · ' + t('legal') }))));
+  }
+  function setLang(l) { I18N.lang = l; try { localStorage.setItem('bonthLang', l); } catch {} document.documentElement.lang = l; paintHeader(); paintFooter(); document.dispatchEvent(new Event('bonth:lang')); }
+
+  // ---------- bienvenida: idioma + aviso azul de Windows (solo la primera vez) ----------
+  function welcome(skipLang) {
+    const box = el('div', { className: 'wbox' });
+    const m = modal(box);
+    const info = () => box.replaceChildren(el('div', { className: 'tp' }, el('img', { src: 'logo.png', alt: '' }), el('b', { textContent: 'Bonth Client' })),
+      el('h2', { textContent: t('wTitle') }), el('div', { className: 'ss' }, el('div', { className: 'shield', textContent: '🛡' }), el('div', {}, el('b', { textContent: t('wSS') }), t('wSSsub'))),
+      html('p', {}, t('wWhy')), el('p', { textContent: t('wHow') }), el('div', { className: 'steps' }, html('div', {}, t('wS1')), html('div', {}, t('wS2'))), el('div', { className: 'wnote', textContent: t('wWork') }),
+      el('div', { className: 'row' }, el('button', { className: 'btn main', textContent: t('wOk'), onclick: () => { try { localStorage.setItem('bonthWelcome', '1'); } catch {} m.close(); } }), el('button', { className: 'btn soft', textContent: t('wLang'), onclick: langs })));
+    const langs = () => box.replaceChildren(el('div', { className: 'tp' }, el('img', { src: 'logo.png', alt: '' }), el('b', { textContent: 'Bonth Client' })),
+      el('p', { textContent: 'Elige tu idioma · Choose your language · Escolha seu idioma' }),
+      el('div', { className: 'langPick' }, [['es', '🇪🇸', 'Español'], ['en', '🇺🇸', 'English'], ['pt', '🇧🇷', 'Português']].map(([l, f, n]) => el('button', { onclick: () => { setLang(l); info(); } }, el('span', { textContent: f }), n))));
+    if (skipLang) info(); else langs();
+  }
+
+  document.documentElement.lang = I18N.lang;
+  window.Site = { API, REPO, RAW, DOWNLOAD, DISCORD, t, el, html, fmt, coinSvg, head, toast, modal, api, loadMe, openLogin, needLogin, logout, welcome, get me() { return me; }, get token() { return token; } };
+  document.addEventListener('DOMContentLoaded', () => {
+    paintHeader(); paintFooter(); loadMe();
+    try { if (localStorage.getItem('bonthWelcome') !== '1' && !document.body.dataset.noWelcome) welcome(false); } catch {}
+  });
+})();

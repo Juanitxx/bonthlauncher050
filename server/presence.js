@@ -214,11 +214,32 @@ function lookOf(k) {
 
 // ---------- http ----------
 const readBody = req => new Promise((ok, bad) => { let raw = ''; req.on('data', d => { raw += d; if (raw.length > 1500000) { bad(new Error('grande')); req.destroy(); } }); req.on('end', () => ok(raw)); req.on('error', bad); });
-const authed = req => { const m = /^Bearer ([0-9a-f]{48})$/.exec(req.headers.authorization || ''); const s = m && sessions.get(m[1]); return s && Date.now() - s.at < SESSION_TTL ? s : null; };
+// Sesiones de la web (bonthclient.live): duran 30 dias y se guardan (solo el hash del token) para que no se pierdan cuando Render reinicia.
+const WEB_TTL = 30 * 864e5;
+const hashTok = t => crypto.createHash('sha256').update(String(t)).digest('hex');
+function webSession(token) {
+  const ws = state.webSessions || {}, h = hashTok(token), s = ws[h];
+  if (!s) return null;
+  if (Date.now() - s.at > WEB_TTL) { delete ws[h]; saveState(); return null; }
+  return { name: s.name, at: Date.now(), web: true };
+}
+const authed = req => {
+  const m = /^Bearer ([0-9a-f]{48})$/.exec(req.headers.authorization || ''); if (!m) return null;
+  const s = sessions.get(m[1]);
+  if (s && Date.now() - s.at < SESSION_TTL) return s;
+  return webSession(m[1]);
+};
+// Inicio de sesion en la web con el launcher: la web pide un codigo, el launcher lo confirma con su sesion y la web recoge su token.
+const webLogins = new Map(); // codigo -> { at, token?, name? }
+// Web: solo estos sitios pueden llamar al servidor desde el navegador (CORS)
+const ORIGINS = /^https:\/\/((www\.)?bonthclient\.live|([a-z0-9-]+\.)?bonthclient[a-z0-9-]*\.(pages\.dev|netlify\.app))$|^https:\/\/juanitxx\.github\.io$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 function limited(name) { const k = key(name), now = Date.now(); let r = rate.get(k); if (!r || now - r.at > 60000) r = { n: 0, at: now }; r.n++; rate.set(k, r); return r.n > 90; }
 
 http.createServer(async (req, res) => {
-  const reply = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+  const origin = req.headers.origin || '';
+  const cors = ORIGINS.test(origin) ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '86400', Vary: 'Origin' } : {};
+  const reply = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json', ...cors }); res.end(JSON.stringify(body)); };
+  if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
   try {
     const url = new URL(req.url, 'http://x');
     if (req.method === 'GET' && url.pathname === '/players') {
@@ -242,6 +263,10 @@ http.createServer(async (req, res) => {
       out.emotes = Object.fromEntries(Object.entries(STORE.emotes || {}).filter(([id]) => emoteMap.has(id)));
       delete out._ayuda;
       return reply(200, out);
+    }
+    if (req.method === 'GET' && url.pathname === '/issues') {
+      await ready;
+      return reply(200, { issues: (state.issues || []).slice(-200).reverse().map(i => ({ id: i.id, title: i.title, text: i.text, version: i.version, status: i.status, by: i.by, at: i.at, votes: (i.votes || []).length })) });
     }
     if (req.method === 'GET') return reply(200, { ok: true, online: [...online.values()].filter(u => Date.now() - u.at < TTL).length, owners: OWNERS.size });
     if (req.method !== 'POST') return reply(404, { error: 'no' });
@@ -269,11 +294,73 @@ http.createServer(async (req, res) => {
       return reply(200, { token, name: j.name, owner: OWNERS.has(key(j.name)) });
     }
 
+    // --- web: iniciar sesion con el launcher ---
+    if (url.pathname === '/web/login/start') {
+      if (webLogins.size > 2000) webLogins.clear();
+      let code; do { code = Array.from(crypto.randomBytes(6), x => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]).join(''); } while (webLogins.has(code));
+      webLogins.set(code, { at: Date.now() });
+      return reply(200, { code, expires: 300000 });
+    }
+    if (url.pathname === '/web/login/poll') {
+      const w = webLogins.get(String(b.code || ''));
+      if (!w || Date.now() - w.at > 300000) { webLogins.delete(String(b.code || '')); return reply(404, { error: 'vencido' }); }
+      if (!w.token) return reply(200, { status: 'wait' });
+      webLogins.delete(String(b.code));
+      return reply(200, { status: 'ok', token: w.token, name: w.name });
+    }
+
     // --- todo lo demas exige sesion verificada ---
     const who = authed(req);
     if (!who) return reply(401, { error: 'sin sesion' });
     if (limited(who.name)) return reply(429, { error: 'demasiado rapido' });
     const k = key(who.name);
+    // El launcher confirma el inicio de sesion de la web (con la sesion de Mojang de la cuenta abierta)
+    if (url.pathname === '/web/login/approve') {
+      if (who.web) return reply(403, { error: 'solo el launcher' });
+      const w = webLogins.get(String(b.code || '').toUpperCase());
+      if (!w || Date.now() - w.at > 300000) return reply(404, { error: 'codigo vencido' });
+      if (w.token) return reply(409, { error: 'ya usado' });
+      const token = rnd(24);
+      (state.webSessions ||= {})[hashTok(token)] = { name: who.name, at: Date.now() };
+      const ws = state.webSessions, keys = Object.keys(ws); if (keys.length > 5000) for (const x of keys.sort((a, c) => ws[a].at - ws[c].at).slice(0, keys.length - 5000)) delete ws[x];
+      w.token = token; w.name = who.name; saveState();
+      return reply(200, { ok: true });
+    }
+    if (url.pathname === '/web/logout') {
+      const m = /^Bearer ([0-9a-f]{48})$/.exec(req.headers.authorization || '');
+      if (m && state.webSessions) { delete state.webSessions[hashTok(m[1])]; saveState(); }
+      return reply(200, { ok: true });
+    }
+    if (url.pathname === '/web/me') {
+      await ready; await touch(k, who.name);
+      const p = plusOf(k);
+      return reply(200, { name: who.name, owner: OWNERS.has(k), coins: coinsOf(k), ...grantOf(k), plus: p.active ? { months: p.months, until: p.until, permanent: p.permanent } : null, discount: p.active ? PLUS_DISCOUNT : 0 });
+    }
+    // Pagos: por ahora en modo de prueba (no cobra nada ni da monedas). Aqui ira PayPal/Stripe cuando haya cuenta.
+    if (url.pathname === '/pay/create') return reply(200, { simulated: true, ok: false, message: 'pagos de prueba' });
+    // Problemas (issues): reportar, votar y (el owner) cambiar el estado
+    if (url.pathname === '/issues/new') {
+      await ready;
+      const title = String(b.title || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 90), text = String(b.text || '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, 1500);
+      if (title.length < 4) return reply(400, { error: 'titulo corto' });
+      const list = state.issues ||= [];
+      if (list.filter(i => i.by === who.name && Date.now() - i.at < 3600e3).length >= 5) return reply(429, { error: 'demasiados reportes' });
+      const i = { id: rnd(4), title, text, version: String(b.version || '').slice(0, 20), status: 'open', by: who.name, at: Date.now(), votes: [k] };
+      list.push(i); if (list.length > 500) list.splice(0, list.length - 500);
+      saveState(); return reply(200, { ok: true, id: i.id });
+    }
+    if (url.pathname === '/issues/vote') {
+      const i = (state.issues || []).find(x => x.id === String(b.id || ''));
+      if (!i) return reply(404, { error: 'no existe' });
+      i.votes ||= []; if (i.votes.includes(k)) i.votes = i.votes.filter(x => x !== k); else i.votes.push(k);
+      saveState(); return reply(200, { ok: true, votes: i.votes.length });
+    }
+    if (url.pathname === '/issues/status') {
+      if (!OWNERS.has(k)) return reply(403, { error: 'solo el owner' });
+      const i = (state.issues || []).find(x => x.id === String(b.id || ''));
+      if (!i || !['open', 'working', 'fixed', 'closed'].includes(b.status)) return reply(400, { error: 'estado' });
+      i.status = b.status; saveState(); return reply(200, { ok: true });
+    }
 
     if (url.pathname === '/sync') {
       online.set(k, { name: who.name, playing: b.playing ? String(b.playing).slice(0, 30) : null, at: Date.now() });

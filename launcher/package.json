@@ -100,6 +100,14 @@
       ],
       "addAutoLaunchExtension": true,
       "artifactName": "BonthClient-Store.${ext}"
-    }
+    },
+    "protocols": [
+      {
+        "name": "Bonth Client",
+        "schemes": [
+          "bonthclient"
+        ]
+      }
+    ]
   }
 }
