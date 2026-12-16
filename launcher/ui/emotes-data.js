@@ -166,6 +166,25 @@
       RightArm: [z, z, [78, 14, 2.5, 0, 0]], LeftArm: [z, z, [-78, 14, 2.5, PI, 0]],
       Body: [[0, 0, 0, 0, 0], [0, 7, 1.25, 0, 0], [0, 5, 1.25, 0, 0]], Head: [[8, 4, 2.5, 0, 0], [0, -9, 1.25, 0, 0], [0, -6, 1.25, 0, 0]],
       RightLeg: [[-8, 14, 2.5, 0, 0], z, [4, 0, 0, 0, 0]], LeftLeg: [[-8, 14, 2.5, PI, 0], z, [-4, 0, 0, 0, 0]] } },
+    // ---- Bote (dic 2026): en el juego lo hace el Bonth Mod (saca el bote de Minecraft, salta, se sienta y se conduce con W/S).
+    //      Estas pistas son solo la pose sentada para la vista previa del launcher.
+    { id: 'bote', name: 'Bote', item: 'minecraft:oak_boat', dur: 3, loop: true, tr: { en: { name: 'Boat ride' }, pt: { name: 'Barco' } }, parts: {
+      RightLeg: [[-81, 0, 0, 0, 0], [18, 0, 0, 0, 0], [4.5, 0, 0, 0, 0]], LeftLeg: [[-81, 0, 0, 0, 0], [-18, 0, 0, 0, 0], [-4.5, 0, 0, 0, 0]],
+      RightArm: [[-36, 4, 0.5, 0, 0], z, z], LeftArm: [[-36, 4, 0.5, 0, 0], z, z], Head: [[0, 2, 0.5, 0.8, 0], z, z] },
+      // Solo para las vistas previas (launcher y web): un bote de roble con las medidas del de Minecraft y sus remos.
+      // En el juego se dibuja el modelo y la textura de verdad de Minecraft.
+      prop: (() => {
+        const W = '#a07a48', F = '#8b6b40', R = '#7a5b33', O = '#6e5130', y = 7.7, c = (from, to, color) => ({ part: 'Body', from, to, color });
+        return [
+          c([-8.5, y, -14.9], [8.5, y + 3.2, 14.9], F),
+          c([8.5, y + 3.2, -14.9], [10.7, y + 9.6, 14.9], W), c([-10.7, y + 3.2, -14.9], [-8.5, y + 9.6, 14.9], W),
+          c([-10.7, y + 3.2, 14.9], [10.7, y + 9.6, 17.1], W), c([-10.7, y + 3.2, -17.1], [10.7, y + 9.6, -14.9], W),
+          c([10.7, y + 6.2, -14.9], [10.8, y + 6.6, 14.9], R), c([-10.8, y + 6.2, -14.9], [-10.7, y + 6.6, 14.9], R),
+          c([-10.7, y + 6.2, 17.1], [10.7, y + 6.6, 17.2], R), c([-10.7, y + 6.2, -17.2], [10.7, y + 6.6, -17.1], R),
+          c([11.0, y + 8.6, -7], [12.2, y + 9.8, 11], O), c([10.8, y + 6.4, 11], [12.4, y + 11.4, 17.5], O),
+          c([-12.2, y + 8.6, -7], [-11.0, y + 9.8, 11], O), c([-12.4, y + 6.4, 11], [-10.8, y + 11.4, 17.5], O)
+        ];
+      })() },
   ];
   const api = { EMOTES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BonthEmotes = api;

@@ -7,9 +7,11 @@
     none: ['No hay nada con ese filtro.', 'Nothing matches that filter.', 'Nada com esse filtro.'],
     heroTxt: ['Lo más nuevo de la tienda. Gíralo para verlo por todos lados.', 'The newest thing in the store. Drag it to see every side.', 'O mais novo da loja. Gire para ver de todos os lados.'],
     error: ['No se pudo cargar la tienda. Prueba otra vez en un rato.', "Couldn't load the store. Try again in a bit.", 'Não foi possível carregar a loja. Tente de novo daqui a pouco.'],
-    coins: ['Conseguir monedas', 'Get coins', 'Conseguir moedas'], mine: ['Lo que no tengo', "What I don't own", 'O que não tenho']
+    coins: ['Conseguir monedas', 'Get coins', 'Conseguir moedas'], mine: ['Lo que no tengo', "What I don't own", 'O que não tenho'],
+    owned: ['Lo que ya tengo', 'What I own', 'O que já tenho'], count: ['Tienes {0} de {1} cosméticos de la tienda', 'You own {0} of {1} store cosmetics', 'Você tem {0} de {1} cosméticos da loja'],
+    login: ['Inicia sesión para ver lo que ya tienes y no comprarlo dos veces.', 'Sign in to see what you already own and avoid buying it twice.', 'Entre para ver o que você já tem e não comprar duas vezes.'], signIn: ['Iniciar sesión', 'Sign in', 'Entrar']
   };
-  let filter = '', query = '', notMine = false, heroV;
+  let filter = '', query = '', notMine = false, onlyMine = false, heroV;
   const main = document.getElementById('main');
   document.title = t(T.store) + ' — Bonth Client';
 
@@ -40,19 +42,24 @@
     const grid = el('div', { className: 'grid' });
     const fill = () => {
       const q = query.trim().toLowerCase();
-      const list = allIds.map(entry).filter(Boolean).filter(o => (!filter || (filter === 'b' ? o.kind === 'b' : o.kind === 'i' && o.x.slot === filter)) && (!q || nameOf(o).toLowerCase().includes(q)) && (!notMine || !Shop.owned(o)));
+      const list = allIds.map(entry).filter(Boolean).filter(o => (!filter || (filter === 'b' ? o.kind === 'b' : o.kind === 'i' && o.x.slot === filter)) && (!q || nameOf(o).toLowerCase().includes(q)) && (!notMine || !Shop.owned(o)) && (!onlyMine || Shop.owned(o) || (o.kind === 'b' && Shop.rest(o).have > 0)));
       grid.replaceChildren(...(list.length ? list.map(card) : [el('p', { className: 'empty', textContent: t(T.none) })]));
     };
     const chips = el('div', { className: 'chips' }, kinds.map(([k, n]) => el('button', { className: 'chip' + (filter === k ? ' on' : ''), textContent: n, onclick: e => { filter = k; chips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === e.target)); fill(); } })),
-      me ? el('button', { className: 'chip' + (notMine ? ' on' : ''), textContent: t(T.mine), onclick: e => { notMine = !notMine; e.target.classList.toggle('on', notMine); fill(); } }) : null);
+      me ? el('button', { className: 'chip mineChip' + (notMine ? ' on' : ''), textContent: t(T.mine), onclick: e => { notMine = !notMine; onlyMine = false; chips.querySelectorAll('.mineChip').forEach(c => c.classList.toggle('on', c === e.target && notMine)); fill(); } }) : null,
+      me ? el('button', { className: 'chip mineChip' + (onlyMine ? ' on' : ''), textContent: '✓ ' + t(T.owned), onclick: e => { onlyMine = !onlyMine; notMine = false; chips.querySelectorAll('.mineChip').forEach(c => c.classList.toggle('on', c === e.target && onlyMine)); fill(); } }) : null);
+    // cuantos cosmeticos de la tienda tienes (o aviso de iniciar sesion para verlo)
+    const storeIds = Object.keys(ST.items), ownedN = me && me.items ? storeIds.filter(id => me.items.includes(id)).length : 0;
+    const mineBar = me ? el('div', { className: 'mineBar' }, el('b', { textContent: '✓ ' }), t(T.count, ownedN, storeIds.length))
+      : el('div', { className: 'mineBar login' }, '🔒 ' + t(T.login) + ' ', el('button', { className: 'btn soft', textContent: t(T.signIn), onclick: () => Site.openLogin() }));
     const search = el('input', { className: 'search', type: 'search', placeholder: t(T.search), value: query, oninput: e => { query = e.target.value; fill(); } });
     fill();
-    parts.push(el('section', { className: 'st', id: 'all' }, el('div', { className: 'sh' }, el('h2', { textContent: t(T.catalog) })), el('div', { className: 'tools' }, chips, search), grid));
+    parts.push(el('section', { className: 'st', id: 'all' }, el('div', { className: 'sh' }, el('h2', { textContent: t(T.catalog) })), mineBar, el('div', { className: 'tools' }, chips, search), grid));
     main.replaceChildren(...parts.filter(Boolean));
     // /store?item=id abre directo ese cosmetico (asi lo abre el launcher)
     const want = new URLSearchParams(location.search).get('item');
     if (want && !paint.opened) { paint.opened = true; const o = entry(want); if (o) open(o); }
   }
-  Shop.load().then(paint).catch(e => { console.error(e); main.replaceChildren(el('div', { className: 'loading', textContent: t(T.error) })); });
+  Shop.load().then(x => { paint(x); try { if (new URLSearchParams(location.search).get('coins')) { history.replaceState(null, '', location.pathname); Shop.coins(); } } catch {} }).catch(e => { console.error(e); main.replaceChildren(el('div', { className: 'loading', textContent: t(T.error) })); });
   ['bonth:lang', 'bonth:me', 'bonth:bought'].forEach(ev => document.addEventListener(ev, paint));
 })();

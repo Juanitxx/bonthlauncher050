@@ -107,8 +107,27 @@ public class CosmeticsRender {
         m.translate(-x, -y, -z);
     }
 
+    // Lo que se dibuja del jugador actual (lo decide wants() justo antes de draw()).
+    private static boolean cosOk;
+    private static net.minecraft.client.player.AbstractClientPlayer boatFor;
+
+    /** Antes de dibujar un jugador: hay que dibujar algo? (sus cosmeticos y/o el bote del emote). */
+    public static boolean wants(net.minecraft.client.player.AbstractClientPlayer p, Look al) {
+        cosOk = al != null && al.cubeCount > 0 && motion(p, al);
+        boatFor = BoatEmote.visible(p) ? p : null;
+        return cosOk || boatFor != null;
+    }
+
     public static void draw(PlayerModel model, Look look, PoseStack matrices, Sink sink) {
-        if (look == null || look.cubeCount == 0) return;
+        net.minecraft.client.player.AbstractClientPlayer bp = boatFor;
+        boatFor = null;
+        if (bp != null) {
+            try { BoatEmote.render(bp, matrices, (m, cubes) -> { override = BoatEmote.TEX; try { sink.part(m, cubes, 0f, 0f); } finally { override = null; } }); }
+            catch (Throwable ignored) { }
+        }
+        boolean ok = cosOk;
+        cosOk = false;
+        if (!ok || look == null || look.cubeCount == 0) return;
         drawn++;
         for (Map.Entry<String, Look.Parts> e : look.parts().entrySet()) {
             ModelPart p = part(model, e.getKey());
@@ -156,6 +175,7 @@ public class CosmeticsRender {
         budget -= cubes.size();
         long ms = System.nanoTime() / 1_000_000L;
         for (Look.Cube c : cubes) {
+            if ((c.kind() & (1 << 29)) != 0) { uvBox(en, vc, light, c); continue; }
             if ((c.kind() & (1 << 30)) != 0) { imgQuad(en, vc, light, c, px, py, ms); continue; }
             int n = (c.kind() >> 14) & 63;
             if (n > 1 && ((c.kind() >> 8) & 63) != (int) ((ms / (((c.kind() >> 20) & 255) * 25L)) % n)) continue; // capa animada: solo el cuadro actual
@@ -205,6 +225,42 @@ public class CosmeticsRender {
         vert(en, vc, light, 0xFFFFFFFF, 0, 0, 1, x1, y1, z, 0f, v1);
         vert(en, vc, light, 0xFFFFFFFF, 0, 0, 1, x0, y1, z, 1f, v1);
         vert(en, vc, light, 0xFFFFFFFF, 0, 0, 1, x0, y0, z, 1f, v0);
+    }
+
+    /** Caja con la textura de Minecraft (el bote del emote): 8 esquinas ya giradas (en bloques) y las coordenadas de la textura
+     *  con el mismo orden de caras que las cajas de Minecraft (ModelPart.Cuboid), textura de 128x64. */
+    private static void uvBox(PoseStack.Pose en, VertexConsumer vc, int light, Look.Cube c) {
+        float[] P = c.poly(); int[] t = c.pcol();
+        if (P == null || P.length < 24 || t == null || t.length < 5) return;
+        float u = t[0], v = t[1], dx = t[2], dy = t[3], dz = t[4];
+        float j = u, k = u + dz, l = u + dz + dx, m = u + dz + dx + dx, n = u + dz + dx + dz, o = u + dz + dx + dz + dx;
+        float pp = v, q = v + dz, r = v + dz + dy;
+        float cx = 0, cy = 0, cz = 0;
+        for (int i = 0; i < 8; i++) { cx += P[i * 3]; cy += P[i * 3 + 1]; cz += P[i * 3 + 2]; }
+        cx /= 8; cy /= 8; cz /= 8;
+        uvFace(en, vc, light, P, 5, 4, 0, 1, k, pp, l, q, cx, cy, cz); // abajo
+        uvFace(en, vc, light, P, 2, 3, 7, 6, l, q, m, pp, cx, cy, cz); // arriba
+        uvFace(en, vc, light, P, 0, 4, 7, 3, j, q, k, r, cx, cy, cz); // oeste
+        uvFace(en, vc, light, P, 1, 0, 3, 2, k, q, l, r, cx, cy, cz); // norte
+        uvFace(en, vc, light, P, 5, 1, 2, 6, l, q, n, r, cx, cy, cz); // este
+        uvFace(en, vc, light, P, 4, 5, 6, 7, n, q, o, r, cx, cy, cz); // sur
+    }
+
+    private static void uvFace(PoseStack.Pose en, VertexConsumer vc, int light, float[] P, int a, int b, int c, int d,
+                               float u1, float v1, float u2, float v2, float cx, float cy, float cz) {
+        float ax = P[a * 3], ay = P[a * 3 + 1], az = P[a * 3 + 2];
+        float e1x = P[b * 3] - ax, e1y = P[b * 3 + 1] - ay, e1z = P[b * 3 + 2] - az, e2x = P[d * 3] - ax, e2y = P[d * 3 + 1] - ay, e2z = P[d * 3 + 2] - az;
+        float nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+        float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (len < 1e-9f) return;
+        nx /= len; ny /= len; nz /= len;
+        float fx = (ax + P[c * 3]) / 2 - cx, fy = (ay + P[c * 3 + 1]) / 2 - cy, fz = (az + P[c * 3 + 2]) / 2 - cz;
+        if (nx * fx + ny * fy + nz * fz < 0) { nx = -nx; ny = -ny; nz = -nz; } // la normal hacia fuera de la caja
+        float W = 128f, H = 64f;
+        vert(en, vc, light, 0xFFFFFFFF, nx, ny, nz, ax, ay, az, u2 / W, v1 / H);
+        vert(en, vc, light, 0xFFFFFFFF, nx, ny, nz, P[b * 3], P[b * 3 + 1], P[b * 3 + 2], u1 / W, v1 / H);
+        vert(en, vc, light, 0xFFFFFFFF, nx, ny, nz, P[c * 3], P[c * 3 + 1], P[c * 3 + 2], u1 / W, v2 / H);
+        vert(en, vc, light, 0xFFFFFFFF, nx, ny, nz, P[d * 3], P[d * 3 + 1], P[d * 3 + 2], u2 / W, v2 / H);
     }
 
     private static void boxRaw(PoseStack.Pose en, VertexConsumer vc, int light, Look.Cube c, float px, float py) {

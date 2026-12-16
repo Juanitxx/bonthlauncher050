@@ -19,21 +19,34 @@ public final class Emotes {
     public static boolean active() { return local != null; }
 
     public static void play(Look.Emote e) {
-        local = e; localStart = System.currentTimeMillis();
         Minecraft mc = Minecraft.getMinecraft();
+        if (local != null && BoatEmote.is(local)) BoatEmote.onStop(mc);
+        local = e; localStart = System.currentTimeMillis();
         // la camara pasa a tercera persona (de frente) para ver el emote, y vuelve al terminar
         if (savedView < 0) savedView = mc.gameSettings.thirdPersonView;
-        mc.gameSettings.thirdPersonView = 2;
+        if (BoatEmote.is(e)) { // el bote se conduce con el raton: tercera persona por detras
+            if (mc.gameSettings.thirdPersonView == 0) mc.gameSettings.thirdPersonView = 1;
+            BoatEmote.onStart(mc);
+        } else mc.gameSettings.thirdPersonView = 2;
         Cloud.sendEmote(e.id);
     }
 
     public static void stop() {
         if (local == null) return;
+        boolean boat = BoatEmote.is(local);
         local = null;
         Minecraft mc = Minecraft.getMinecraft();
+        if (boat) BoatEmote.onStop(mc);
         if (savedView >= 0) { mc.gameSettings.thirdPersonView = savedView; savedView = -1; }
         Cloud.sendEmote("");
     }
+
+    /** El bote es mi emote ahora. */
+    static boolean boatLocal() { return local != null && BoatEmote.is(local); }
+    /** Segundos desde que empece mi emote. */
+    static double localTime() { return local == null ? 0 : (System.currentTimeMillis() - localStart) / 1000.0; }
+    /** Cuando empezo el emote del bote de este jugador (-1 si no lo esta haciendo). */
+    static long boatStart(AbstractClientPlayer p) { Look.Emote e = of(p); return BoatEmote.is(e) ? start(p) : -1; }
 
     private static long lastSmoke;
 
@@ -56,6 +69,7 @@ public final class Emotes {
         if (local == null) return;
         if (mc.thePlayer == null) { local = null; return; }
         double t = (System.currentTimeMillis() - localStart) / 1000.0;
+        if (BoatEmote.is(local)) { if (mc.thePlayer.isSneaking()) stop(); return; } // el bote dura hasta que lo canceles (lo demas lo mira BoatEmote)
         double vx = mc.thePlayer.motionX, vz = mc.thePlayer.motionZ;
         boolean moving = t > 0.3 && vx * vx + vz * vz > 0.004;
         if (mc.thePlayer.isSneaking() || moving || (!local.loop && t > local.dur + 0.6)) stop();
@@ -104,9 +118,10 @@ public final class Emotes {
     }
 
     /** Se llama justo despues de que Minecraft coloque el modelo del jugador. Devuelve true si movio algo. */
-    public static boolean apply(AbstractClientPlayer p, ModelPlayer m) {
+    public static boolean apply(AbstractClientPlayer p, ModelPlayer m, float armY) {
         Look.Emote e = of(p);
         if (e == null) return false;
+        if (BoatEmote.is(e)) { BoatEmote.pose(p, m, armY); return true; }
         double t = (System.currentTimeMillis() - start(p)) / 1000.0;
         if (!e.loop && t > e.dur + 0.6) return false;
         double k = Math.min(1.0, t / 0.25);

@@ -67,8 +67,10 @@ public class Bonth26 implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { Extras26.fovRestore(mc); Config.save(); MenuMusic.stop(); });
         Extras26.register();
         ClientTickEvents.START_CLIENT_TICK.register(FreeLook::beforeTick);
+        ClientTickEvents.START_CLIENT_TICK.register(BoatEmote::preTick); // emote del bote: W/S lo conducen, A/D/espacio lo cancelan
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         ClientTickEvents.END_CLIENT_TICK.register(FreeLook::afterTick);
+        ClientTickEvents.END_CLIENT_TICK.register(BoatEmote::postTick);
 
 
         // Boton "Bonth Client" en el menu principal (arriba a la izquierda): abre el menu de mods.
@@ -135,7 +137,7 @@ public class Bonth26 implements ClientModInitializer {
         if (Module.FREELOOK.on() && !Servers.hypixel(mc) && pressed(Bonth.lookKey) && screen(mc) == null) FreeLook.start(mc);
         else if (!Emotes.active()) FreeLook.stop(mc);
 
-        if (Module.SPRINT.on()) { R26.call(R26.field(mc.options, "keySprint"), "setDown", true); sprinting = true; }
+        if (Module.SPRINT.on() && !Emotes.boatLocal()) { R26.call(R26.field(mc.options, "keySprint"), "setDown", true); sprinting = true; } // en el bote no se corre
         else if (sprinting) { R26.call(R26.field(mc.options, "keySprint"), "setDown", false); sprinting = false; }
         if (Module.SNEAK.on()) { R26.call(R26.field(mc.options, "keyShift"), "setDown", true); sneaking = true; }
         else if (sneaking) { R26.call(R26.field(mc.options, "keyShift"), "setDown", false); sneaking = false; }

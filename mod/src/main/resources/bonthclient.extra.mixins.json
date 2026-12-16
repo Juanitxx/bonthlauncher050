@@ -6,6 +6,7 @@
     "GammaMixin",
     "GammaOptMixin",
     "OptionsSaveMixin",
+    "BoatStepMixin",
     "ChatLimitMixin",
     "HeldItemAnimMixin",
     "FogOldMixin",

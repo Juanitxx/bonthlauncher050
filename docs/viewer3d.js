@@ -311,7 +311,7 @@
     if (cache.has(key)) return cache.get(key);
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     const vw = new Viewer(cv, { auto: false, ss: 1, yaw: 0.6, focus: { cy: 20, size: 47 } });
-    vw.set({ emote: e });
+    vw.set({ emote: e, items: e.prop ? [{ cubes: e.prop }] : [] }); // el bote del emote "bote" (vista previa)
     vw.draw(performance.now() + bestTime(e) * 1000, 0);
     const url = cv.toDataURL(); cache.set(key, url); return url;
   }

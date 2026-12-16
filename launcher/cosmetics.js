@@ -6,6 +6,9 @@ const TEX = require('./textures.json');
 const { EMOTES } = require('./ui/emotes-data.js');
 const EM = require('./emote-meta');
 for (const e of EMOTES) { e.cat = EM.catOf(e.id); if (EM.SOUND.includes(e.id)) e.sound = true; if (EM.EXCLUSIVE.has(e.id)) e.excl = true; }
+// Emotes de Bonth+: bloqueados para los demas (el servidor se los da a los Bonth+ con store.json plus.exclusive)
+const PLUS_EMOTES = new Set(['bote']);
+for (const e of EMOTES) if (PLUS_EMOTES.has(e.id)) { e.excl = true; e.plus = true; }
 const COLORS = Object.keys(TEX);
 const SLOTS = { hat: 'Cabeza', face: 'Rostro', back: 'Espalda', cape: 'Capas', gloves: 'Guantes', shoes: 'Zapatos', aura: 'Auras' };
 const PIVOT = { Head: [0, 24, 0], Body: [0, 24, 0], RightArm: [5, 22, 0], LeftArm: [-5, 22, 0], RightLeg: [1.9, 12, 0], LeftLeg: [-1.9, 12, 0] };
@@ -13,8 +16,9 @@ const PIVOT = { Head: [0, 24, 0], Body: [0, 24, 0], RightArm: [5, 22, 0], LeftAr
 const PARTS = Object.keys(PIVOT);
 const customEmotes = [];
 const KEEP_EMOTES = new Set(['tiritar', 'campanas', 'jojojo', 'regalo', 'muneco', 'villancico', 'patinaje', 'trineo', 'sesenta-siete', 'scooba', 'twerk', 'jamal']); // el resto se quito del catalogo (tambien si aun esta en el servidor)
-// Los emotes se quitaron del cliente entero (dic 2026): la lista queda vacia en el launcher, el servidor y los mods.
-const allEmotes = () => [];
+// Los emotes viejos se quitaron del cliente entero (dic 2026). Solo quedan los nuevos de esta lista (el resto sigue fuera).
+const ACTIVE_EMOTES = new Set(['bote']);
+const allEmotes = () => EMOTES.filter(e => ACTIVE_EMOTES.has(e.id));
 function setCustomEmotes(list) { customEmotes.length = 0; customEmotes.push(...list); }
 
 // Valida y limpia un emote importado (se escribe dentro de un script Lua, asi que nada de comillas ni caracteres raros).

@@ -85,6 +85,8 @@ public final class CosmeticsRender {
 
     /** Se llama desde la capa de cosmeticos con el modelo ya colocado. */
     public static void draw(ModelPlayer model, AbstractClientPlayer p, Look look, float pt) {
+        // emote del bote: el bote de Minecraft debajo del jugador (aunque no lleve cosmeticos)
+        if (!p.isInvisible() && BoatEmote.visible(p)) { try { BoatEmote.render(p); } catch (Throwable ignored) { } }
         if (look == null || (look.cubeCount == 0 && look.capeImg == null) || p.isInvisible() || !allowed(p)) return;
         capeMotion(p, pt);
         GlStateManager.pushMatrix();

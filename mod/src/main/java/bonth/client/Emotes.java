@@ -18,18 +18,29 @@ public class Emotes {
     public static boolean active() { return local != null; }
 
     public static void play(Look.Emote e) {
-        local = new Active(e, System.currentTimeMillis());
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player != null) FreeLook.start(mc); // la camara pasa a free look para ver el emote
+        if (local != null && BoatEmote.is(local.emote)) BoatEmote.onStop(mc);
+        local = new Active(e, System.currentTimeMillis());
+        if (BoatEmote.is(e)) { FreeLook.stop(mc); BoatEmote.onStart(mc); } // el bote se conduce con el raton: camara normal en tercera persona
+        else if (mc.player != null) FreeLook.start(mc); // la camara pasa a free look para ver el emote
         Cloud.sendEmote(e.id());
     }
 
     public static void stop() {
         if (local == null) return;
+        boolean boat = BoatEmote.is(local.emote);
         local = null;
+        if (boat) BoatEmote.onStop(MinecraftClient.getInstance());
         FreeLook.stop(MinecraftClient.getInstance());
         Cloud.sendEmote("");
     }
+
+    /** El bote es mi emote ahora. */
+    static boolean boatLocal() { return local != null && BoatEmote.is(local.emote); }
+    /** Segundos desde que empece mi emote. */
+    static double localTime() { return local == null ? 0 : (System.currentTimeMillis() - local.start) / 1000.0; }
+    /** Cuando empezo el emote del bote de este jugador (-1 si no lo esta haciendo). */
+    static long boatStart(AbstractClientPlayerEntity p) { Active a = of(p); return a != null && BoatEmote.is(a.emote) ? a.start : -1; }
 
     /** Mi emote se corta al agacharme, caminar o cuando termina. */
     private static long lastSmoke;
@@ -73,6 +84,7 @@ public class Emotes {
         if (local == null) return;
         if (mc.player == null) { local = null; return; }
         double t = (System.currentTimeMillis() - local.start) / 1000.0;
+        if (BoatEmote.is(local.emote)) { if (mc.player.isSneaking()) stop(); return; } // el bote dura hasta que lo canceles (lo demas lo mira BoatEmote)
         Vec3d v = mc.player.getVelocity();
         boolean moving = t > 0.3 && v.x * v.x + v.z * v.z > 0.004;
         if (mc.player.isSneaking() || moving || (!local.emote.loop() && t > local.emote.dur() + 0.6)) stop();
@@ -101,6 +113,7 @@ public class Emotes {
         if (a == null) return;
         Look.Emote e = a.emote;
         applied++;
+        if (BoatEmote.is(e)) { BoatEmote.pose(p, m); layers(m); return; }
         double t = (System.currentTimeMillis() - a.start) / 1000.0;
         if (!e.loop() && t > e.dur() + 0.6) return;
         double k = Math.min(1.0, t / 0.25);
@@ -118,7 +131,11 @@ public class Emotes {
             };
             if (part != null) blend(part, en.getValue(), tc, k);
         }
-        // Las capas de ropa copian la parte base: se vuelven a copiar con el emote aplicado.
+        layers(m);
+    }
+
+    /** Las capas de ropa copian la parte base: se vuelven a copiar con el emote aplicado. */
+    private static void layers(PlayerEntityModel m) {
         layer(m.hat, m.head, "hat");
         layer(m.jacket, m.body, "jacket");
         layer(m.leftSleeve, m.leftArm, "left_sleeve");

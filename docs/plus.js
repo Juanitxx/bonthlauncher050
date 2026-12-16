@@ -18,6 +18,7 @@
   };
   const COLORS = ['#FF4D4D', '#FF8A3D', '#FFD23F', '#7CFF6B', '#2EE6A6', '#39C5FF', '#4D7CFF', '#9B5CFF', '#FF5CE1', '#FFFFFF', '#FFB800'];
   const main = document.getElementById('main');
+  const show = Shop.plusShow(false); // los exclusivos de Bonth+ pasando uno por uno (se crea una vez y no se reinicia al repintar)
   let plus = { price: '$2.99', available: false };
   function paint() {
     document.title = 'Bonth+ — Bonth Client';
@@ -29,6 +30,7 @@
           el('div', {}, el('b', { style: 'font-size:44px', textContent: plus.price }), el('span', { className: 'muted', textContent: ' ' + t(T.month) })),
           p ? el('span', { className: 'plusBadge', textContent: p.permanent ? t(T.forever) : t(T.active, p.months) })
             : el('button', { className: 'btn plus big', textContent: plus.available ? t(T.buy) : t(T.soon), disabled: !plus.available, onclick: async () => { if (!Site.needLogin()) return; try { const r = await api('/pay/create', { plus: true }); if (r.simulated) toast(t(T.sim)); else if (r.url) location.href = r.url; } catch { toast(t('offline')); } } }))),
+      el('section', { className: 'block' }, show),
       el('section', { className: 'block features' }, T.perks.map(([ic, h, d]) => el('div', { className: 'feat' }, el('div', { className: 'ic', style: 'background:rgba(155,92,255,.16)', textContent: ic }), el('h3', { textContent: t(h) }), el('p', { textContent: t(d) })))),
       el('section', { className: 'block' }, el('div', { className: 'sh' }, el('h2', { textContent: t(T.colors) })),
         el('div', { className: 'versions' }, [...COLORS.map((c, i) => el('span', {}, el('b', { style: `color:${c};font-size:18px`, textContent: '+ ' }), t(T.mo, i + 1))), el('span', {}, el('b', { className: 'plusTxt', style: 'font-size:18px', textContent: '+ ' }), t(T.mo, 12))])));

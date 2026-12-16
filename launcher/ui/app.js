@@ -477,10 +477,10 @@ async function paintEmotes() {
       on ? el('i', { className: 'tick', textContent: '✓' }) : null, e.locked ? el('i', { className: 'lockBadge', textContent: '🔒' }) : null);
     card.draggable = !e.locked; card.ondragstart = ev => ev.dataTransfer.setData('text/plain', 'emo:' + e.id);
     // Al pasar el mouse el personaje hace el emote en la propia tarjeta; clic = a la rueda (o fuera); arrastra a un espacio
-    card.onmouseenter = () => { hoverViewer.set({ emote: e }); stage.replaceChildren(hoverCv); };
+    card.onmouseenter = () => { hoverViewer.set({ emote: e, items: e.prop ? [{ cubes: e.prop }] : [] }); stage.replaceChildren(hoverCv); };
     card.onmouseleave = () => { if (hoverCv.parentNode === stage) stage.replaceChildren(el('img', { src: emoteThumb(e), alt: TN(e.name, e.tr) })); };
     card.onclick = () => {
-      emoViewer.set({ emote: e }); $('#emoName').textContent = TN(e.name, e.tr);
+      emoViewer.set({ emote: e, items: e.prop ? [{ cubes: e.prop }] : [] }); $('#emoName').textContent = TN(e.name, e.tr);
       if (e.locked) { toast(t('cos.locked')); return; }
       const a = ws.slice();
       if (on) a[a.indexOf(e.id)] = ''; else { const k = a.indexOf(''); if (k < 0) { toast(t('emo.full')); return; } a[k] = e.id; }
@@ -644,10 +644,21 @@ function entryArt(en, big) {
   return wrap;
 }
 // Bonth+: 15% menos en todo (el servidor cobra lo mismo que se muestra)
-const payPrice = en => (en.price > 0 && shop && shop.discount > 0 && !shop.owner ? Math.ceil(en.price * (1 - shop.discount)) : en.price);
+// Pack del que ya tienes una parte: pagas solo lo que te falta (el servidor cobra lo mismo), asi no compras doble
+function packRest(en) {
+  if (!en || en.kind !== 'b' || !(en.price > 0) || !shop || shop.owner) return { price: en ? en.price : 0, have: 0, total: 0 };
+  const parts = [...en.items.map(i => ({ have: s.unlocked.items.includes(i.id), w: shop.items[i.id] || 0 })), ...en.emotes.map(e => ({ have: s.unlocked.emotes.includes(e.id), w: (shop.emotes || {})[e.id] || 0 }))];
+  const have = parts.filter(x => x.have).length, total = parts.length;
+  if (!have || have === total) return { price: en.price, have, total };
+  const tw = parts.reduce((a, x) => a + x.w, 0), mw = parts.filter(x => !x.have).reduce((a, x) => a + x.w, 0);
+  return { price: Math.ceil(en.price * (tw > 0 ? mw / tw : (total - have) / total)), have, total };
+}
+const payPrice = en => { const b = packRest(en).price; return b > 0 && shop && shop.discount > 0 && !shop.owner ? Math.ceil(b * (1 - shop.discount)) : b; };
 function priceTag(en) {
   if (owns(en)) return el('span', { className: 'priceTag owned', textContent: '✓ ' + t('shop.owned') });
   if (!(en.price > 0)) return el('span', { className: 'priceTag free', textContent: t('shop.free') });
+  const rest = packRest(en);
+  if (rest.have) return el('span', { className: 'priceTag', title: t('shop.partial', rest.have, rest.total) }, coin(), el('b', { textContent: fmtCoins(payPrice(en)) }), el('s', { textContent: fmtCoins(en.price) }), el('i', { className: 'haveMini', textContent: rest.have + '/' + rest.total + ' ✓' }));
   if (payPrice(en) < en.price) return el('span', { className: 'priceTag plusPrice', title: t('plus.discountTip') }, coin(), el('b', { textContent: fmtCoins(payPrice(en)) }), el('s', { textContent: fmtCoins(en.price) }), el('i', { className: 'plusMini', textContent: 'B+' }));
   const worth = en.kind === 'b' ? [...en.items.map(i => shop.items[i.id] || 0), ...en.emotes.map(e => shop.emotes[e.id] || 0)].reduce((a, b) => a + b, 0) : 0;
   return el('span', { className: 'priceTag' }, coin(), el('b', { textContent: fmtCoins(en.price) }), worth > en.price ? el('s', { textContent: fmtCoins(worth) }) : null);
@@ -694,6 +705,37 @@ const BUY_ERR = { 'no te alcanza': 'shop.e.poor', 'ya lo tienes': 'shop.e.have',
 // Precio en dolares de un precio en Bonth Coins (100 BC = $0.99, 300 BC = $2.99)
 const usd = coins => '$' + Math.max(0, coins / 100 - 0.01).toFixed(2);
 const PLUS_PERKS = [['🏷️', 'plus.p.icon'], ['💰', 'plus.p.discount'], ['🎁', 'plus.p.free'], ['✨', 'plus.p.excl'], ['💃', 'plus.p.wheel'], ['🎨', 'plus.p.colors'], ['💬', 'plus.p.discord']];
+// Vitrina de Bonth+: los cosmeticos y emotes exclusivos (store.json plus.exclusive) se van mostrando uno por uno, girando en 3D.
+function plusShowcase(small) {
+  const ex = (shop && shop.plus && Array.isArray(shop.plus.exclusive)) ? shop.plus.exclusive : [];
+  const list = ex.map(id => {
+    const it = (shop.catalog || []).find(i => i.id === id);
+    if (it) return { name: TN(it.name, it.tr), kind: t('plus.showItem'), items: [it], back: it.slot === 'cape' || it.slot === 'back', head: it.slot === 'hat' || it.slot === 'face' };
+    const e = (shop.emoteCatalog || []).find(x => x.id === id);
+    if (e) return { name: TN(e.name, e.tr), kind: t('plus.showEmote'), items: e.prop ? [{ cubes: e.prop }] : [], emote: e };
+    return null;
+  }).filter(Boolean);
+  if (!list.length) return null;
+  const cv = el('canvas', { width: small ? 240 : 330, height: small ? 200 : 300 });
+  const name = el('b'), kind = el('small', { className: 'psKind' }), dots = el('div', { className: 'psDots' }, ...list.map(() => el('i')));
+  const box = el('div', { className: 'plusShow' + (small ? ' small' : '') }, el('div', { className: 'psStage' }, cv),
+    el('div', { className: 'psInfo' }, el('small', { className: 'muted', textContent: t('plus.showTitle') }), name, kind, dots));
+  const v = new Viewer(cv, { auto: true, yaw: 0.5, focus: { cy: 16, size: small ? 40 : 44 } });
+  let i = -1;
+  const next = () => {
+    i = (i + 1) % list.length;
+    const o = list[i];
+    v.set({ items: o.items, aura: null, emote: o.emote || null });
+    v.yaw = o.back ? 3.64 : 0.5; v.focus = o.head ? { cy: 27, size: 24 } : { cy: 16, size: small ? 40 : 44 }; // lo de la cabeza se ve de cerca
+    name.textContent = o.name; kind.textContent = o.kind;
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
+    box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap');
+  };
+  next(); v.start();
+  const timer = setInterval(() => { if (!box.isConnected) { clearInterval(timer); v.stop(); return; } if (list.length > 1) next(); }, 3500);
+  return box;
+}
+
 // Tarjeta de Bonth+ con las recompensas pasando solas (abajo a la derecha de cada cosmetico)
 function plusPromo(onLearn) {
   const strip = el('div', { className: 'promoStrip' }, ...[...PLUS_PERKS, ...PLUS_PERKS].map(([ic, k]) => el('div', { className: 'promoPerk' }, el('span', { className: 'ic', textContent: ic }), el('small', { textContent: t(k.replace('plus.p.', 'plus.s.')) }))));
@@ -702,6 +744,7 @@ function plusPromo(onLearn) {
     el('div', { className: 'plusPromo' },
       el('div', { className: 'promoHead' }, plusIcon(12, 22), el('b', {}, t('plus.introTitle') + ' ', 'Bonth', el('span', { className: 'plusTxt', textContent: '+' }))),
       el('p', { className: 'muted', textContent: t('plus.introSub') }),
+      plusShowcase(true),
       el('div', { className: 'promoView' }, strip),
       el('button', { className: 'promoBtn', onclick: onLearn }, '➜ ', t('plus.learn'))),
     el('button', { className: 'plusFabBtn', title: 'Bonth+' }, plusIcon(12, 30)));
@@ -718,14 +761,16 @@ function openShopItem(en) {
     el('option', { value: 'm', textContent: t('shop.skinMine', me.name) }), el('option', { value: 'w', textContent: t('shop.skinWhite') })) : null;
   const pay = payPrice(en), released = shop.released && shop.released[en.id];
   const kindTag = el('span', { className: 'tag', textContent: t(en.kind === 'b' ? 'shop.k.bundle' : en.kind === 'e' ? 'shop.k.emote' : 'shop.k.item') });
-  const off = en.price > 0 && pay < en.price ? el('span', { className: 'offTag', textContent: '🏷 ' + t('shop.off', Math.round((1 - pay / en.price) * 100)) }) : null;
+  const rest = packRest(en);
+  const off = en.price > 0 && shop.discount > 0 && !shop.owner && pay < en.price ? el('span', { className: 'offTag', textContent: '🏷 ' + t('shop.off', Math.round((1 - pay / en.price) * 100)) }) : null;
   const priceLine = have ? el('div', { className: 'priceLine owned', textContent: '✓ ' + t('shop.owned') })
     : !(en.price > 0) ? el('div', { className: 'priceLine free', textContent: t('shop.free') })
     : el('div', { className: 'priceLine' }, pay < en.price ? el('s', { textContent: usd(en.price) }) : null, el('b', { textContent: usd(pay) }), el('span', { className: 'muted', textContent: ' ' + t('shop.or') + ' ' }), coin(), el('b', { className: 'coinAmt', textContent: fmtCoins(pay) }));
   const desc = en.kind === 'e' ? t('shop.d.emote') : en.kind === 'b' ? t('shop.d.bundle', en.items.length + en.emotes.length) : t(KIND_DESC[en.it.slot] || 'shop.d.item');
   const info = el('div', { className: 'shopInfo' }, el('div', { className: 'row tags' }, off, kindTag), el('h2', { textContent: en.name }), priceLine,
     released ? el('div', { className: 'released' }, '📅 ', el('span', { className: 'muted', textContent: t('shop.released') + ' ' }), el('b', { textContent: new Date(released).toLocaleDateString(I18N.lang === 'en' ? 'en-US' : I18N.lang === 'pt' ? 'pt-BR' : 'es-ES', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) })) : null,
-    el('p', { className: 'desc', textContent: desc }));
+    el('p', { className: 'desc', textContent: desc }),
+    rest.have && !have ? el('div', { className: 'partialNote' }, '✓ ', t('shop.partial', rest.have, rest.total)) : null);
   if (en.kind === 'b') info.append(el('div', { className: 'incl' }, el('small', { className: 'muted', textContent: t('shop.includes') }),
     ...en.items.map(i => el('div', { className: 'inclRow' + (s.unlocked.items.includes(i.id) ? ' have' : '') }, el('img', { src: i.slot === 'cape' && window.capeThumb3d ? capeThumb3d(i, 80) : thumb3d(i, 80), alt: '' }), el('span', { textContent: TN(i.name, i.tr) }))),
     ...en.emotes.map(e => el('div', { className: 'inclRow' + (s.unlocked.emotes.includes(e.id) ? ' have' : '') }, el('img', { src: emoteThumb(e, 60, 80), alt: '' }), el('span', { textContent: TN(e.name, e.tr) })))));
@@ -784,6 +829,7 @@ function openPlus() {
     el('div', { className: 'plusHead' }, plusIcon(mine ? mine.months : 1, 56), el('div', {}, el('h2', {}, 'Bonth', el('span', { className: 'plusTxt', textContent: '+' })), el('p', { className: 'muted', textContent: t('plus.price', p.price || '$2.99') }))),
     status,
     el('div', { className: 'plusPerks' }, ...perks.map(([ic, k]) => el('div', { className: 'plusPerk' }, el('span', { textContent: ic }), el('span', { textContent: t(k) })))),
+    plusShowcase(false),
     el('h4', { textContent: t('plus.colorsTitle') }), months,
     el('div', { className: 'row end' }, freeBtn, el('button', { className: 'soft', textContent: t('cancel'), onclick: () => d.close() }), buy)));
   d.showModal();
@@ -804,15 +850,17 @@ function openCoins() {
   // La compra de Bonth Coins llega pronto; mientras tanto se consiguen en sorteos del Discord y con codigos
   const d = $('#shopDlg'), packs = (shop && shop.packs) || [];
   const discord = () => api.openExternal('https://discord.gg/TMe2AQu2M7');
+  // Con PayPal listo en el servidor, los packs se pagan en la web (alli inicias sesion con el codigo del launcher)
+  const pay = !!(shop && shop.payReady), web = () => api.openExternal('https://bonthclient.site/store?coins=1');
   const how = el('div', { className: 'howBuy soon' }, el('b', { textContent: t('shop.soonTitle') }), el('p', { className: 'help', textContent: t('shop.soonText') }),
     el('div', { className: 'row center' }, el('button', { className: 'primary', textContent: t('shop.giveaways'), onclick: discord }),
       el('button', { className: 'soft', textContent: t('shop.redeem'), onclick: () => { d.close(); window.openSettings ? window.openSettings('codes') : go('settings'); } })));
   d.replaceChildren(el('div', { className: 'coinsDlg' }, el('div', { className: 'coinsHead' }, coin('huge'), el('div', {}, el('h2', { textContent: 'Bonth Coins' }), el('p', { className: 'muted', textContent: t('shop.coinsSub') }))),
-    el('div', { className: 'packs' }, ...packs.map((p, i) => el('div', { className: 'pack disabled' + (p.tag ? ' ' + p.tag : ''), title: t('shop.soonTitle') }, el('i', { className: 'ptag soonTag', textContent: t('shop.soon') }),
+    el('div', { className: 'packs' }, ...packs.map((p, i) => el('div', { className: 'pack' + (pay ? '' : ' disabled') + (p.tag ? ' ' + p.tag : ''), title: pay ? t('shop.payWeb') : t('shop.soonTitle'), onclick: pay ? web : null }, pay ? null : el('i', { className: 'ptag soonTag', textContent: t('shop.soon') }),
       el('div', { className: 'stack s' + Math.min(5, i + 1) }, ...Array.from({ length: Math.min(5, i + 1) }, () => coin())),
       el('b', { className: 'amt', textContent: fmtCoins(p.coins + (p.bonus || 0)) }), p.bonus ? el('small', { className: 'bonus', textContent: '+' + fmtCoins(p.bonus) + ' ' + t('shop.bonus') }) : el('small', { className: 'bonus muted', textContent: ' ' }),
-      el('span', { className: 'usd', textContent: t('shop.soon') })))),
-    how, el('button', { className: 'soft', textContent: t('crash.close'), onclick: () => d.close() })));
+      el('span', { className: 'usd', textContent: pay ? p.price : t('shop.soon') })))),
+    pay ? el('p', { className: 'help center', textContent: t('shop.payWeb') }) : how, el('button', { className: 'soft', textContent: t('crash.close'), onclick: () => d.close() })));
   if (!d.open) d.showModal();
 }
 

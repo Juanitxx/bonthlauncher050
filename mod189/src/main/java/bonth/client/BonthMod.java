@@ -150,8 +150,9 @@ public class BonthMod {
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent e) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (e.phase == TickEvent.Phase.START) { FreeLook.beforeTick(mc); return; }
+        if (e.phase == TickEvent.Phase.START) { FreeLook.beforeTick(mc); BoatEmote.preTick(mc); return; } // emote del bote: W/S lo conducen, A/D/espacio lo cancelan
         FreeLook.afterTick(mc);
+        BoatEmote.postTick(mc);
         BonthTab.install(mc);
         BonthChat.install(mc);
         if ((++titleTick & 127) == 0) title();
@@ -195,7 +196,7 @@ public class BonthMod {
         if (mc.thePlayer.hurtTime > lastHurt || (lastHp > 0 && hp < lastHp - 0.01f)) Stats.combo = 0;
         lastHurt = mc.thePlayer.hurtTime; lastHp = hp;
 
-        if (Module.SPRINT.on()) { KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), true); sprinting = true; }
+        if (Module.SPRINT.on() && !Emotes.boatLocal()) { KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), true); sprinting = true; } // en el bote no se corre
         else if (sprinting) { KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), false); sprinting = false; }
         if (Module.SNEAK.on()) { KeyBinding.setKeyBindState(mc.gameSettings.keyBindSneak.getKeyCode(), true); sneaking = true; }
         else if (sneaking) { KeyBinding.setKeyBindState(mc.gameSettings.keyBindSneak.getKeyCode(), false); sneaking = false; }

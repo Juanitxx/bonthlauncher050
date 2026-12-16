@@ -5,6 +5,9 @@
 //   PORT=3000                         puerto
 //   DATA_FILE=/ruta/data.json         donde se guardan las cosas del owner (opcional)
 //   GIST_ID / GITHUB_TOKEN            Gist privado con admin.json (monedas, codigos, regalos) y state.json (compras). Ver LEEME-TIENDA.md
+//   PAYPAL_CLIENT_ID / PAYPAL_SECRET  pagos con PayPal (monedas y Bonth+). Sin ellos los pagos quedan en modo de prueba. Ver LEEME-PAYPAL.md
+//   PAYPAL_MODE=live                  cobrar de verdad. Cualquier otro valor (o vacio) = sandbox de PayPal (dinero de mentira para probar)
+//   SITE_URL=https://bonthclient.site a donde vuelve el jugador despues de pagar
 //
 // Seguridad:
 //  - Todo lo que se escribe exige haber demostrado ser ese jugador ante Mojang (sessionserver hasJoined). Nadie puede usar el nombre de otro.
@@ -93,7 +96,7 @@ function setAdmin(a) {
 //   { "desde": "2026-12-12", "hasta": "2027-01-12" } (o "hasta": "permanente")
 // El servidor recuerda cuando empezo cada uno (state.plusStart) para el color del + (cambia cada mes, 12 colores).
 const DAY = 864e5, MONTH = 30 * DAY;
-function plusOf(k) {
+function plusAdmin(k) {
   const v = admin.plus[k];
   if (v === undefined || v === null || v === false || v === '') return { active: false };
   const ps = state.plusStart ||= {};
@@ -113,6 +116,16 @@ function plusOf(k) {
   if (until !== null && Date.now() > until) return { active: false, expired: true };
   const months = Math.max(1, Math.min(12, Math.floor((Date.now() - since) / MONTH) + 1));
   return { active: true, months, since, until, permanent: until === null };
+}
+// Bonth+ comprado con PayPal (state.paidPlus: nombre -> fecha en que se acaba). Se suma a lo que des en admin.json.
+function plusOf(k) {
+  const a = plusAdmin(k), paid = Number(state.paidPlus && state.paidPlus[k]) || 0;
+  if (paid <= Date.now() || (a.active && a.permanent)) return a;
+  if (a.active) return { ...a, until: Math.max(a.until, paid) };
+  const ps = state.plusStart ||= {};
+  if (!ps[k] || a.expired) { ps[k] = paid - MONTH; saveState(); }
+  const since = ps[k], months = Math.max(1, Math.min(12, Math.floor((Date.now() - since) / MONTH) + 1));
+  return { active: true, months, since, until: paid, permanent: false };
 }
 const PLUS_DISCOUNT = 0.15, PLUS_WHEEL = 16, FREE_EVERY = 14 * DAY;
 const wheelMax = k => plusOf(k).active ? PLUS_WHEEL : 8;
@@ -146,7 +159,7 @@ const ready = loadData(true).then(() => {
   try { const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'codes.json'), 'utf8')); for (const [k, g] of Object.entries(old.grants || {})) { const b = state.bought[k] ||= { items: [], emotes: [] }; b.items = [...new Set([...b.items, ...(g.items || [])])]; b.emotes = [...new Set([...b.emotes, ...(g.emotes || [])])]; } } catch {}
 });
 setInterval(() => loadData(false).catch(() => {}), 60000); // el owner edita admin.json y en 1 minuto ya vale
-const coinsOf = k => Math.max(0, (Number(admin.coins[k]) || 0) + (Number(state.codeCoins[k]) || 0) - (Number(state.spent[k]) || 0));
+const coinsOf = k => Math.max(0, (Number(admin.coins[k]) || 0) + (Number(state.codeCoins[k]) || 0) + (Number(state.paidCoins && state.paidCoins[k]) || 0) - (Number(state.spent[k]) || 0));
 const grantOf = k => {
   const a = admin.grants[k] || {}, b = state.bought[k] || {};
   const px = plusOf(k).active ? plusExclusive() : [];
@@ -154,9 +167,9 @@ const grantOf = k => {
 };
 // Copia de solo lectura en el Gist (balances.json): cuantas monedas tiene cada jugador ahora, cuanto le diste y cuanto gasto.
 function balances() {
-  const names = new Set([...Object.keys(admin.coins), ...Object.keys(state.spent || {}), ...Object.keys(state.codeCoins || {})]);
+  const names = new Set([...Object.keys(admin.coins), ...Object.keys(state.spent || {}), ...Object.keys(state.codeCoins || {}), ...Object.keys(state.paidCoins || {})]);
   const out = { _ayuda: 'Solo para ver (lo escribe el servidor). Para dar monedas edita admin.json > coins.', actualizado: new Date().toISOString(), jugadores: {} };
-  for (const k of [...names].sort()) out.jugadores[(state.seen && state.seen[k] && state.seen[k].name) || k] = { tiene: coinsOf(k), dadas: Number(admin.coins[k]) || 0, deCodigos: Number(state.codeCoins[k]) || 0, gastadas: Number(state.spent[k]) || 0, plus: plusOf(k).active };
+  for (const k of [...names].sort()) out.jugadores[(state.seen && state.seen[k] && state.seen[k].name) || k] = { tiene: coinsOf(k), dadas: Number(admin.coins[k]) || 0, deCodigos: Number(state.codeCoins[k]) || 0, compradas: Number(state.paidCoins && state.paidCoins[k]) || 0, gastadas: Number(state.spent[k]) || 0, plus: plusOf(k).active };
   return out;
 }
 const fails = new Map(); // nombre -> { n, at } intentos fallidos de codigos
@@ -231,6 +244,43 @@ const authed = req => {
 };
 // Inicio de sesion en la web con el launcher: la web pide un codigo, el launcher lo confirma con su sesion y la web recoge su token.
 const webLogins = new Map(); // codigo -> { at, token?, name? }
+// ---------- PayPal (Orders v2, sin dependencias) ----------
+// El precio y lo que se da SIEMPRE salen de store.json en el servidor: el navegador solo dice "pack 2" o "plus".
+// La compra se da UNA sola vez por orden (state.orders) y solo si PayPal dice COMPLETED con el monto y la moneda exactos.
+const PP_ID = process.env.PAYPAL_CLIENT_ID || '', PP_SECRET = process.env.PAYPAL_SECRET || '';
+const PP_LIVE = String(process.env.PAYPAL_MODE || '').toLowerCase() === 'live';
+const PP_API = PP_LIVE ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
+const SITE = (process.env.SITE_URL || 'https://bonthclient.site').replace(/\/+$/, '');
+const payReady = () => !!(PP_ID && PP_SECRET);
+let ppTok = null;
+async function ppToken() {
+  if (ppTok && Date.now() < ppTok.exp) return ppTok.v;
+  const r = await fetch(PP_API + '/v1/oauth2/token', { method: 'POST', signal: AbortSignal.timeout(15000), body: 'grant_type=client_credentials',
+    headers: { Authorization: 'Basic ' + Buffer.from(PP_ID + ':' + PP_SECRET).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error('paypal token ' + r.status);
+  ppTok = { v: j.access_token, exp: Date.now() + Math.max(60, (Number(j.expires_in) || 300) - 120) * 1000 };
+  return ppTok.v;
+}
+async function pp(method, p, body) {
+  const r = await fetch(PP_API + p, { method, signal: AbortSignal.timeout(20000), headers: { Authorization: 'Bearer ' + await ppToken(), 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: body ? JSON.stringify(body) : undefined });
+  return { status: r.status, j: await r.json().catch(() => ({})) };
+}
+const usdOf = s => { const m = /(\d+(?:[.,]\d{1,2})?)/.exec(String(s || '')); const v = m ? Number(m[1].replace(',', '.')) : NaN; return Number.isFinite(v) && v > 0 && v < 1000 ? v.toFixed(2) : null; };
+// Lo que se compra: "pack-N" (Bonth Coins) o "plus" (1 mes de Bonth+)
+function product(ref) {
+  const m = /^pack-(\d{1,2})$/.exec(ref);
+  if (m) { const p = (STORE.packs || [])[Number(m[1])]; const value = p && usdOf(p.price), coins = p ? Math.floor(Number(p.coins) || 0) + Math.floor(Number(p.bonus) || 0) : 0;
+    return value && coins > 0 ? { ref, value, coins, desc: coins + ' Bonth Coins' } : null; }
+  if (ref === 'plus') { const pl = STORE.plus || {}, value = pl.available ? usdOf(pl.price) : null; return value ? { ref, value, plus: 1, desc: 'Bonth+ (1 mes)' } : null; }
+  return null;
+}
+// Da lo comprado (una sola vez)
+function deliver(o, prod) {
+  if (prod.coins) { const pc = state.paidCoins ||= {}; pc[o.k] = (Number(pc[o.k]) || 0) + prod.coins; }
+  if (prod.plus) { const pp2 = state.paidPlus ||= {}; pp2[o.k] = Math.max(Date.now(), Number(pp2[o.k]) || 0) + prod.plus * MONTH; }
+  state.log.push({ who: o.k, id: 'paypal:' + prod.ref, usd: prod.value, at: Date.now() }); if (state.log.length > 5000) state.log.splice(0, state.log.length - 5000);
+}
 // Web: solo estos sitios pueden llamar al servidor desde el navegador (CORS)
 const ORIGINS = /^https:\/\/((www\.)?bonthclient\.(site|live)|([a-z0-9-]+\.)?bonthclient[a-z0-9-]*\.(pages\.dev|netlify\.app))$|^https:\/\/juanitxx\.github\.io$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 function limited(name) { const k = key(name), now = Date.now(); let r = rate.get(k); if (!r || now - r.at > 60000) r = { n: 0, at: now }; r.n++; rate.set(k, r); return r.n > 90; }
@@ -258,7 +308,7 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/store') {
       const visible = id => items.has(id), out = { ...STORE }, live = x => !expired(typeof x === 'string' ? x : x && x.id);
       out.bundles = (STORE.bundles || []).filter(live); out.sections = (STORE.sections || []).filter(live); out.featured = (STORE.featured || []).filter(live);
-      delete out.expira; delete out._expira;
+      delete out.expira; delete out._expira; out.payReady = payReady();
       out.items = Object.fromEntries(Object.entries(STORE.items || {}).filter(([id]) => !id.startsWith('_') && visible(id)));
       out.emotes = Object.fromEntries(Object.entries(STORE.emotes || {}).filter(([id]) => emoteMap.has(id)));
       delete out._ayuda; delete out._lanzado;
@@ -344,8 +394,48 @@ http.createServer(async (req, res) => {
       const p = plusOf(k);
       return reply(200, { name: who.name, owner: OWNERS.has(k), coins: coinsOf(k), ...grantOf(k), plus: p.active ? { months: p.months, until: p.until, permanent: p.permanent } : null, discount: p.active ? PLUS_DISCOUNT : 0 });
     }
-    // Pagos: por ahora en modo de prueba (no cobra nada ni da monedas). Aqui ira PayPal/Stripe cuando haya cuenta.
-    if (url.pathname === '/pay/create') return reply(200, { simulated: true, ok: false, message: 'pagos de prueba' });
+    // Pagos con PayPal. Sin PAYPAL_CLIENT_ID/PAYPAL_SECRET siguen en modo de prueba (no cobra nada).
+    if (url.pathname === '/pay/create') {
+      if (!payReady()) return reply(200, { simulated: true, ok: false, message: 'pagos de prueba' });
+      await ready;
+      const prod = product(b.plus ? 'plus' : 'pack-' + Math.floor(Number(b.pack)));
+      if (!prod) return reply(400, { error: 'no disponible' });
+      const back = SITE + (prod.plus ? '/plus' : '/store') + '?paid=1', cancel = SITE + (prod.plus ? '/plus' : '/store') + '?cancel=1';
+      const { status, j } = await pp('POST', '/v2/checkout/orders', { intent: 'CAPTURE',
+        purchase_units: [{ reference_id: prod.ref, custom_id: k + '|' + prod.ref, description: prod.desc, amount: { currency_code: 'USD', value: prod.value } }],
+        payment_source: { paypal: { experience_context: { brand_name: 'Bonth Client', user_action: 'PAY_NOW', shipping_preference: 'NO_SHIPPING', return_url: back, cancel_url: cancel } } } });
+      const link = (j.links || []).find(l => l.rel === 'payer-action' || l.rel === 'approve');
+      if (status >= 300 || !j.id || !link) { console.log('PayPal create', status, JSON.stringify(j).slice(0, 400)); return reply(502, { error: 'paypal' }); }
+      const os = state.orders ||= {};
+      os[j.id] = { k, ref: prod.ref, value: prod.value, at: Date.now(), status: 'created' };
+      const ids = Object.keys(os); if (ids.length > 3000) for (const x of ids.sort((a, c) => os[a].at - os[c].at).slice(0, ids.length - 3000)) if (os[x].status !== 'done') delete os[x];
+      saveState();
+      return reply(200, { ok: true, url: link.href, order: j.id });
+    }
+    if (url.pathname === '/pay/capture') {
+      if (!payReady()) return reply(400, { error: 'pagos de prueba' });
+      await ready;
+      const id = String(b.order || '').slice(0, 40), o = state.orders && state.orders[id];
+      if (!o || o.k !== k) return reply(404, { error: 'orden no existe' });
+      if (o.status === 'done') return reply(200, { ok: true, already: true, ref: o.ref, coins: coinsOf(k) });
+      if (o.busy) return reply(409, { error: 'procesando' });
+      o.busy = true;
+      try {
+        let { status, j } = await pp('POST', '/v2/checkout/orders/' + encodeURIComponent(id) + '/capture', {});
+        if (status === 422 || status === 409) ({ status, j } = await pp('GET', '/v2/checkout/orders/' + encodeURIComponent(id))); // ya capturada antes
+        const pu = (j.purchase_units || [])[0] || {}, cap = ((pu.payments || {}).captures || [])[0] || {};
+        const okPaid = j.status === 'COMPLETED' && cap.status === 'COMPLETED' && pu.custom_id === k + '|' + o.ref
+          && cap.amount && cap.amount.currency_code === 'USD' && cap.amount.value === o.value;
+        if (!okPaid) { console.log('PayPal capture', status, id, JSON.stringify(j).slice(0, 400)); if (j.status === 'VOIDED') o.status = 'void'; return reply(402, { error: 'pago no completado' }); }
+        const prod = product(o.ref) || (o.ref === 'plus' ? { ref: 'plus', value: o.value, plus: 1 } : null);
+        if (!prod) return reply(500, { error: 'producto' });
+        if (o.ref !== 'plus') { const p = (STORE.packs || [])[Number(o.ref.slice(5))]; prod.coins = p ? Math.floor(Number(p.coins) || 0) + Math.floor(Number(p.bonus) || 0) : prod.coins; }
+        deliver(o, prod);
+        o.status = 'done'; o.capture = cap.id; o.done = Date.now();
+        saveState();
+        return reply(200, { ok: true, ref: o.ref, coins: coinsOf(k), plus: !!prod.plus });
+      } finally { delete o.busy; }
+    }
     // Problemas (issues): reportar, votar y (el owner) cambiar el estado
     if (url.pathname === '/issues/new') {
       await ready;
@@ -538,8 +628,15 @@ http.createServer(async (req, res) => {
       else if (STORE.items[id] !== undefined && items.has(id)) { price = Number(STORE.items[id]); addI = [id]; }
       else if (STORE.emotes && STORE.emotes[id] !== undefined && emoteMap.has(id)) { price = Number(STORE.emotes[id]); addE = [id]; }
       else return reply(404, { error: 'no esta en la tienda' });
+      const allI = addI, allE = addE;
       addI = addI.filter(x => !g.items.includes(x)); addE = addE.filter(x => !g.emotes.includes(x));
       if (!addI.length && !addE.length) return reply(409, { error: 'ya lo tienes' });
+      // Pack del que ya tienes una parte: solo pagas lo que te falta (proporcional al precio de cada cosa), asi nadie paga doble
+      if (bundle && (addI.length + addE.length) < (allI.length + allE.length) && Number(price) > 0) {
+        const w = x => Number(STORE.items[x] ?? (STORE.emotes || {})[x]) || 0;
+        const tw = [...allI, ...allE].reduce((a, x) => a + w(x), 0), mw = [...addI, ...addE].reduce((a, x) => a + w(x), 0);
+        price = Math.ceil(Number(price) * (tw > 0 ? mw / tw : (addI.length + addE.length) / (allI.length + allE.length)));
+      }
       if (!Number.isFinite(price) || price < 0) return reply(400, { error: 'precio' });
       if (plusOf(k).active && price > 0) price = Math.ceil(price * (1 - PLUS_DISCOUNT)); // Bonth+: 15% menos
       if (!own && coinsOf(k) < price) return reply(402, { error: 'no te alcanza', coins: coinsOf(k), price });

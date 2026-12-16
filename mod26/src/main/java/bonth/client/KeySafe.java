@@ -65,6 +65,26 @@ public final class KeySafe {
         }
     }
 
+    /** La tecla esta apretada de verdad ahora (lee el teclado, no el estado de la tecla): para el emote del bote, que le quita a W/S su efecto. */
+    static boolean physical(KeyMapping k) {
+        try {
+            if (all == null) prepare();
+            InputConstants.Key key = (InputConstants.Key) keyField.get(k);
+            if (key == null || key.getValue() == InputConstants.UNKNOWN.getValue()) return false;
+            if (!keyboard(key)) return k.isDown(); // raton: su estado normal
+            Minecraft mc = Minecraft.getInstance();
+            Class<?>[] pt = isDown.getParameterTypes();
+            Object[] args = new Object[pt.length];
+            for (int i = 0; i < pt.length; i++) {
+                if (pt[i] == long.class) args[i] = R26.window(mc);
+                else if (pt[i] == int.class) args[i] = key.getValue();
+                else if (pt[i] == InputConstants.Key.class) args[i] = key;
+                else args[i] = mc.getWindow();
+            }
+            return Boolean.TRUE.equals(isDown.invoke(Modifier.isStatic(isDown.getModifiers()) ? null : mc.getWindow(), args));
+        } catch (Throwable t) { return k.isDown(); }
+    }
+
     /** Tecla de teclado (no raton). El nombre del tipo cambia entre versiones (KEYSYM en 26.1/26.2, otro en 26.3). */
     private static boolean keyboard(InputConstants.Key key) {
         String t = String.valueOf(key.getType()).toUpperCase(java.util.Locale.ROOT);

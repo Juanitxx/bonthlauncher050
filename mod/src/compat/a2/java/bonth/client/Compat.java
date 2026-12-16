@@ -82,7 +82,7 @@ public class Compat {
                            float limbAngle, float limbDistance, float tickDelta, float animationProgress, float headYaw, float headPitch) {
             if (player.isInvisible()) return;
             Look al = Looks.accessories(player);
-            if (al == null || al.cubeCount == 0 || !CosmeticsRender.motion(player, al)) return;
+            if (!CosmeticsRender.wants(player, al)) return; // cosmeticos y/o el bote del emote
             CosmeticsRender.draw(getContextModel(), al, matrices,
                 (m, cubes, px, py) -> CosmeticsRender.boxes(m.peek(), vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(CosmeticsRender.texture())), light, cubes, px, py));
         }

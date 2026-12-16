@@ -537,7 +537,8 @@ handle('shop', safe(async () => {
   let data = storeCache && storeCache.data;
   if (!data || Date.now() - storeCache.at > 5 * 60e3) { const r = await fetch(cloud.BASE + '/store', { signal: AbortSignal.timeout(9000) }); if (!r.ok) throw new Error('sin respuesta del servidor'); data = await r.json(); storeCache = { at: Date.now(), data }; }
   const st = read(), c = await closet(), ems = await emoteList();
-  const ids = new Set([...Object.keys(data.items || {}), ...(data.bundles || []).flatMap(b => b.items || [])]), eids = new Set([...Object.keys(data.emotes || {}), ...(data.bundles || []).flatMap(b => b.emotes || [])]);
+  const px = (data.plus && Array.isArray(data.plus.exclusive)) ? data.plus.exclusive : []; // lo exclusivo de Bonth+ (para la vitrina que va pasando)
+  const ids = new Set([...Object.keys(data.items || {}), ...(data.bundles || []).flatMap(b => b.items || []), ...px]), eids = new Set([...Object.keys(data.emotes || {}), ...(data.bundles || []).flatMap(b => b.emotes || []), ...px]);
   return { ...data, catalog: c.items.filter(i => ids.has(i.id)), emoteCatalog: ems.filter(e => eids.has(e.id)), coins: Number(st.coins) || 0, owner: isOwnerNow(st), unlocked: unlockedOf(st), myPlus: st.plus || null, discount: Number(st.plusDiscount) || 0 };
 }));
 handle('buy', safe(async id => {

@@ -83,7 +83,7 @@ public class Compat {
             AbstractClientPlayerEntity p = bonth.client.BonthState.of(state);
             if (p == null || p.isInvisible()) return;
             Look al = Looks.accessories(p);
-            if (al == null || al.cubeCount == 0 || !CosmeticsRender.motion(p, al)) return;
+            if (!CosmeticsRender.wants(p, al)) return; // cosmeticos y/o el bote del emote
             CosmeticsRender.draw(getContextModel(), al, matrices,
                 (m, cubes, px, py) -> CosmeticsRender.boxes(m.peek(), vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(CosmeticsRender.texture())), light, cubes, px, py));
         }

@@ -27,7 +27,7 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         AbstractClientPlayer p = playerOf(state);
         if (p == null || p.isInvisible()) return;
         Look al = Looks.accessories(p);
-        if (al == null || al.cubeCount == 0 || !CosmeticsRender.motion(p, al)) return;
+        if (!CosmeticsRender.wants(p, al)) return; // cosmeticos y/o el bote del emote
         if (type() == null) return;
         Hooks.hit("cosmeticsDraw");
         CosmeticsRender.draw(getParentModel(), al, poseStack,

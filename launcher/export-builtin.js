@@ -20,7 +20,9 @@ try {
   const inStore = new Set([...Object.keys(store.items || {}), ...(store.bundles || []).flatMap(b => b.items || [])]);
   const webItems = C.ITEMS.filter(i => inStore.has(i.id) || i.tier !== 'secret').map(i => ({ ...i }));
   const emoIds = new Set([...Object.keys(store.emotes || {}), ...(store.bundles || []).flatMap(b => b.emotes || [])]);
-  const webEmotes = C.allEmotes().filter(e => emoIds.has(e.id)).map(e => ({ id: e.id, name: e.name, dur: e.dur, loop: !!e.loop, parts: e.parts }));
+  // tambien los emotes de Bonth+ (para mostrarlos en la pagina de Bonth+), con su bote/accesorio de vista previa
+  for (const id of (store.plus && store.plus.exclusive) || []) emoIds.add(id);
+  const webEmotes = C.allEmotes().filter(e => emoIds.has(e.id)).map(e => ({ id: e.id, name: e.name, dur: e.dur, loop: !!e.loop, parts: e.parts, ...(e.tr ? { tr: e.tr } : {}), ...(e.prop ? { prop: e.prop } : {}), ...(e.plus ? { plus: true } : {}) }));
   fs.writeFileSync(path.join(docs, 'catalog.json'), JSON.stringify({ items: webItems, emotes: webEmotes, slots: C.SLOTS }));
   for (const f of ['viewer3d.js', 'names.js', 'capes-data.js', 'logo.png']) fs.copyFileSync(path.join(__dirname, 'ui', f), path.join(docs, f));
   // copia de los precios para la web (Cloudflare Pages la vuelve a copiar en cada push con su comando de build)

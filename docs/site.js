@@ -42,6 +42,12 @@
     copy: ['Copiar', 'Copy', 'Copiar'], copied: ['Código copiado', 'Code copied', 'Código copiado'],
     openL: ['Abrir el launcher', 'Open the launcher', 'Abrir o launcher'], newCode: ['Nuevo código', 'New code', 'Novo código'],
     expiresIn: ['Vence en {0}', 'Expires in {0}', 'Expira em {0}'],
+    payWait: ['Confirmando tu pago con PayPal…', 'Confirming your PayPal payment…', 'Confirmando seu pagamento com o PayPal…'],
+    payOk: ['¡Pago listo! Ahora tienes {0} Bonth Coins.', 'Payment done! You now have {0} Bonth Coins.', 'Pagamento feito! Agora você tem {0} Bonth Coins.'],
+    payPlus: ['¡Pago listo! Ya tienes Bonth+ por 1 mes.', 'Payment done! You have Bonth+ for 1 month.', 'Pagamento feito! Você tem Bonth+ por 1 mês.'],
+    payFail: ['El pago no se completó y no se te cobró. Inténtalo otra vez.', "The payment wasn't completed and you weren't charged. Try again.", 'O pagamento não foi concluído e você não foi cobrado. Tente de novo.'],
+    payCancel: ['Pago cancelado. No se te cobró nada.', 'Payment canceled. You were not charged.', 'Pagamento cancelado. Nada foi cobrado.'],
+    payLogin: ['Inicia sesión con la misma cuenta y vuelve a abrir el enlace de PayPal.', 'Sign in with the same account and open the PayPal link again.', 'Entre com a mesma conta e abra o link do PayPal de novo.'],
     welcomeBack: ['¡Hola, {0}!', 'Hi, {0}!', 'Olá, {0}!'], offline: ['No se pudo conectar con el servidor. Inténtalo en un momento.', "Couldn't reach the server. Try again in a moment.", 'Não foi possível conectar ao servidor. Tente daqui a pouco.'],
     wTitle: ['Importante: el aviso azul de Windows', 'Important: the blue Windows warning', 'Importante: o aviso azul do Windows'],
     wSS: ['Windows protegió su PC', 'Windows protected your PC', 'O Windows protegeu o computador'],
@@ -239,10 +245,36 @@
     if (skipLang) info(); else langs();
   }
 
+  // Vuelta de PayPal: ?paid=1&token=ORDEN -> el servidor cobra la orden y da las monedas o el Bonth+
+  async function payReturn() {
+    const q = new URLSearchParams(location.search), clean = () => { try { history.replaceState(null, '', location.pathname); } catch {} };
+    if (q.get('cancel')) { clean(); toast(t('payCancel')); return; }
+    const order = q.get('paid') && q.get('token');
+    if (!order) return;
+    clean();
+    if (!token) { toast(t('payLogin')); return; }
+    const wait = el('div', { className: 'payWait' }, el('div', { className: 'bar' }), el('b', { textContent: t('payWait') }));
+    document.body.append(wait);
+    for (let i = 0; i < 4; i++) {
+      try {
+        const r = await api('/pay/capture', { order });
+        wait.remove(); mePromise = null; await loadMe(true);
+        toast(r.plus ? t('payPlus') : t('payOk', fmt(r.coins)));
+        document.dispatchEvent(new CustomEvent('bonth:paid', { detail: r }));
+        return;
+      } catch (e) {
+        if (e.status === 409) { await new Promise(r => setTimeout(r, 2500)); continue; }
+        wait.remove(); toast(e.status === 402 ? t('payFail') : errText(e.message)); return;
+      }
+    }
+    wait.remove(); toast(t('payFail'));
+  }
+
   document.documentElement.lang = I18N.lang;
   window.Site = { errText, API, REPO, RAW, DOWNLOAD, DISCORD, t, el, html, fmt, coinSvg, head, toast, modal, api, loadMe, openLogin, needLogin, logout, welcome, get me() { return me; }, get token() { return token; } };
   document.addEventListener('DOMContentLoaded', () => {
     paintHeader(); paintFooter(); loadMe();
+    payReturn();
     try { if (localStorage.getItem('bonthWelcome') !== '1' && !document.body.dataset.noWelcome) welcome(false); } catch {}
   });
 })();

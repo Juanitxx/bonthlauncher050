@@ -61,8 +61,10 @@ public class Bonth implements ClientModInitializer {
             if (screen instanceof net.minecraft.client.gui.screen.TitleScreen && !titleFailed) client.execute(() -> { if (client.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen) client.setScreen(new BonthTitleScreen()); });
         });
         ClientTickEvents.START_CLIENT_TICK.register(FreeLook::beforeTick);
+        ClientTickEvents.START_CLIENT_TICK.register(BoatEmote::preTick); // emote del bote: W/S lo conducen, A/D/espacio lo cancelan
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
         ClientTickEvents.END_CLIENT_TICK.register(FreeLook::afterTick);
+        ClientTickEvents.END_CLIENT_TICK.register(BoatEmote::postTick);
     }
 
     /** La tecla de cada opcion de tipo tecla de los mods (ver Module.Opt.key). */
@@ -144,7 +146,7 @@ public class Bonth implements ClientModInitializer {
         if (Module.FREELOOK.on() && !Servers.hypixel(mc) && lookKey.isPressed() && mc.currentScreen == null) FreeLook.start(mc);
         else if (!Emotes.active()) FreeLook.stop(mc);
 
-        if (Module.SPRINT.on()) { mc.options.sprintKey.setPressed(true); sprinting = true; }
+        if (Module.SPRINT.on() && !Emotes.boatLocal()) { mc.options.sprintKey.setPressed(true); sprinting = true; } // en el bote no se corre
         else if (sprinting) { mc.options.sprintKey.setPressed(false); sprinting = false; }
 
         if (Module.SNEAK.on()) { mc.options.sneakKey.setPressed(true); sneaking = true; }
