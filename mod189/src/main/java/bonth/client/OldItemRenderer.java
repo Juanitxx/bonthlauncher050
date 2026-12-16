@@ -56,8 +56,21 @@ public class OldItemRenderer extends ItemRenderer {
         }
     }
 
+    /** Item Size: el item (y la mano) se escala alrededor de donde la mano lo sostiene. */
     @Override
     public void renderItemInFirstPerson(float pt) {
+        float size = Module.ITEMSIZE.on() ? (float) Module.ITEMSIZE.num("size") : 1f;
+        boolean scaled = Math.abs(size - 1f) > 0.01f;
+        if (scaled) {
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(0.56f, -0.52f, -0.72f);
+            GlStateManager.scale(size, size, size);
+            GlStateManager.translate(-0.56f, 0.52f, 0.72f);
+        }
+        try { renderInner(pt); } finally { if (scaled) GlStateManager.popMatrix(); }
+    }
+
+    private void renderInner(float pt) {
         ItemStack item;
         float equip, prev;
         try { item = (ItemStack) fItem.get(this); equip = fEquip.getFloat(this); prev = fPrevEquip.getFloat(this); }

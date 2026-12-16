@@ -10,7 +10,7 @@ import java.util.function.DoubleConsumer;
 
 /** Menu de mods (Shift derecho): perfiles, filtros, tarjetas con opciones, ajustes y waypoints. */
 public class ModMenuScreen extends BScreen {
-    private static final int PW = 540, PH = 300, CX = 116, CW = 416;
+    private int PW = 540, PH = 300, CX = 140, CW = 416;
     private static final String[] TABS = {"MODS", "SETTINGS", "WAYPOINTS"};
     private static final String[] FILTERS = {"ALL", "NEW", "HUD", "SERVER", "VISUAL", "MECHANIC"};
     private static int tab = 0, filter = 0, scroll = 0;
@@ -40,32 +40,46 @@ public class ModMenuScreen extends BScreen {
         Compat.scissor(c, ox, oy, sc, x1, y1, x2, y2);
     }
 
+    /** Tamano del panel: usa casi toda la pantalla (mas espacioso) y solo se encoge si la pantalla es chica. */
+    private void layout() {
+        PW = Math.max(520, Math.min(800, width - 16));
+        PH = Math.max(300, Math.min(480, height - 16));
+        CX = 140; CW = PW - CX - 18;
+        sc = Math.min(1f, Math.min((width - 8) / (float) PW, (height - 8) / (float) PH));
+        ox = Math.round((width - PW * sc) / 2f); oy = Math.round((height - PH * sc) / 2f);
+    }
+
     @Override
     protected void bRender(GuiGraphicsExtractor c, int mxs, int mys, float delta) {
         flushPending();
         hits.clear();
-        sc = Math.min(1f, Math.min((width - 8) / (float) PW, (height - 8) / (float) PH));
-        ox = (width - PW * sc) / 2f; oy = (height - PH * sc) / 2f;
+        layout();
         int mx = (int) ((mxs - ox) / sc), my = (int) ((mys - oy) / sc);
         if (client.level == null) Draw.background(c, width, height); else c.fill(0, 0, width, height, 0x66000000);
         Compat.push(c, ox, oy, sc);
 
-        Draw.round(c, 0, 0, PW, PH, 8, 0xD2101016);
-        Draw.logo(c, 10, 7, 20);
-        Draw.scaledText(c, "BONTH CLIENT", 36, 12, 1.0f, -1);
+        Draw.round(c, 0, 0, PW, PH, 10, 0xE40E1016);
+        Draw.logo(c, 14, 11, 22);
+        Draw.scaledText(c, "BONTH CLIENT", 42, 18, 1.0f, -1);
         for (int i = 0; i < TABS.length; i++) {
             final int ti = i;
-            pbtn(c, mx, my, 140 + i * 82, 8, 78, 18, TABS[i], tab == i && ti < 2 ? Draw.alpha(Config.color(), 0xE0) : 0xFF2A2E40, () -> {
+            pbtn(c, mx, my, 160 + i * 96, 11, 90, 22, TABS[i], tab == i && ti < 2 ? Draw.alpha(Config.color(), 0xE0) : 0xFF23273A, () -> {
                 if (ti == 2) { Bonth26.open(client, new WaypointScreen(this)); return; }
                 tab = ti; scroll = 0; editing = null; searchFocus = false; nickFocus = false;
             });
         }
-        pbtn(c, mx, my, 394, 8, 108, 18, undo == null ? "X APAGAR TODOS" : "DESHACER", undo == null ? 0xFF7A2230 : 0xFF2A5A8A, this::toggleAll);
-        pbtn(c, mx, my, PW - 30, 8, 22, 18, "X", 0xFF4A2630, this::close);
+        pbtn(c, mx, my, PW - 166, 11, 124, 22, undo == null ? "X APAGAR TODOS" : "DESHACER", undo == null ? 0xFF6A2030 : 0xFF2A5A8A, this::toggleAll);
+        pbtn(c, mx, my, PW - 36, 11, 24, 22, "X", 0xFF4A2630, this::close);
+        c.fill(12, 44, PW - 12, 45, 0x22FFFFFF);
+        c.fill(CX - 10, 54, CX - 9, PH - 12, 0x18FFFFFF);
         sidebar(c, mx, my);
         if (tab == 0) { if (editing == null) mods(c, mx, my); else options(c, mx, my); }
         else settings(c, mx, my);
-        if (!message.isEmpty() && System.currentTimeMillis() < messageUntil) t(c, message, CX, PH - 11, 0xFFFFD166);
+        if (!message.isEmpty() && System.currentTimeMillis() < messageUntil) {
+            int w = Draw.width(message) + 16;
+            Draw.round(c, (PW - w) / 2, PH - 26, w, 18, 6, 0xF0202434);
+            t(c, message, (PW - w) / 2 + 8, PH - 21, 0xFFFFD166);
+        }
         Compat.pop(c);
         profileChip(c, mxs, mys);
     }
@@ -76,6 +90,7 @@ public class ModMenuScreen extends BScreen {
         String sub = Social.loaded ? Social.online + Tr.t(" amigos en linea") : Tr.t("Amigos");
         int n = Social.unread();
         chipW = Math.max(Draw.width(me), Draw.width(sub)) + 40 + (n > 0 ? 18 : 0); chipH = 26; chipX = width - chipW - 6; chipY = 6;
+        if (oy < chipY + chipH + 4 && ox + PW * sc > chipX - 4) { chipW = 0; return; } // si el panel llega arriba, el boton de amigos esta en el panel
         boolean hov = Draw.in(mxs, mys, chipX, chipY, chipW, chipH);
         Draw.round(c, chipX, chipY, chipW, chipH, 7, hov ? 0xF0262A3C : 0xE6141720);
         if (!Skins.head(c, me, chipX + 5, chipY + 5, 16)) c.fill(chipX + 5, chipY + 5, chipX + 21, chipY + 21, 0xFF2A2E40);
@@ -93,30 +108,34 @@ public class ModMenuScreen extends BScreen {
             for (Module m : Module.values()) { undo.put(m, m.state().enabled); m.state().enabled = false; }
             say("Todos los mods estan desactivados");
         } else {
-            for (var e : undo.entrySet()) e.getKey().state().enabled = e.getValue();
+            for (java.util.Map.Entry<Module, Boolean> e : undo.entrySet()) e.getKey().state().enabled = e.getValue();
             undo = null;
             say("Mods restaurados");
         }
     }
 
     private void sidebar(GuiGraphicsExtractor c, int mx, int my) {
-        t(c, "PERFILES", 8, 34, 0xFF8A8AA0);
-        int y = 46;
+        int sw = CX - 26;
+        t(c, "PERFILES", 14, 58, 0xFF8A8AA0);
+        int y = 72;
         for (String name : new ArrayList<>(Config.data.profiles.keySet())) {
-            if (y > 222) break;
+            if (y > PH - 144) break;
             boolean on = name.equals(Config.data.profile);
-            boolean hover = Draw.in(mx, my, 8, y, 100, 17);
-            Draw.round(c, 8, y, 100, 17, 5, on ? 0xFF3A3F55 : hover ? 0xFF262A3A : 0xFF1B1E2A);
-            if (on) c.fill(8, y + 4, 10, y + 13, Config.color());
-            t(c, Draw.trim(Tr.t(name), 70), 16, y + 5, on ? -1 : 0xFFA8ACC0);
-            hits.add(new Hit(8, y, on || name.equals("Default") ? 100 : 82, 17, () -> { Config.switchProfile(name); scroll = 0; }));
-            if (!name.equals("Default")) pbtn(c, mx, my, 92, y, 16, 17, "x", 0xFF3A2228, () -> Config.deleteProfile(name));
-            y += 20;
+            boolean hover = Draw.in(mx, my, 12, y, sw, 20);
+            Draw.round(c, 12, y, sw, 20, 6, on ? 0xFF343A52 : hover ? 0xFF242838 : 0xFF181B27);
+            if (on) Draw.round(c, 12, y + 5, 3, 10, 1, Config.color());
+            t(c, Draw.trim(Tr.t(name), sw - 30), 21, y + 6, on ? -1 : 0xFFA8ACC0);
+            hits.add(new Hit(12, y, on || name.equals("Default") ? sw : sw - 20, 20, () -> { Config.switchProfile(name); scroll = 0; }));
+            if (!name.equals("Default")) pbtn(c, mx, my, 12 + sw - 18, y + 2, 16, 16, "x", 0xFF3A2228, () -> Config.deleteProfile(name));
+            y += 24;
         }
-        pbtn(c, mx, my, 8, 236, 48, 16, "COPIAR", 0xFF2A2E40, () -> { Compat.setClipboard(client, Config.export()); say("Perfil copiado al portapapeles"); });
-        pbtn(c, mx, my, 60, 236, 48, 16, "PEGAR", 0xFF2A2E40, () -> { String n = Config.importProfile(Compat.clipboard(client)); say(n == null ? "El portapapeles no tiene un perfil valido" : "Perfil importado: " + n); });
-        pbtn(c, mx, my, 8, 256, 100, 16, "NUEVO PERFIL", 0xFF2A2E40, () -> say("Creado: " + Config.newProfile()));
-        pbtn(c, mx, my, 8, 276, 100, 16, "EDITAR HUD", 0xFF3B63C4, () -> Bonth26.open(client, new HudEditorScreen(this)));
+        int un = Social.unread();
+        pbtn(c, mx, my, 12, PH - 118, sw, 20, un > 0 ? Tr.t("AMIGOS") + " (" + un + ")" : "AMIGOS", un > 0 ? Draw.alpha(Config.color(), 0xD0) : 0xFF23273A, () -> { Config.save(); Bonth26.open(client, new SocialScreen(this)); });
+        int hw = (sw - 4) / 2;
+        pbtn(c, mx, my, 12, PH - 92, hw, 18, "COPIAR", 0xFF23273A, () -> { Compat.setClipboard(client, Config.export()); say("Perfil copiado al portapapeles"); });
+        pbtn(c, mx, my, 16 + hw, PH - 92, hw, 18, "PEGAR", 0xFF23273A, () -> { String n = Config.importProfile(Compat.clipboard(client)); say(n == null ? "El portapapeles no tiene un perfil valido" : "Perfil importado: " + n); });
+        pbtn(c, mx, my, 12, PH - 68, sw, 20, "NUEVO PERFIL", 0xFF23273A, () -> say("Creado: " + Config.newProfile()));
+        pbtn(c, mx, my, 12, PH - 42, sw, 24, "EDITAR HUD", 0xFF3B63C4, () -> Bonth26.open(client, new HudEditorScreen(this)));
     }
 
     // ---------- Mods ----------
@@ -132,14 +151,15 @@ public class ModMenuScreen extends BScreen {
         String q = search.toLowerCase();
         for (Module m : Module.values()) {
             if (!m.usable()) continue;
-            boolean ok = switch (filter) {
-                case 1 -> m.isNew;
-                case 2 -> m.category == Module.Category.HUD;
-                case 3 -> m.category == Module.Category.SERVER;
-                case 4 -> m.category == Module.Category.VISUAL;
-                case 5 -> m.category == Module.Category.MECHANIC;
-                default -> true;
-            };
+            boolean ok;
+            switch (filter) {
+                case 1: ok = m.isNew; break;
+                case 2: ok = m.category == Module.Category.HUD; break;
+                case 3: ok = m.category == Module.Category.SERVER; break;
+                case 4: ok = m.category == Module.Category.VISUAL; break;
+                case 5: ok = m.category == Module.Category.MECHANIC; break;
+                default: ok = true;
+            }
             if (ok && (q.isEmpty() || matches(m, q))) out.add(new Entry(m, null));
         }
         return out;
@@ -149,39 +169,34 @@ public class ModMenuScreen extends BScreen {
         int x = CX;
         for (int i = 0; i < FILTERS.length; i++) {
             final int fi = i;
-            int w = Draw.width(FILTERS[i]) + 12;
-            pbtn(c, mx, my, x, 40, w, 16, FILTERS[i], filter == i ? Draw.alpha(Config.color(), 0xE0) : 0xFF2A3350, () -> { filter = fi; scroll = 0; });
-            x += w + 4;
+            int w = Draw.width(FILTERS[i]) + 18;
+            pbtn(c, mx, my, x, 56, w, 20, FILTERS[i], filter == i ? Draw.alpha(Config.color(), 0xE0) : 0xFF252B42, () -> { filter = fi; scroll = 0; });
+            x += w + 5;
         }
-        int sx = x + 4, sw = CX + CW - sx;
-        Draw.round(c, sx, 40, sw, 16, 5, searchFocus ? 0xFF1A1D2A : 0xFF0E1018);
-        t(c, search.isEmpty() && !searchFocus ? "Buscar..." : search + (searchFocus && System.currentTimeMillis() / 500 % 2 == 0 ? "_" : ""), sx + 6, 44, search.isEmpty() ? 0xFF6A6F80 : -1);
-        hits.add(new Hit(sx, 40, sw, 16, () -> searchFocus = true));
+        int sx = x + 6, sw = CX + CW - sx;
+        Draw.round(c, sx, 56, sw, 20, 6, searchFocus ? 0xFF1C2030 : 0xFF0C0E15);
+        if (searchFocus) Draw.border(c, sx, 56, sw, 20, Draw.alpha(Config.color(), 0xC0));
+        t(c, search.isEmpty() && !searchFocus ? "Buscar..." : search + (searchFocus && System.currentTimeMillis() / 500 % 2 == 0 ? "_" : ""), sx + 8, 62, search.isEmpty() ? 0xFF6A6F80 : -1);
+        hits.add(new Hit(sx, 56, sw, 20, () -> searchFocus = true));
 
         List<Entry> list = entries();
-        int cw = 133, ch = 88, top = 62, bottom = PH - 8, view = bottom - top, rows = (list.size() + 2) / 3, content = rows * 96;
+        int cols = Math.max(3, (CW + 10) / 150), cw = (CW - (cols - 1) * 10) / cols, ch = 106, pitch = ch + 10;
+        int top = 86, bottom = PH - 12, view = bottom - top, rows = (list.size() + cols - 1) / cols, content = rows * pitch;
         scroll = Math.max(0, Math.min(scroll, Math.max(0, content - view)));
-        scissor(c, CX, top, CX + CW, bottom);
+        scissor(c, CX, top, CX + CW + 4, bottom);
         for (int i = 0; i < list.size(); i++) {
             Entry e = list.get(i);
-            int cx = CX + (i % 3) * 141, cy = top + (i / 3) * 96 - scroll;
+            int cx = CX + (i % cols) * (cw + 10), cy = top + (i / cols) * pitch - scroll;
             if (cy + ch < top || cy > bottom) continue;
             boolean hover = Draw.in(mx, my, cx, Math.max(cy, top), cw, ch) && my < bottom;
-            Draw.round(c, cx, cy, cw, ch, 7, hover ? 0xFF222637 : 0xFF1A1D2A);
-            if (e.module != null) card(c, mx, my, e.module, cx, cy, top, bottom);
-            else {
-                Draw.round(c, cx + 49, cy + 6, 35, 35, 10, 0xFF11141E);
-                Draw.item(c, net.minecraft.world.item.Items.BARRIER, cx + 49 + 5, cy + 6 + 5, 1.5f);
-                String lk = Draw.trim(Tr.t(e.locked), 121);
-                t(c, lk, cx + (133 - Draw.width(lk)) / 2, cy + 46, 0xFF8A8FA3);
-                Draw.round(c, cx + 6, cy + 74, 121, 11, 4, 0xFF5A5F70);
-                t(c, "LOCKED", cx + 6 + (121 - Draw.width("LOCKED")) / 2, cy + 76, 0xFFD0D3E0);
-            }
+            Draw.round(c, cx, cy, cw, ch, 8, hover ? 0xFF20253A : 0xFF171A27);
+            if (e.module() != null) card(c, mx, my, e.module(), cx, cy, cw, top, bottom);
         }
         c.disableScissor();
+        if (list.isEmpty()) t(c, "No hay mods con ese nombre", CX + 4, top + 8, 0xFF8A8FA3);
         if (content > view) {
             int bar = Math.max(16, view * view / content), pos = top + (view - bar) * scroll / Math.max(1, content - view);
-            c.fill(CX + CW + 1, pos, CX + CW + 3, pos + bar, 0xFF55596E);
+            Draw.round(c, CX + CW + 4, pos, 3, bar, 1, 0xFF55596E);
         }
     }
 
@@ -190,178 +205,223 @@ public class ModMenuScreen extends BScreen {
         if (y2 - y1 > 0) hits.add(new Hit(x, y1, w, y2 - y1, r));
     }
 
-    private void card(GuiGraphicsExtractor c, int mx, int my, Module m, int cx, int cy, int top, int bottom) {
+    private void card(GuiGraphicsExtractor c, int mx, int my, Module m, int cx, int cy, int cw, int top, int bottom) {
         boolean on = m.on();
         // Simbolo grande y centrado sobre una chapa redonda, con el nombre debajo (estilo Lunar).
-        Draw.round(c, cx + 49, cy + 6, 35, 35, 10, 0xFF11141E);
-        Draw.item(c, m.icon, cx + 49 + (35 - 24) / 2, cy + 6 + (35 - 24) / 2, 1.5f);
-        String nm = Draw.trim(Tr.t(m.label), 121);
-        t(c, nm, cx + (133 - Draw.width(nm)) / 2, cy + 46, -1);
-        if (m.isNew) { Draw.round(c, cx + 5, cy + 5, 24, 11, 4, Config.color()); t(c, "NEW", cx + 5 + (24 - Draw.width("NEW")) / 2, cy + 7, -1); }
-        clipHit(cx, cy, 133, 58, top, bottom, () -> m.state().enabled = !m.state().enabled);
-        // OPTIONS + engranaje
-        boolean oh = Draw.in(mx, my, cx + 6, cy + 58, 94, 13) && my >= top && my < bottom;
-        Draw.round(c, cx + 6, cy + 58, 94, 13, 4, oh ? 0xFF3A4060 : 0xFF2C3148);
-        t(c, "OPTIONS", cx + 6 + (94 - Draw.width("OPTIONS")) / 2, cy + 61, 0xFFD0D3E0);
-        clipHit(cx + 6, cy + 58, 94, 13, top, bottom, () -> { editing = m; scroll = 0; });
-        boolean gh = Draw.in(mx, my, cx + 104, cy + 58, 23, 13) && my >= top && my < bottom;
-        Draw.round(c, cx + 104, cy + 58, 23, 13, 4, gh ? 0xFF3A4060 : 0xFF2C3148);
-        Icons.gear(c, cx + 104 + (23 - 9) / 2, cy + 58 + 2, 9, 0xFFD0D3E0);
-        clipHit(cx + 104, cy + 58, 23, 13, top, bottom, () -> { editing = m; scroll = 0; });
-        // Estado
-        Draw.round(c, cx + 6, cy + 74, 121, 11, 4, on ? 0xFF2BAA5E : 0xFFC0394D);
+        int bx = cx + (cw - 40) / 2;
+        Draw.round(c, bx, cy + 9, 40, 40, 12, 0xFF0F121B);
+        Draw.item(c, m.icon, bx + 8, cy + 17, 1.5f);
+        String nm = Draw.trim(Tr.t(m.label), cw - 12);
+        t(c, nm, cx + (cw - Draw.width(nm)) / 2, cy + 55, -1);
+        if (m.isNew) { Draw.round(c, cx + 6, cy + 6, 26, 12, 4, Config.color()); t(c, "NEW", cx + 6 + (26 - Draw.width("NEW")) / 2, cy + 8, -1); }
+        clipHit(cx, cy, cw, 66, top, bottom, () -> m.state().enabled = !m.state().enabled);
+        int ow = cw - 12 - 30;
+        boolean oh = Draw.in(mx, my, cx + 6, cy + 68, ow, 15) && my >= top && my < bottom;
+        Draw.round(c, cx + 6, cy + 68, ow, 15, 5, oh ? 0xFF363C5A : 0xFF262B42);
+        t(c, "OPTIONS", cx + 6 + (ow - Draw.width("OPTIONS")) / 2, cy + 72, 0xFFD0D3E0);
+        clipHit(cx + 6, cy + 68, ow, 15, top, bottom, () -> { editing = m; scroll = 0; });
+        boolean gh = Draw.in(mx, my, cx + cw - 32, cy + 68, 26, 15) && my >= top && my < bottom;
+        Draw.round(c, cx + cw - 32, cy + 68, 26, 15, 5, gh ? 0xFF363C5A : 0xFF262B42);
+        Icons.gear(c, cx + cw - 32 + (26 - 9) / 2, cy + 68 + 3, 9, 0xFFD0D3E0);
+        clipHit(cx + cw - 32, cy + 68, 26, 15, top, bottom, () -> { editing = m; scroll = 0; });
+        Draw.round(c, cx + 6, cy + 87, cw - 12, 14, 5, on ? 0xFF27A35A : 0xFFB8344A);
         String s = on ? "ENABLED" : "DISABLED";
-        t(c, s, cx + 6 + (121 - Draw.width(s)) / 2, cy + 76, -1);
-        clipHit(cx + 6, cy + 74, 121, 11, top, bottom, () -> m.state().enabled = !m.state().enabled);
+        t(c, s, cx + 6 + (cw - 12 - Draw.width(s)) / 2, cy + 90, -1);
+        clipHit(cx + 6, cy + 87, cw - 12, 14, top, bottom, () -> m.state().enabled = !m.state().enabled);
     }
-    private int cw() { return 133; }
+
+    // ---------- Filas de opciones (estilo Lunar: nombre a la izquierda, control a la derecha, mucho aire) ----------
+    private static final int ROW = 26;
+    private int rTop, rBottom;
+    private boolean vis(int y) { return y >= rTop - 4 && y <= rBottom - 20; }
+    private int right() { return CX + CW - 10; }
+    private int section(GuiGraphicsExtractor c, String name, int y) {
+        if (y >= rTop - 4 && y <= rBottom - 10) { t(c, name, CX + 8, y + 8, 0xFF7C8299); c.fill(CX + 12 + Draw.width(name), y + 12, CX + CW - 10, y + 13, 0x14FFFFFF); }
+        return y + 24;
+    }
+    private void rowBase(GuiGraphicsExtractor c, int mx, int my, String label, int y) {
+        boolean hov = Draw.in(mx, my, CX, y, CW, ROW - 2) && my >= rTop && my < rBottom;
+        if (hov) Draw.round(c, CX + 2, y, CW - 4, ROW - 2, 6, 0x12FFFFFF);
+        t(c, Draw.trim(Tr.t(label), CW - 230), CX + 14, y + 8, 0xFFDDE0EA);
+    }
 
     // ---------- Opciones de un mod ----------
     private void options(GuiGraphicsExtractor c, int mx, int my) {
         Module m = editing;
-        Draw.item(c, m.icon, CX, 38, 1.5f);
-        t(c, m.label, CX + 30, 40, -1);
-        t(c, Draw.trim(Tr.t(m.description), 300), CX + 30, 52, 0xFF8A8FA3);
-        pbtn(c, mx, my, CX + CW - 56, 40, 56, 16, "< VOLVER", 0xFF2A3350, () -> editing = null);
-        int top = 62, bottom = PH - 6;
-        int y = top + 8 - scroll;
-        scissor(c, CX, top, CX + CW + 4, bottom);
-        if (m == Module.CROSSHAIR) y = crosshairPreview(c, mx, my, y, top, bottom);
-        if (y >= top - 4 && y <= bottom - 14) toggleRow(c, mx, my, "Activado", y, m.on(), v -> m.state().enabled = v);
-        y += 22;
-        for (Module.Opt o : m.options) {
-            String key = o.key;
-            if (y < top - 4 || y > bottom - 14) { y += 22; continue; }
-            switch (o.kind) {
-                case TOGGLE -> toggleRow(c, mx, my, o.label, y, m.flag(key), v -> m.state().opts.put(key, v ? 1.0 : 0.0));
-                case SLIDER -> sliderRow(c, mx, my, o.label, y, m.num(key), o.min, o.max, o.step, v -> m.state().opts.put(key, v));
-                case COLOR -> swatchRow(c, mx, my, o.label, y, (int) m.num(key), i -> m.state().opts.put(key, (double) i));
-                case KEY -> { KeyMapping kb = Bonth.binding(key); if (kb != null) keyRow(c, mx, my, o.label, y, kb); }
-                case CHOICE -> {
-                    int idx = (int) m.num(key);
-                    t(c, o.label, CX + 8, y + 4, 0xFFD0D3E0);
-                    pbtn(c, mx, my, CX + 250, y, 110, 16, o.choices[Math.floorMod(idx, o.choices.length)], 0xFF2C3148, () -> m.state().opts.put(key, (double) ((idx + 1) % o.choices.length)));
-                }
+        Draw.round(c, CX, 54, 30, 30, 9, 0xFF0F121B);
+        Draw.item(c, m.icon, CX + 3, 57, 1.5f);
+        Draw.scaledText(c, Tr.t(m.label), CX + 40, 57, 1.0f, -1);
+        t(c, Draw.trim(Tr.t(m.description), CW - 140), CX + 40, 71, 0xFF8A8FA3);
+        pbtn(c, mx, my, CX + CW - 80, 58, 80, 20, "< VOLVER", 0xFF252B42, () -> editing = null);
+        rTop = 92; rBottom = PH - 12;
+        int y = rTop - scroll;
+        scissor(c, CX, rTop, CX + CW + 4, rBottom);
+        if (m == Module.CROSSHAIR) y = crosshairPreview(c, mx, my, y + 6, rTop, rBottom);
+        y = section(c, "GENERAL", y);
+        if (vis(y)) toggleRow(c, mx, my, "Activado", y, m.on(), v -> m.state().enabled = v);
+        y += ROW;
+        for (int pass = 0; pass < 3; pass++) {
+            boolean header = false;
+            for (Module.Opt o : m.options) {
+                int g = o.kind == Module.Kind.COLOR ? 1 : o.kind == Module.Kind.KEY ? 2 : 0;
+                if (g != pass) continue;
+                if (!header && pass > 0) { y = section(c, pass == 1 ? "COLOR" : "CONTROLES", y); header = true; }
+                if (vis(y)) optionRow(c, mx, my, m, o, y);
+                y += ROW;
             }
-            y += 22;
+            if (pass == 0 && m == Module.NICKHIDER) {
+                if (vis(y)) {
+                    rowBase(c, mx, my, "Nick falso", y);
+                    String shown = Config.data.nick + (nickFocus && System.currentTimeMillis() / 500 % 2 == 0 ? "_" : "");
+                    pbtn(c, mx, my, right() - 140, y + 3, 140, 18, Draw.trim(shown, 130), nickFocus ? Draw.alpha(Config.color(), 0xE0) : 0xFF262B42, () -> { nickFocus = true; searchFocus = false; });
+                }
+                y += ROW;
+            }
         }
-        if (m == Module.NICKHIDER && y >= top - 4 && y <= bottom - 14) {
-            t(c, "Nick falso", CX + 8, y + 4, 0xFFD0D3E0);
-            String shown = Config.data.nick + (nickFocus && System.currentTimeMillis() / 500 % 2 == 0 ? "_" : "");
-            pbtn(c, mx, my, CX + 250, y, 110, 16, Draw.trim(shown, 104), nickFocus ? Draw.alpha(Config.color(), 0xE0) : 0xFF2C3148, () -> { nickFocus = true; searchFocus = false; });
-            y += 22;
+        if (m.hud) {
+            y += 6;
+            if (vis(y)) pbtn(c, mx, my, CX + 10, y, 150, 20, "Reiniciar posicion", 0xFF262B42, () -> { m.state().x = m.x; m.state().y = m.y; say("Posicion reiniciada"); });
+            y += 30;
         }
-        if (m.hud && y >= top - 4 && y <= bottom - 20) pbtn(c, mx, my, CX + 8, y + 4, 130, 16, "Reiniciar posicion", 0xFF2C3148, () -> { m.state().x = m.x; m.state().y = m.y; say("Posicion reiniciada"); });
-        y += 26;
         c.disableScissor();
-        optionsHeight = y + scroll - top;
-        int view = bottom - top;
-        if (optionsHeight > view) {
-            scroll = Math.min(scroll, optionsHeight - view);
-            int bar = Math.max(16, view * view / optionsHeight), pos = top + (view - bar) * scroll / Math.max(1, optionsHeight - view);
-            c.fill(CX + CW + 1, pos, CX + CW + 3, pos + bar, 0xFF55596E);
-        } else scroll = 0;
+        optionsHeight = y + scroll - rTop + 8;
+        scrollBar(c, optionsHeight);
     }
     private int optionsHeight;
 
+    private void scrollBar(GuiGraphicsExtractor c, int content) {
+        int view = rBottom - rTop;
+        if (content > view) {
+            scroll = Math.min(scroll, content - view);
+            int bar = Math.max(16, view * view / content), pos = rTop + (view - bar) * scroll / Math.max(1, content - view);
+            Draw.round(c, CX + CW + 4, pos, 3, bar, 1, 0xFF55596E);
+        } else scroll = 0;
+    }
+
+    private void optionRow(GuiGraphicsExtractor c, int mx, int my, Module m, Module.Opt o, int y) {
+        String key = o.key;
+        switch (o.kind) {
+            case TOGGLE: toggleRow(c, mx, my, o.label, y, m.flag(key), v -> m.state().opts.put(key, v ? 1.0 : 0.0)); break;
+            case SLIDER: sliderRow(c, mx, my, o.label, y, m.num(key), o.min, o.max, o.step, v -> m.state().opts.put(key, v)); break;
+            case COLOR: colorRow(c, mx, my, o.label, y, m.num(key), v -> m.state().opts.put(key, (double) v)); break;
+            case KEY: { KeyMapping kb = Bonth.binding(key); if (kb != null) keyRow(c, mx, my, o.label, y, kb); break; }
+            case BUTTON: {
+                rowBase(c, mx, my, o.label, y);
+                pbtn(c, mx, my, right() - 130, y + 3, 130, 18, o.choices != null && o.choices.length > 0 ? o.choices[0] : "OK", Draw.alpha(Config.color(), 0xD0), () -> { Pvp.action(m, key); say(Tr.t("Hecho") + ": " + Tr.t(o.label)); });
+                break;
+            }
+            case CHOICE: {
+                int idx = (int) m.num(key);
+                rowBase(c, mx, my, o.label, y);
+                int bw = 150, bx = right() - bw;
+                String v = o.choices[Math.floorMod(idx, o.choices.length)];
+                Draw.round(c, bx, y + 3, bw, 18, 6, 0xFF1D2132);
+                pbtn(c, mx, my, bx, y + 3, 20, 18, "<", 0xFF262B42, () -> m.state().opts.put(key, (double) Math.floorMod(idx - 1, o.choices.length)));
+                pbtn(c, mx, my, bx + bw - 20, y + 3, 20, 18, ">", 0xFF262B42, () -> m.state().opts.put(key, (double) ((idx + 1) % o.choices.length)));
+                String vv = Draw.trim(Tr.t(v), bw - 46);
+                t(c, vv, bx + (bw - Draw.width(vv)) / 2, y + 8, -1);
+                break;
+            }
+            default: break;
+        }
+    }
+
     /** Vista previa en vivo de la mira y ejemplos para elegir con un clic. Devuelve la y donde siguen las opciones. */
     private int crosshairPreview(GuiGraphicsExtractor c, int mx, int my, int y, int top, int bottom) {
-        int bx = CX + 8, bw = 84, bh = 64;
+        int bx = CX + 8, bw = 96, bh = 72;
         if (y + bh >= top && y <= bottom) {
-            Draw.round(c, bx, y, bw, bh, 6, 0xFF0E1018);
-            for (int gx = 0; gx < bw; gx += 8) for (int gy = 0; gy < bh; gy += 8) if (((gx + gy) / 8) % 2 == 0) c.fill(bx + gx, y + gy, bx + Math.min(gx + 8, bw), y + Math.min(gy + 8, bh), 0xFF161A26);
+            Draw.round(c, bx, y, bw, bh, 8, 0xFF0C0E15);
+            for (int gx = 0; gx < bw; gx += 8) for (int gy = 0; gy < bh; gy += 8) if (((gx + gy) / 8) % 2 == 0) c.fill(bx + gx, y + gy, bx + Math.min(gx + 8, bw), y + Math.min(gy + 8, bh), 0xFF151925);
             Crosshair.draw(c, bx + bw / 2, y + bh / 2, Crosshair.current());
-            t(c, "Vista previa", bx + 12, y + bh + 3, 0xFF8A8FA3);
+            t(c, "Vista previa", bx + (bw - Draw.width("Vista previa")) / 2, y + bh + 4, 0xFF8A8FA3);
         }
-        if (y + bh + 16 >= top && y + bh + 32 <= bottom) pbtn(c, mx, my, bx, y + bh + 15, bw, 16, "Dibujar mira", Draw.alpha(Config.color(), 0xE0), () -> Bonth26.open(client, new CrosshairEditorScreen(this)));
-        int px = CX + 102;
-        t(c, "EJEMPLOS (clic para usar)", px, y - 2, 0xFF8A8AA0);
+        if (y + bh + 18 >= top && y + bh + 36 <= bottom) pbtn(c, mx, my, bx, y + bh + 16, bw, 18, "Dibujar mira", Draw.alpha(Config.color(), 0xE0), () -> Bonth26.open(client, new CrosshairEditorScreen(this)));
+        int px = CX + 120, cols = Math.max(4, (CW - 120) / 86);
+        t(c, "EJEMPLOS (clic para usar)", px, y - 2, 0xFF7C8299);
         for (int i = 0; i < Crosshair.PRESETS.length; i++) {
             Object[] pr = Crosshair.PRESETS[i];
-            int cx = px + (i % 4) * 78, cy = y + 10 + (i / 4) * 40;
-            if (cy + 36 < top || cy > bottom) continue;
-            boolean hover = Draw.in(mx, my, cx, cy, 72, 36) && my >= top && my < bottom;
-            Draw.round(c, cx, cy, 72, 36, 5, hover ? 0xFF2A2F44 : 0xFF1A1D2A);
-            Crosshair.draw(c, cx + 36, cy + 13, Crosshair.of(pr));
+            int cx = px + (i % cols) * 86, cy = y + 12 + (i / cols) * 46;
+            if (cy + 40 < top || cy > bottom) continue;
+            boolean hover = Draw.in(mx, my, cx, cy, 80, 40) && my >= top && my < bottom;
+            Draw.round(c, cx, cy, 80, 40, 7, hover ? 0xFF262B40 : 0xFF171A27);
+            Crosshair.draw(c, cx + 40, cy + 15, Crosshair.of(pr));
             String nm = (String) pr[0];
-            t(c, nm, cx + (72 - Draw.width(nm)) / 2, cy + 25, 0xFFC8CCDC);
-            clipHit(cx, cy, 72, 36, top, bottom, () -> { Crosshair.apply(pr); Module.CROSSHAIR.state().enabled = true; say("Mira: " + nm); });
+            t(c, nm, cx + (80 - Draw.width(nm)) / 2, cy + 28, 0xFFC8CCDC);
+            clipHit(cx, cy, 80, 40, top, bottom, () -> { Crosshair.apply(pr); Module.CROSSHAIR.state().enabled = true; say("Mira: " + nm); });
         }
-        int rows = (Crosshair.PRESETS.length + 3) / 4;
-        return y + Math.max(bh + 38, 12 + rows * 40 + 10);
+        int rows = (Crosshair.PRESETS.length + cols - 1) / cols;
+        return y + Math.max(bh + 44, 14 + rows * 46 + 8);
     }
 
     private void toggleRow(GuiGraphicsExtractor c, int mx, int my, String label, int y, boolean value, java.util.function.Consumer<Boolean> set) {
-        t(c, label, CX + 8, y + 4, 0xFFD0D3E0);
-        pbtn(c, mx, my, CX + 250, y, 60, 16, value ? "ON" : "OFF", value ? 0xFF2BAA5E : 0xFFC0394D, () -> set.accept(!value));
+        rowBase(c, mx, my, label, y);
+        int w = 46, x = right() - w;
+        Draw.round(c, x, y + 4, w, 16, 8, value ? 0xFF27A35A : 0xFF3A3F55);
+        Draw.round(c, value ? x + w - 14 : x + 2, y + 6, 12, 12, 6, 0xFFFFFFFF);
+        String s = value ? "ON" : "OFF";
+        t(c, s, value ? x + 7 : x + w - 8 - Draw.width(s), y + 8, value ? -1 : 0xFFB0B4C4);
+        hits.add(new Hit(x - 4, y + 2, w + 8, 20, () -> set.accept(!value)));
     }
 
     private void sliderRow(GuiGraphicsExtractor c, int mx, int my, String label, int y, double value, double min, double max, double step, DoubleConsumer set) {
-        t(c, label, CX + 8, y + 4, 0xFFD0D3E0);
-        int sx = CX + 250, sw = 110;
-        double frac = (value - min) / Math.max(1e-9, max - min);
-        Draw.round(c, sx, y + 6, sw, 4, 2, 0xFF3A3F55);
-        Draw.round(c, sx, y + 6, Math.max(3, (int) (sw * frac)), 4, 2, Config.color());
-        Draw.round(c, sx + (int) (sw * frac) - 3, y + 3, 6, 10, 3, 0xFFFFFFFF);
-        t(c, step < 1 ? String.format("%.1f", value) : String.valueOf((int) Math.round(value)), sx + sw + 8, y + 4, 0xFFA8ACC0);
-        hits.add(new Hit(sx - 4, y, sw + 8, 16, () -> { dragSet = set; dragMin = min; dragMax = max; dragStep = step; dragX = sx; dragW = sw; applyDrag(lastMouse); }));
+        rowBase(c, mx, my, label, y);
+        int sw = 170, sx = right() - sw - 44;
+        double frac = Math.max(0, Math.min(1, (value - min) / Math.max(1e-9, max - min)));
+        Draw.round(c, sx, y + 10, sw, 4, 2, 0xFF353A50);
+        Draw.round(c, sx, y + 10, Math.max(4, (int) (sw * frac)), 4, 2, Config.color());
+        Draw.round(c, sx + (int) (sw * frac) - 5, y + 7, 10, 10, 5, 0xFFFFFFFF);
+        String v = step < 1 ? String.format(java.util.Locale.ROOT, step < 0.1 ? "%.2f" : "%.1f", value) : String.valueOf((int) Math.round(value));
+        Draw.round(c, right() - 38, y + 4, 38, 16, 5, 0xFF1D2132);
+        t(c, v, right() - 19 - Draw.width(v) / 2, y + 8, 0xFFDDE0EA);
+        hits.add(new Hit(sx - 6, y + 2, sw + 12, 20, () -> { dragSet = set; dragMin = min; dragMax = max; dragStep = step; dragX = sx; dragW = sw; applyDrag(lastMouse); }));
     }
 
-    private void swatchRow(GuiGraphicsExtractor c, int mx, int my, String label, int y, int selected, java.util.function.IntConsumer set) {
-        t(c, label, CX + 8, y + 4, 0xFFD0D3E0);
-        for (int i = 0; i < Config.COLORS.length; i++) {
-            final int idx = i;
-            int x = CX + 250 + i * 17;
-            Draw.round(c, x, y + 1, 14, 14, 4, Config.COLORS[i]);
-            if (i == selected) Draw.border(c, x - 2, y - 1, 18, 18, 0xFFFFFFFF);
-            hits.add(new Hit(x, y + 1, 14, 14, () -> set.accept(idx)));
-        }
-        // ultimo cuadro: color propio con el selector completo (cuadro, tono, HEX)
-        int x = CX + 250 + Config.COLORS.length * 17;
-        boolean own = selected >= 0x1000000;
-        int cur = Config.pick(selected);
-        if (own) Draw.round(c, x, y + 1, 14, 14, 4, cur);
-        else for (int k = 0; k < 7; k++) c.fill(x + 2 * k, y + 1, x + 2 * k + 2, y + 15, 0xFF000000 | ColorPickerScreen.hsv(k / 7f, 0.8f, 1));
-        Draw.border(c, x, y + 1, 14, 14, own ? 0xFFFFFFFF : 0x80FFFFFF);
-        if (own) Draw.border(c, x - 2, y - 1, 18, 18, 0xFFFFFFFF);
-        hits.add(new Hit(x, y + 1, 14, 14, () -> Bonth26.open(client, new ColorPickerScreen(this, label, cur, rgb -> { set.accept(Config.custom(rgb)); Config.save(); }))));
+    /** Color como en Lunar: un circulo con el color y su codigo; al pulsar se abre el selector completo (cuadro, tono, HEX y colores rapidos). */
+    private void colorRow(GuiGraphicsExtractor c, int mx, int my, String label, int y, double stored, java.util.function.IntConsumer set) {
+        rowBase(c, mx, my, label, y);
+        int cur = Config.pick(stored);
+        String hex = String.format("#%06X", cur & 0xFFFFFF);
+        int x = right() - 96;
+        boolean hov = Draw.in(mx, my, x - 4, y + 2, 100, 20);
+        Draw.round(c, x - 4, y + 2, 100, 20, 6, hov ? 0xFF262B42 : 0xFF1D2132);
+        Draw.round(c, x + 1, y + 5, 14, 14, 7, 0xFFFFFFFF);
+        Draw.round(c, x + 2, y + 6, 12, 12, 6, 0xFF000000 | cur);
+        t(c, hex, x + 22, y + 8, 0xFFB8BCCB);
+        hits.add(new Hit(x - 4, y + 2, 100, 20, () -> Bonth26.open(client, new ColorPickerScreen(this, label, cur, rgb -> { set.accept(Config.custom(rgb)); Config.save(); }))));
+    }
+
+    private void keyRow(GuiGraphicsExtractor c, int mx, int my, String label, int y, KeyMapping key) {
+        rowBase(c, mx, my, label, y);
+        String value = waiting == key ? "pulsa una tecla..." : R26.keyName(key, "?");
+        pbtn(c, mx, my, right() - 140, y + 3, 140, 18, Draw.trim(value, 130), waiting == key ? Draw.alpha(Config.color(), 0xE0) : 0xFF262B42, () -> waiting = key);
     }
 
     // ---------- Ajustes ----------
-    private void keyRow(GuiGraphicsExtractor c, int mx, int my, String label, int y, KeyMapping key) {
-        t(c, label, CX + 8, y + 4, 0xFFD0D3E0);
-        String value = waiting == key ? "pulsa una tecla..." : R26.keyName(key, "?");
-        pbtn(c, mx, my, CX + 250, y, 110, 16, Draw.trim(value, 104), waiting == key ? Draw.alpha(Config.color(), 0xE0) : 0xFF2C3148, () -> waiting = key);
-    }
-
     private int settingsHeight;
     private void settings(GuiGraphicsExtractor c, int mx, int my) {
         Config d = Config.data;
-        final int top = 40, bottom = PH - 6;
-        int y = 42 - scroll;
-        scissor(c, CX, top, CX + CW + 4, bottom);
-        // solo se dibujan (y se pueden pulsar) las filas que se ven: la lista ya no se sale del panel, se desplaza con la rueda
-        if (y >= top - 4 && y <= bottom - 16) swatchRow(c, mx, my, "Color principal", y, d.accent, i -> d.accent = i); y += 22;
-        if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Fondo en el HUD", y, d.background, v -> d.background = v); y += 22;
-        if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Sombra del texto", y, d.shadow, v -> d.shadow = v); y += 22;
-        if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Musica del menu", y, d.music, v -> { d.music = v; if (!v) MenuMusic.stop(); }); y += 22;
-        if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Ver mis accesorios", y, d.ownAcc, v -> d.ownAcc = v); y += 22;
-        if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Ver accesorios de otros jugadores", y, d.othersAcc, v -> d.othersAcc = v); y += 22;
-        if (y >= top - 4 && y <= bottom - 16) sliderRow(c, mx, my, "Volumen de la musica", y, d.musicVolume, 0, 1, 0.05, v -> { d.musicVolume = (float) v; MenuMusic.applyVolume(); }); y += 28;
-        if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Notificaciones de mensajes", y, d.msgNotify, v -> d.msgNotify = v); y += 22;
-        if (y >= top - 4 && y <= bottom - 16) toggleRow(c, mx, my, "Sonido de los emotes", y, d.emoteSound, v -> { d.emoteSound = v; if (!v) EmoteSound.stopAll(); }); y += 22;
-        if (y >= top - 4 && y <= bottom - 16) sliderRow(c, mx, my, "Volumen de los emotes", y, d.emoteVolume, 0, 1, 0.05, v -> d.emoteVolume = (float) v); y += 28;
-        if (y >= top - 4 && y <= bottom - 14) t(c, "TECLAS", CX + 8, y, 0xFF8A8AA0); y += 14;
-        if (y >= top - 4 && y <= bottom - 16) keyRow(c, mx, my, "Abrir este menu", y, Bonth.menuKey); y += 20;
-        if (y >= top - 4 && y <= bottom - 16) keyRow(c, mx, my, "Rueda de emotes", y, Bonth.emoteKey); y += 20;
+        rTop = 54; rBottom = PH - 12;
+        int y = rTop - scroll;
+        scissor(c, CX, rTop, CX + CW + 4, rBottom);
+        y = section(c, "APARIENCIA", y);
+        if (vis(y)) colorRow(c, mx, my, "Color principal", y, d.accent, i -> d.accent = i); y += ROW;
+        if (vis(y)) toggleRow(c, mx, my, "Fondo en el HUD", y, d.background, v -> d.background = v); y += ROW;
+        if (vis(y)) toggleRow(c, mx, my, "Sombra del texto", y, d.shadow, v -> d.shadow = v); y += ROW;
+        y = section(c, "SONIDO", y);
+        if (vis(y)) toggleRow(c, mx, my, "Musica del menu", y, d.music, v -> { d.music = v; if (!v) MenuMusic.stop(); }); y += ROW;
+        if (vis(y)) sliderRow(c, mx, my, "Volumen de la musica", y, d.musicVolume, 0, 1, 0.05, v -> { d.musicVolume = (float) v; MenuMusic.applyVolume(); }); y += ROW;
+        if (vis(y)) toggleRow(c, mx, my, "Sonido de los emotes", y, d.emoteSound, v -> { d.emoteSound = v; if (!v) EmoteSound.stopAll(); }); y += ROW;
+        if (vis(y)) sliderRow(c, mx, my, "Volumen de los emotes", y, d.emoteVolume, 0, 1, 0.05, v -> d.emoteVolume = (float) v); y += ROW;
+        y = section(c, "SOCIAL", y);
+        if (vis(y)) toggleRow(c, mx, my, "Ver mis accesorios", y, d.ownAcc, v -> d.ownAcc = v); y += ROW;
+        if (vis(y)) toggleRow(c, mx, my, "Ver accesorios de otros jugadores", y, d.othersAcc, v -> d.othersAcc = v); y += ROW;
+        if (vis(y)) toggleRow(c, mx, my, "Notificaciones de mensajes", y, d.msgNotify, v -> d.msgNotify = v); y += ROW;
+        y = section(c, "TECLAS", y);
+        if (vis(y)) keyRow(c, mx, my, "Abrir este menu", y, Bonth.menuKey); y += ROW;
+        if (vis(y)) keyRow(c, mx, my, "Rueda de emotes", y, Bonth.emoteKey); y += ROW;
         c.disableScissor();
-        settingsHeight = y + scroll - top + 6;
-        int view = bottom - top;
-        if (settingsHeight > view) {
-            scroll = Math.min(scroll, settingsHeight - view);
-            int bar = Math.max(16, view * view / settingsHeight), pos = top + (view - bar) * scroll / Math.max(1, settingsHeight - view);
-            c.fill(CX + CW + 1, pos, CX + CW + 3, pos + bar, 0xFF55596E);
-        } else scroll = 0;
+        settingsHeight = y + scroll - rTop + 8;
+        scrollBar(c, settingsHeight);
     }
 
     // ---------- Entrada ----------
@@ -381,7 +441,7 @@ public class ModMenuScreen extends BScreen {
         double px = (mxs - ox) / sc, py = (mys - oy) / sc;
         lastMouse = px;
         searchFocus = false; nickFocus = false;
-        waiting = waiting != null && Draw.in(px, py, CX + 250, 0, 110, PH) ? waiting : null;
+        waiting = waiting != null && Draw.in(px, py, right() - 140, 0, 140, PH) ? waiting : null;
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit h = hits.get(i);
             if (Draw.in(px, py, h.x(), h.y(), h.w(), h.h())) { h.action().run(); Config.save(); return true; }

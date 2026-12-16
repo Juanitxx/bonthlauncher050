@@ -23,20 +23,88 @@ public final class Pvp {
     public static double fov(double v) {
         if (!Module.FOVMOD.on()) return v;
         Minecraft mc = Minecraft.getInstance();
-        double game;
-        try { game = mc.options.fov().get(); } catch (Throwable t) { game = 70; }
-        double base = Module.FOVMOD.flag("custom") ? Module.FOVMOD.num("fov") : game, add = 0;
+        boolean fly = false, sprint = false; int sp = 0;
         try {
             if (mc.player != null) {
-                if (mc.player.getAbilities().flying) add += Module.FOVMOD.num("fly");
-                else if (mc.player.isSprinting()) add += Module.FOVMOD.num("sprint");
-                int sp = 0;
+                fly = mc.player.getAbilities().flying; sprint = mc.player.isSprinting();
                 for (net.minecraft.world.effect.MobEffectInstance e : mc.player.getActiveEffects())
                     if ("effect.minecraft.speed".equals(e.getDescriptionId())) sp = e.getAmplifier() + 1;
-                if (sp == 1) add += Module.FOVMOD.num("speed1"); else if (sp >= 2) add += Module.FOVMOD.num("speed2");
             }
         } catch (Throwable t) { }
-        return base * (1 + add / 100.0);
+        return smooth(target(fly, sprint, sp));
+    }
+
+    /** FOV exacto que elegiste para lo que estas haciendo: volando > Speed > corriendo > normal. */
+    static double target(boolean fly, boolean sprint, int speed) {
+        if (fly) return Module.FOVMOD.num("ffly");
+        if (speed >= 2) return Module.FOVMOD.num("fspeed2");
+        if (speed == 1) return Module.FOVMOD.num("fspeed1");
+        if (sprint) return Module.FOVMOD.num("fsprint");
+        return Module.FOVMOD.num("fov");
+    }
+    private static double fovNow = -1;
+    private static long fovAt;
+    /** Pasa de un FOV a otro poco a poco (como hace Minecraft), sin saltos. */
+    private static double smooth(double want) {
+        long now = System.nanoTime();
+        if (fovNow < 0) fovNow = want;
+        double dt = Math.min(0.1, (now - fovAt) / 1e9);
+        fovAt = now;
+        fovNow += (want - fovNow) * Math.min(1, dt * 12);
+        return fovNow;
+    }
+
+    // ---------- Botones de las opciones de los mods ----------
+    public static void action(Module m, String key) {
+        Minecraft mc = Minecraft.getInstance();
+        if (m == Module.CHAT && key.equals("clear")) {
+            Object gui = R26.field(mc, "gui");
+            Object chat = R26.call(gui, "getChat");
+            if (chat == null) chat = R26.field(gui, "chat");
+            if (chat != null) R26.invoke(chat, "clearMessages", true);
+        }
+    }
+
+    // ---------- Chat infinito ----------
+    public static int chatLimit(int max) { return Module.CHAT.on() && Module.CHAT.flag("infinite") ? 100000 : max; }
+
+    // ---------- Animaciones 1.7 ----------
+    public static boolean oldAnim() { return Module.ANIM17.on() && Module.ANIM17.flag("nocool"); }
+    /** Golpear mientras usas un item (comer, arco, escudo): la mano se mueve como en 1.7. Solo se ve en tu pantalla. */
+    private static void blockhit(Minecraft mc) {
+        if (!Module.ANIM17.on() || !Module.ANIM17.flag("blockhit") || Bonth26.screen(mc) != null) return;
+        if (!mc.player.isUsingItem() || !R26.down(R26.field(mc.options, "keyAttack"))) return;
+        if (!mc.player.swinging || mc.player.swingTime >= 3 || mc.player.swingTime < 0) {
+            mc.player.swingTime = -1;
+            mc.player.swinging = true;
+            mc.player.swingingArm = net.minecraft.world.InteractionHand.MAIN_HAND;
+        }
+    }
+
+    // ---------- Fog Changer ----------
+    public static float fogDistance(float d) {
+        if (!Module.FOG.on()) return d;
+        double a = Module.FOG.num("amount");
+        return (float) (a <= 0.5 ? d * 32 : d * Math.min(32, 100.0 / a));
+    }
+
+    // ---------- GUI Scale ----------
+    public static float hotbarScale() { return Module.GUISCALE.on() ? (float) Module.GUISCALE.num("hotbar") : 1f; }
+    private static boolean invScaled;
+    /** Con un inventario abierto se usa otra escala de GUI; al cerrarlo vuelve la tuya. */
+    private static void invScale(Minecraft mc) {
+        int want = Module.GUISCALE.on() ? (int) Module.GUISCALE.num("inv") : 0;
+        boolean inv = Bonth26.screen(mc) instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+        if (inv && want > 0 && !invScaled) {
+            Integer mine = mc.options.guiScale().get();
+            mc.options.guiScale().set(want);
+            mc.resizeDisplay();
+            mc.options.guiScale().set(mine);
+            invScaled = true;
+        } else if (invScaled && (!inv || want <= 0)) {
+            invScaled = false;
+            mc.resizeDisplay();
+        }
     }
 
     // ---------- Nametag propio ----------
@@ -139,8 +207,12 @@ public final class Pvp {
     public static String tpsText() { return String.format(java.util.Locale.ROOT, "%.1f TPS", tps); }
 
     public static void tick(Minecraft mc) {
+        try { invScale(mc); } catch (Throwable t) { }
+        try { Media.tick(mc); } catch (Throwable t) { }
+        try { Ping.tick(mc); } catch (Throwable t) { }
         if (mc.player == null) { lastTimePkt = 0; tps = 20; ggAt = 0; return; }
         checkServerTag(mc);
+        try { blockhit(mc); } catch (Throwable t) { }
         if (ggAt > 0 && System.currentTimeMillis() >= ggAt) {
             ggAt = 0; lastGg = System.currentTimeMillis();
             try { mc.player.connection.sendChat(GG[Math.floorMod((int) Module.AUTOGG.num("msg"), GG.length)]); } catch (Throwable t) { }
@@ -170,6 +242,7 @@ public final class Pvp {
             if (sh.isEmpty()) return;
             AABB b = sh.bounds().move(pos).inflate(0.002);
             int col = Config.pick(Module.BLOCKOVERLAY.num("color"));
+            hidden = covered(mc, pos, sh.bounds());
             if (Module.BLOCKOVERLAY.flag("fill")) fillBox(c, b, Draw.alpha(col, (int) (255 * Module.BLOCKOVERLAY.num("alpha") / 100.0)));
             int th = (int) Module.BLOCKOVERLAY.num("width");
             edges(c, b, col | 0xFF000000, th);
@@ -199,13 +272,28 @@ public final class Pvp {
             }
         }
     }
+    /** Caras tapadas por un bloque solido pegado (por ejemplo las de un bloque metido en el suelo): no se ven, asi que no se dibujan. */
+    private static boolean[] hidden = new boolean[6];
+    private static final int[][] DIR = {{-1, 0, 0}, {1, 0, 0}, {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}};
+    private static boolean[] covered(Minecraft mc, BlockPos pos, AABB local) {
+        boolean[] h = new boolean[6];
+        double[] lo = {local.minX, local.minY, local.minZ}, hi = {local.maxX, local.maxY, local.maxZ};
+        for (int f = 0; f < 6; f++) {
+            int axis = f / 2;
+            boolean edge = (f % 2 == 0) ? lo[axis] < 0.01 : hi[axis] > 0.99;
+            if (!edge) continue;
+            BlockPos n = pos.offset(DIR[f][0], DIR[f][1], DIR[f][2]);
+            try { h[f] = mc.level.getBlockState(n).isRedstoneConductor(mc.level, n); } catch (Throwable t) { }
+        }
+        return h;
+    }
     private static boolean[] visibleFaces(AABB b) {
         double[] cam = Waypoints.cam();
         double cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2, cz = (b.minZ + b.maxZ) / 2;
         boolean[] v = new boolean[6];
         for (int f = 0; f < 6; f++) {
             double fx = cx + NORM[f][0] * (b.maxX - b.minX) / 2, fy = cy + NORM[f][1] * (b.maxY - b.minY) / 2, fz = cz + NORM[f][2] * (b.maxZ - b.minZ) / 2;
-            v[f] = (cam[0] - fx) * NORM[f][0] + (cam[1] - fy) * NORM[f][1] + (cam[2] - fz) * NORM[f][2] > 0;
+            v[f] = !hidden[f] && (cam[0] - fx) * NORM[f][0] + (cam[1] - fy) * NORM[f][1] + (cam[2] - fz) * NORM[f][2] > 0;
         }
         return v;
     }

@@ -26,8 +26,13 @@ public class EmoteScreen extends BScreen {
         }
         Draw.round(c, cx - 30, cy - 14, 60, 28, 10, 0xE6121218);
         if (have == 0) {
-            Draw.center(c, "Elige tus emotes en Bonth Client > Emotes", cx, cy - 4, 0xFFA0A0B0);
-            button(c, mx, my, cx - 40, cy + 20, 80, 18, "Cerrar", 0xFF2A2A38, this::close);
+            // Sin emotes: tu personaje y un aviso, como en Lunar
+            c.fill(0, 0, width, height, 0xB00B0D12);
+            int s = Math.max(2, Math.min(4, (height - 120) / 40));
+            if (!Skins.figure(c, me, cx - 8 * s, cy - 18 * s - 10, s)) Draw.round(c, cx - 8 * s, cy - 18 * s - 10, 16 * s, 32 * s, 6, 0xFF2A2E40);
+            Draw.center(c, "Todavia no tienes emotes...", cx, cy + 14 * s - 4, -1);
+            Draw.center(c, "Elige tus emotes en Bonth Client > Emotes", cx, cy + 14 * s + 10, 0xFF8A8FA3);
+            button(c, mx, my, cx - 40, cy + 14 * s + 26, 80, 18, "Cerrar", 0xFF2A2A38, this::close);
             return;
         }
         double dx = mx - cx, dy = my - cy;

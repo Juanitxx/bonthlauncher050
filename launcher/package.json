@@ -23,6 +23,7 @@
     "productName": "Bonth Client",
     "files": [
       "main.js",
+      "media.js",
       "extras-main.js",
       "preload.js",
       "auth.js",

@@ -18,7 +18,7 @@ public class BonthTab extends GuiPlayerTabOverlay {
         String s = super.getPlayerName(info);
         if (info != null && Module.NICKHIDER.on() && info.getGameProfile().getName().equalsIgnoreCase(Badge.self())) s = Badge.hide(s);
         if (!bonth(info)) return s;
-        return (Plus.months(info.getGameProfile().getName()) > 0 ? "     " : "   ") + s; // hueco para la B (y el + de Bonth+)
+        return "   " + s; // hueco para la B (con el + de Bonth+ dentro del mismo logo)
     }
 
     /** Minecraft llama a esto en cada fila con su posicion: ahi se dibuja la B, en el hueco que deja el nombre. */
@@ -28,9 +28,7 @@ public class BonthTab extends GuiPlayerTabOverlay {
         if (!bonth(info)) return;
         boolean heads = mc.isIntegratedServerRunning() || (mc.getNetHandler() != null && mc.getNetHandler().getNetworkManager().getIsencrypted());
         int bx = x + (heads ? 9 : 0);
-        Draw.image(Draw.BADGE, bx, y, 8, 8);
-        int pm = Plus.months(info.getGameProfile().getName());
-        if (pm > 0) mc.fontRendererObj.drawStringWithShadow("\u00a7l+", bx + 9, y, 0xFF000000 | Plus.color(pm));
+        Draw.badge(bx, y, 8, Plus.months(info.getGameProfile().getName()));
     }
 
     private static boolean installed;

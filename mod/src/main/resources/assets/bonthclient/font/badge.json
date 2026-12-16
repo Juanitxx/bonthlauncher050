@@ -1,1 +1,6 @@
-{"providers":[{"type":"bitmap","file":"bonthclient:font/badge.png","height":9,"ascent":8,"chars":["\uE000"]}]}
+{"providers":[
+  {"type":"bitmap","file":"bonthclient:font/badge.png","height":9,"ascent":8,"chars":[""]},
+  {"type":"bitmap","file":"bonthclient:font/badge_cut.png","height":9,"ascent":8,"chars":[""]},
+  {"type":"bitmap","file":"bonthclient:font/badge_plus.png","height":9,"ascent":8,"chars":[""]},
+  {"type":"space","advances":{"":-10}}
+]}

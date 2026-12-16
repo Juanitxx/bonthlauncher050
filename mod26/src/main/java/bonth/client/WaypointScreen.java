@@ -6,6 +6,13 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 /** Navegador de waypoints: lista, y una ventana para crear o editar (nombre, coordenadas, color, distancia y haz de luz). */
 public class WaypointScreen extends PanelScreen {
+    private static final String[] DIMS = {"TODOS", "OVERWORLD", "NETHER", "END"};
+    private static final String[] DIM_IDS = {null, "minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"};
+    private static int dimFilter = 0;
+    private static boolean dimOk(Config.Waypoint w) { return dimFilter == 0 || DIM_IDS[dimFilter].equals(w.dim); }
+    private static int countDim(int f) { int n = 0; for (Config.Waypoint w : Config.data.waypoints) if (f == 0 || DIM_IDS[f].equals(w.dim)) n++; return n; }
+    private static int shownCount() { return countDim(dimFilter); }
+
     private static final int TOP = 40, BOTTOM = PH - 8;
     private boolean modal;
     private int editIndex = -1, focus = 0, color = 5;
@@ -23,13 +30,24 @@ public class WaypointScreen extends PanelScreen {
         else Draw.textShadow(c, "Entra a un mundo para anadir waypoints", 12, 40, 0xFF8A8FA3);
         boolean on = Module.WAYPOINTS.on();
         button(c, mx, my, PW - 200, 34, 160, 18, on ? "MOSTRAR EN EL MUNDO: SI" : "MOSTRAR EN EL MUNDO: NO", on ? 0xFF2BAA5E : 0xFFC0394D, () -> Module.WAYPOINTS.state().enabled = !Module.WAYPOINTS.state().enabled);
-        int top = 60, rowH = 26, content = list.size() * rowH;
+        // Waypoints por dimension (como en Lunar): Todos / Overworld / Nether / End, con cuantos hay en cada una
+        int dx = 12;
+        for (int d = 0; d < DIMS.length; d++) {
+            final int fd = d;
+            String lab = Tr.t(DIMS[d]) + " (" + countDim(d) + ")";
+            int bw = Draw.width(lab) + 16;
+            button(c, mx, my, dx, 58, bw, 18, lab, dimFilter == d ? Draw.alpha(Config.color(), 0xE0) : 0xFF23273A, () -> { dimFilter = fd; scroll = 0; });
+            dx += bw + 5;
+        }
+        int top = 84, rowH = 26, content = shownCount() * rowH;
         scroll = contentClamp(content, BOTTOM - top);
         scissor(c, 8, top, PW - 8, BOTTOM);
         String here = Waypoints.dimension(client);
+        int row = 0;
         for (int i = 0; i < list.size(); i++) {
             Config.Waypoint w = list.get(i);
-            int y = top + i * rowH - scroll;
+            if (!dimOk(w)) continue;
+            int y = top + (row++) * rowH - scroll;
             if (y + rowH < top || y > BOTTOM) continue;
             Draw.round(c, 12, y, PW - 24, 22, 6, 0xFF1A1D2A);
             Draw.round(c, 18, y + 5, 12, 12, 3, Config.pick(w.color));
@@ -50,6 +68,7 @@ public class WaypointScreen extends PanelScreen {
         }
         c.disableScissor();
         if (list.isEmpty()) Draw.textShadow(c, "Todavia no tienes waypoints. Crea uno aqui o marca uno desde el juego con tus teclas.", 12, top + 6, 0xFF8A8FA3);
+        else if (shownCount() == 0) Draw.textShadow(c, "No hay waypoints en esta dimension", 12, top + 6, 0xFF8A8FA3);
         scrollBar(c, PW - 10, top, BOTTOM, content);
         if (modal) modal(c);
         end(c);

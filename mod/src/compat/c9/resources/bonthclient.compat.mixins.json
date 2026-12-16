@@ -7,7 +7,8 @@
     "PlayerStateMixin",
     "PlayerRendererMixin",
     "PlayerModelMixin",
-    "HitboxColorMixin"
+    "HitboxColorMixin",
+    "ShieldMixin"
   ],
   "injectors": {
     "defaultRequire": 0

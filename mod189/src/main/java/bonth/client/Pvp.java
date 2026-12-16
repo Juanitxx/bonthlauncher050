@@ -35,19 +35,45 @@ public final class Pvp {
 
     // ---------- FOV Changer ----------
     /** Base del FOV: la tuya del juego o la propia del mod. */
-    public static float fovBase(float current) {
-        if (!Module.FOVMOD.on() || !Module.FOVMOD.flag("custom")) return current;
-        float game = Minecraft.getMinecraft().gameSettings.fovSetting;
-        return game > 1 ? current * (float) Module.FOVMOD.num("fov") / game : current;
-    }
-    /** Cuanto cambia el FOV (multiplicador): solo lo que elegiste para correr, volar y Speed; lo demas queda fijo. */
+    public static float fovBase(float current) { return current; }
+    /** FOV exacto que elegiste (volando > Speed > corriendo > normal), como multiplicador del FOV de Minecraft: el juego lo suaviza solo. */
     public static float fovMult(net.minecraft.entity.player.EntityPlayer p) {
-        double add = 0;
-        if (p.capabilities.isFlying) add += Module.FOVMOD.num("fly");
-        else if (p.isSprinting()) add += Module.FOVMOD.num("sprint");
+        float game = Minecraft.getMinecraft().gameSettings.fovSetting;
         net.minecraft.potion.PotionEffect sp = p.getActivePotionEffect(net.minecraft.potion.Potion.moveSpeed);
-        if (sp != null) add += sp.getAmplifier() == 0 ? Module.FOVMOD.num("speed1") : Module.FOVMOD.num("speed2");
-        return (float) (1 + add / 100.0);
+        double want;
+        if (p.capabilities.isFlying) want = Module.FOVMOD.num("ffly");
+        else if (sp != null) want = Module.FOVMOD.num(sp.getAmplifier() >= 1 ? "fspeed2" : "fspeed1");
+        else if (p.isSprinting()) want = Module.FOVMOD.num("fsprint");
+        else want = Module.FOVMOD.num("fov");
+        return game > 1 ? (float) (want / game) : 1f;
+    }
+
+    // ---------- Botones de las opciones de los mods ----------
+    public static void action(Module m, String key) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (m == Module.CHAT && "clear".equals(key) && mc.ingameGUI != null) mc.ingameGUI.getChatGUI().clearChatMessages();
+    }
+
+    // ---------- GUI Scale ----------
+    public static float hotbarScale() { return Module.GUISCALE.on() ? (float) Module.GUISCALE.num("hotbar") : 1f; }
+    private static int savedScale = -1;
+    /** Con un inventario abierto se usa otra escala de GUI; al cerrarlo vuelve la tuya. */
+    private static void invScale(Minecraft mc) {
+        int want = Module.GUISCALE.on() ? (int) Module.GUISCALE.num("inv") : 0;
+        boolean inv = mc.currentScreen instanceof net.minecraft.client.gui.inventory.GuiContainer;
+        if (inv && want > 0 && savedScale < 0) {
+            savedScale = mc.gameSettings.guiScale;
+            mc.gameSettings.guiScale = want;
+            net.minecraft.client.gui.ScaledResolution sr = new net.minecraft.client.gui.ScaledResolution(mc);
+            mc.currentScreen.setWorldAndResolution(mc, sr.getScaledWidth(), sr.getScaledHeight());
+        } else if (savedScale >= 0 && (!inv || want <= 0)) {
+            mc.gameSettings.guiScale = savedScale;
+            savedScale = -1;
+            if (mc.currentScreen != null) {
+                net.minecraft.client.gui.ScaledResolution sr = new net.minecraft.client.gui.ScaledResolution(mc);
+                mc.currentScreen.setWorldAndResolution(mc, sr.getScaledWidth(), sr.getScaledHeight());
+            }
+        }
     }
 
     // ---------- Particulas y Hit Sound ----------
@@ -155,6 +181,9 @@ public final class Pvp {
     }
 
     public static void tick(Minecraft mc) {
+        try { Media.tick(mc); } catch (Throwable t) { }
+        try { Ping.tick(mc); } catch (Throwable t) { }
+        try { invScale(mc); } catch (Throwable t) { }
         if (mc.thePlayer == null) { lastTimePkt = 0; tps = 20; ggAt = 0; }
         else {
             watchPackets(mc);

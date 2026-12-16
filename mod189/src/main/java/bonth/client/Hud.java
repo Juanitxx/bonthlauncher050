@@ -87,6 +87,33 @@ public final class Hud {
         boolean bg = m.flag("bg") && Config.data.background;
         int col = textColor(m);
         if (p == null) return new int[]{80, 16};
+        if (m == Module.MEDIA) return Media.draw(m, editing, bg);
+        if (m == Module.POTCOUNTER) {
+            // Potion Counter: el icono de la pocion (o de la sopa) y cuantas llevas
+            boolean soup = m.num("type") >= 0.5;
+            int n = 0; ItemStack icon = null;
+            for (ItemStack s : p.inventory.mainInventory) {
+                if (s == null) continue;
+                boolean ok;
+                if (soup) ok = s.getItem() == Items.mushroom_stew;
+                else {
+                    ok = false;
+                    if (s.getItem() instanceof net.minecraft.item.ItemPotion && net.minecraft.item.ItemPotion.isSplash(s.getMetadata())) {
+                        java.util.List<PotionEffect> fx = ((net.minecraft.item.ItemPotion) s.getItem()).getEffects(s);
+                        if (fx != null) for (PotionEffect e : fx) if (e.getPotionID() == Potion.heal.id) ok = true;
+                    }
+                }
+                if (ok) { n += s.stackSize; if (icon == null) icon = s; }
+            }
+            if (icon == null) icon = soup ? new ItemStack(Items.mushroom_stew) : new ItemStack(Items.potionitem, 1, 16421);
+            String txt = String.valueOf(n);
+            int w = 26 + Draw.width(txt) + 6, h = 22;
+            if (bg) Draw.round(0, 0, w, h, 4, ((int) Math.round(m.num("bgalpha") * 2.55) << 24) | 0x101018);
+            if (bg && m.flag("accent")) Draw.fill(0, 4, 2, h - 4, Config.color());
+            Draw.item(icon, 5, 3, 1f);
+            Draw.text(txt, 25, 7, col);
+            return new int[]{w, h};
+        }
         if (m == Module.KEYS) {
             key(mc.gameSettings.keyBindForward, "W", 24, 0, 22, bg);
             key(mc.gameSettings.keyBindLeft, "A", 0, 24, 22, bg);
@@ -177,8 +204,7 @@ public final class Hud {
             }
             case DIRECTION: lines.add("Mirando: " + Tr.facing(p.getHorizontalFacing().getName())); break;
             case PING: {
-                NetworkPlayerInfo e = mc.getNetHandler() == null ? null : mc.getNetHandler().getPlayerInfo(p.getUniqueID());
-                int ms = e == null ? 0 : e.getResponseTime();
+                int ms = Ping.ms();
                 if (m.flag("quality")) col = ms < 80 ? 0xFF55FF55 : ms < 150 ? 0xFFFFFF55 : 0xFFFF5555;
                 lines.add(ms + " ms");
                 break;
@@ -286,7 +312,7 @@ public final class Hud {
         if (mc.playerController == null || !mc.playerController.shouldDrawHUD()) return;
         float sat = mc.thePlayer.getFoodStats().getSaturationLevel();
         if (sat <= 0) return;
-        int left = sr.getScaledWidth() / 2 + 82, y = sr.getScaledHeight() - 49 - (mc.thePlayer.isInsideOfMaterial(net.minecraft.block.material.Material.water) ? 10 : 0);
+        int left = sr.getScaledWidth() / 2 + 82, y = sr.getScaledHeight() - 39; // encima de los muslos de la comida
         GlStateManager.enableBlend();
         GlStateManager.color(1f, 0.85f, 0.25f, 1f);
         mc.getTextureManager().bindTexture(Gui.icons);

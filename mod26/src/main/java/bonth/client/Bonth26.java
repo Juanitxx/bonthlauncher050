@@ -53,6 +53,9 @@ public class Bonth26 implements ClientModInitializer {
         Bonth.shotCopyKey = Capturas26.kCopy = reg("Captura: copiar", InputConstants.KEY_F7);
         Bonth.shotDelKey = Capturas26.kDel = reg("Captura: borrar", InputConstants.KEY_F8);
         Bonth.chatCopyKey = reg("Copiar chat", InputConstants.KEY_END);
+        Bonth.mediaPlayKey = reg("Musica: pausar / seguir", InputConstants.UNKNOWN.getValue());
+        Bonth.mediaNextKey = reg("Musica: siguiente", InputConstants.UNKNOWN.getValue());
+        Bonth.mediaPrevKey = reg("Musica: anterior", InputConstants.UNKNOWN.getValue());
         System.err.println("[Bonth] Mod 26.x started");
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {

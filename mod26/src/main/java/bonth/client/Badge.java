@@ -78,12 +78,16 @@ public class Badge {
         String low = name.toLowerCase();
         Looks.Remote rm = Looks.REMOTE.get(low);
         if (!name.equalsIgnoreCase(self) && !USERS.contains(low) && !(rm != null && rm.bonth)) return original;
-        if (original != null && V264.str(original).startsWith("\uE000")) return original;
-        Component icon = Component.literal("\uE000").withStyle(s -> Compat.font(s, "bonthclient:badge").withColor(ChatFormatting.WHITE));
-        // Bonth+: un + del color de su mes al lado de la B
+        if (original != null) { String os = V264.str(original); if (os.startsWith("\uE000") || os.startsWith("\uE002")) return original; }
+        // Bonth+: el + va pegado arriba a la derecha del circulo (lo corta), del color de su mes: es un solo logo
         int pm = Plus.months(name);
-        net.minecraft.network.chat.MutableComponent out = Component.empty().append(icon);
-        if (pm > 0) { final int col = Plus.color(pm); out.append(Component.literal("+").withStyle(s -> s.withColor(col).withBold(true))); }
+        net.minecraft.network.chat.MutableComponent out = Component.empty();
+        if (pm > 0) {
+            final int col = Plus.color(pm);
+            out.append(Component.literal("\uE002").withStyle(s -> Compat.font(s, "bonthclient:badge").withColor(col)));
+            out.append(Component.literal("\uE003").withStyle(s -> Compat.font(s, "bonthclient:badge")));
+            out.append(Component.literal("\uE001").withStyle(s -> Compat.font(s, "bonthclient:badge").withColor(ChatFormatting.WHITE)));
+        } else out.append(Component.literal("\uE000").withStyle(s -> Compat.font(s, "bonthclient:badge").withColor(ChatFormatting.WHITE)));
         return out.append(" ").append(original);
     }
 }

@@ -17,7 +17,7 @@ public class Bonth implements ClientModInitializer {
     public static final String NAME = "Bonth Client";
     /** Si el menu de Bonth falla al dibujarse, se vuelve al menu de Minecraft en vez de dejar la pantalla en negro. */
     public static volatile boolean titleFailed, splashFailed;
-    public static KeyBinding shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey, menuKey, zoomKey, lookKey, stopwatchKey, emoteKey, wpMenuKey, wpAddKey, wpModKey;
+    public static KeyBinding mediaPlayKey, mediaNextKey, mediaPrevKey, shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey, menuKey, zoomKey, lookKey, stopwatchKey, emoteKey, wpMenuKey, wpAddKey, wpModKey;
     private boolean sprinting, sneaking, bright, boxes, shiftDown;
     private int lastHurt;
     private float lastHp;
@@ -38,6 +38,9 @@ public class Bonth implements ClientModInitializer {
         shotCopyKey = KeyBindingHelper.registerKeyBinding(Compat.key("Captura: copiar", GLFW.GLFW_KEY_F7));
         shotDelKey = KeyBindingHelper.registerKeyBinding(Compat.key("Captura: borrar", GLFW.GLFW_KEY_F8));
         chatCopyKey = KeyBindingHelper.registerKeyBinding(Compat.key("Copiar chat", GLFW.GLFW_KEY_END));
+        mediaPlayKey = KeyBindingHelper.registerKeyBinding(Compat.key("Musica: pausar / seguir", GLFW.GLFW_KEY_UNKNOWN));
+        mediaNextKey = KeyBindingHelper.registerKeyBinding(Compat.key("Musica: siguiente", GLFW.GLFW_KEY_UNKNOWN));
+        mediaPrevKey = KeyBindingHelper.registerKeyBinding(Compat.key("Musica: anterior", GLFW.GLFW_KEY_UNKNOWN));
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> { if (!overlay) { Capturas.addChat(message.getString()); Pvp.onChat(message.getString()); } });
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, ts) -> { Capturas.addChat(message.getString()); Pvp.onChat(message.getString()); });
         Looks.loadMine();
@@ -73,6 +76,9 @@ public class Bonth implements ClientModInitializer {
             case "shotcopy" -> shotCopyKey;
             case "shotdel" -> shotDelKey;
             case "chatcopy" -> chatCopyKey;
+            case "mplay" -> mediaPlayKey;
+            case "mnext" -> mediaNextKey;
+            case "mprev" -> mediaPrevKey;
             default -> null;
         };
     }

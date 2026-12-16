@@ -98,7 +98,7 @@ public class BonthPlayerRenderer extends RenderPlayer {
         boolean badge = Looks.usesBonth(p.getName()) && str.contains(shown);
         if (!badge) { super.renderLivingLabel(p, str, x, y, z, maxDistance); return; }
         int pm = Plus.months(p.getName());
-        String padded = (pm > 0 ? "     " : PAD) + str;
+        String padded = PAD + str;
         super.renderLivingLabel(p, padded, x, y, z, maxDistance);
         if (p.getDistanceSqToEntity(this.renderManager.livingPlayer) > maxDistance * maxDistance) return;
         // Mismo lugar y giro que el nombre de Minecraft: la B ocupa el hueco del principio.
@@ -116,28 +116,33 @@ public class BonthPlayerRenderer extends RenderPlayer {
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
         int half = fr.getStringWidth(padded) / 2, ix = -half, iy = "deadmau5".equals(str) ? -10 : 0;
-        icon(ix, iy, 0x40);
-        if (pm > 0) fr.drawString("\u00a7l+", ix + 9, iy, 0x40000000 | Plus.color(pm));
+        icon(ix, iy, 0x40, pm);
         GlStateManager.enableDepth();
         GlStateManager.depthMask(true);
-        icon(ix, iy, 0xFF);
-        if (pm > 0) fr.drawString("\u00a7l+", ix + 9, iy, 0xFF000000 | Plus.color(pm));
+        icon(ix, iy, 0xFF, pm);
         GlStateManager.enableLighting();
         GlStateManager.disableBlend();
         GlStateManager.color(1f, 1f, 1f, 1f);
         GlStateManager.popMatrix();
     }
 
-    private static void icon(int x, int y, int alpha) {
-        Minecraft.getMinecraft().getTextureManager().bindTexture(Draw.BADGE);
+    private static void icon(int x, int y, int alpha, int pm) {
+        if (pm <= 0) { quad(Draw.BADGE, x, y, alpha, 0xFFFFFF); return; }
+        quad(Draw.BADGE_CUT, x, y, alpha, 0xFFFFFF);
+        quad(Draw.BADGE_PLUS, x, y, alpha, Plus.color(pm)); // el + de Bonth+ en el hueco de arriba a la derecha
+    }
+
+    private static void quad(net.minecraft.util.ResourceLocation tex, int x, int y, int alpha, int rgb) {
+        int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+        Minecraft.getMinecraft().getTextureManager().bindTexture(tex);
         GlStateManager.enableTexture2D();
         Tessellator ts = Tessellator.getInstance();
         WorldRenderer wr = ts.getWorldRenderer();
         wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
-        wr.pos(x, y, 0).tex(0, 0).color(255, 255, 255, alpha).endVertex();
-        wr.pos(x, y + 8, 0).tex(0, 1).color(255, 255, 255, alpha).endVertex();
-        wr.pos(x + 8, y + 8, 0).tex(1, 1).color(255, 255, 255, alpha).endVertex();
-        wr.pos(x + 8, y, 0).tex(1, 0).color(255, 255, 255, alpha).endVertex();
+        wr.pos(x, y, 0).tex(0, 0).color(r, g, b, alpha).endVertex();
+        wr.pos(x, y + 8, 0).tex(0, 1).color(r, g, b, alpha).endVertex();
+        wr.pos(x + 8, y + 8, 0).tex(1, 1).color(r, g, b, alpha).endVertex();
+        wr.pos(x + 8, y, 0).tex(1, 0).color(r, g, b, alpha).endVertex();
         ts.draw();
     }
 

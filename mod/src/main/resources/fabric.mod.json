@@ -12,7 +12,8 @@
   },
   "mixins": [
     "bonthclient.mixins.json",
-    "bonthclient.compat.mixins.json"
+    "bonthclient.compat.mixins.json",
+    "bonthclient.extra.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.16.0",

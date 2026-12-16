@@ -7,7 +7,7 @@ public class Bonth {
     public static final String NAME = "Bonth Client";
     public static volatile boolean titleFailed, splashFailed;
 
-    public static KeyMapping shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey, menuKey, zoomKey, lookKey, stopwatchKey, emoteKey, wpMenuKey, wpAddKey, wpModKey;
+    public static KeyMapping mediaPlayKey, mediaNextKey, mediaPrevKey, shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey, menuKey, zoomKey, lookKey, stopwatchKey, emoteKey, wpMenuKey, wpAddKey, wpModKey;
 
     /** La tecla de cada opcion de tipo tecla de los mods (ver Module.Opt.key). */
     public static KeyMapping binding(String id) {
@@ -22,6 +22,9 @@ public class Bonth {
             case "shotcopy" -> shotCopyKey;
             case "shotdel" -> shotDelKey;
             case "chatcopy" -> chatCopyKey;
+            case "mplay" -> mediaPlayKey;
+            case "mnext" -> mediaNextKey;
+            case "mprev" -> mediaPrevKey;
             default -> null;
         };
     }

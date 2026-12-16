@@ -18,7 +18,7 @@ public enum Module {
     COMBO("Combo", "Golpes seguidos sin recibir dano", Category.HUD, Items.DIAMOND_SWORD, false, true, 5, 235, false),
     REACH("Alcance", "Distancia de tu ultimo golpe", Category.HUD, Items.BOW, false, true, 5, 253, false),
     PVPINFO("PvP Info", "Combo, CPS y alcance juntos", Category.HUD, Items.IRON_SWORD, false, true, 5, 271, true),
-    SATURATION("Saturacion", "Muslo dorado sobre la barra de comida", Category.HUD, Items.COOKED_BEEF, false, true, 5, 289, true, Opt.toggle("text", "Mostrar tambien el numero", false)),
+    SATURATION("Saturacion", "Tu saturacion pintada en dorado sobre los muslos de la comida", Category.HUD, Items.COOKED_BEEF, false, true, 5, 289, true, Opt.toggle("text", "Mostrar tambien el numero", false)),
     ITEMCOUNT("Contador de items", "Cuantos llevas del item en mano", Category.HUD, Items.HOPPER, false, true, 5, 307, false),
     DAYCOUNTER("Dias", "Dia actual del mundo", Category.HUD, Items.SUNFLOWER, false, true, 5, 325, false),
     BIOME("Bioma", "Bioma donde estas", Category.HUD, Items.OAK_SAPLING, false, true, 5, 343, true),
@@ -29,6 +29,10 @@ public enum Module {
         Opt.key("wpmenu", "Abrir menu de waypoints"), Opt.key("wpadd", "Marcar waypoint (tecla 1)"), Opt.key("wpmod", "Marcar waypoint (tecla 2, opcional)"),
         Opt.toggle("world", "Mostrar marcas en el mundo", true), Opt.toggle("beamon", "Haz de luz (beacon)", true), Opt.toggle("boxon", "Contorno del bloque", true), Opt.slider("beama", "Opacidad del haz %", 20, 100, 5, 60), Opt.toggle("list", "Mostrar lista en el HUD", false)),
     YAWPITCH("Yaw / Pitch", "Hacia donde miras en grados", Category.HUD, Items.PAPER, false, true, 5, 505, true, Opt.toggle("dec", "Decimales", true)),
+    POTCOUNTER("Potion Counter", "Cuantas pociones de curacion (o sopas) llevas, con su icono", Category.HUD, Items.SPLASH_POTION, false, true, 5, 523, true, Opt.choice("type", "Contar", 0, "Pociones de curacion", "Sopas")),
+    MEDIA("Reproductor de musica", "Lo que suena en tu PC (Spotify, navegador...) con portada, barra y controles", Category.HUD, Items.JUKEBOX, false, true, 5, 545, true,
+        Opt.toggle("cover", "Mostrar portada", true), Opt.toggle("buttons", "Mostrar botones", true), Opt.color("acolor", "Color del artista", 0x18B969B),
+        Opt.color("barcolor", "Color de la barra", 3), Opt.key("mplay", "Pausar / seguir"), Opt.key("mnext", "Siguiente cancion"), Opt.key("mprev", "Cancion anterior")),
     // ---- Servidor ----
     PING("Ping", "Latencia del servidor", Category.SERVER, Items.ENDER_PEARL, true, true, 5, 433, false, Opt.toggle("quality", "Color segun la calidad", true)),
     SERVER("Servidor", "Direccion del servidor", Category.SERVER, Items.ENDER_EYE, false, true, 5, 451, false),
@@ -40,14 +44,20 @@ public enum Module {
         Opt.slider("thick", "Grosor", 1, 4, 1, 1), Opt.color("color", "Color", 7), Opt.toggle("outline", "Contorno negro", false),
         Opt.toggle("dot", "Punto central", false), Opt.slider("alpha", "Opacidad %", 20, 100, 5, 100),
         Opt.toggle("tgt", "Cambiar color al apuntar a un jugador", true), Opt.color("tcolor", "Color al apuntar a un jugador", 4)),
+    GUISCALE("GUI Scale", "Tamano de la barra de items y del inventario, aparte del de Minecraft", Category.VISUAL, Items.ITEM_FRAME, false, false, 0, 0, true,
+        Opt.slider("hotbar", "Tamano de la barra de items", 0.5, 2.0, 0.05, 1.0), Opt.slider("inv", "Escala del inventario (0 = la de Minecraft)", 0, 6, 1, 0)),
+    MOTIONBLUR("Motion Blur", "Estela suave al mover la camara", Category.VISUAL, Items.FEATHER, false, false, 0, 0, true, Opt.slider("amount", "Fuerza", 1, 9, 1, 5)),
+    FOG("Fog Changer", "Quita o baja la niebla", Category.VISUAL, Items.COBWEB, false, false, 0, 0, true, Opt.slider("amount", "Niebla % (0 = nada)", 0, 100, 5, 0)),
+    ANIM17("Animaciones 1.7", "Como en la 1.7: el item no baja despues de golpear y puedes golpear mientras usas un item (blockhit)", Category.VISUAL, Items.FISHING_ROD, false, false, 0, 0, true,
+        Opt.toggle("nocool", "El item no baja al golpear", true), Opt.toggle("blockhit", "Golpear mientras usas un item", true)),
     FULLBRIGHT("Fullbright", "Ve todo iluminado", Category.VISUAL, Items.TORCH, false, false, 0, 0, false),
     HITBOX("Hitbox", "La hitbox de F3+B, del color que elijas", Category.VISUAL, Items.IRON_BARS, false, false, 0, 0, false,
         Opt.color("color", "Color", 7)),
     SHIELDSIZE("Tamano del escudo", "Escudo mas grande o pequeno en primera persona", Category.VISUAL, Items.SHIELD, false, false, 0, 0, true, Opt.slider("size", "Tamano", 0.3, 2.0, 0.1, 1.0)),
-    FOVMOD("FOV Changer", "FOV fijo; eliges cuanto cambia al correr, volar o con Speed (como en Lunar)", Category.VISUAL, Items.SPYGLASS, false, false, 0, 0, true,
-        Opt.toggle("custom", "Usar un FOV propio", false), Opt.slider("fov", "FOV", 30, 110, 1, 90),
-        Opt.slider("sprint", "Corriendo (+%)", 0, 40, 1, 0), Opt.slider("fly", "Volando (+%)", 0, 40, 1, 0),
-        Opt.slider("speed1", "Speed I (+%)", 0, 40, 1, 0), Opt.slider("speed2", "Speed II o mas (+%)", 0, 40, 1, 0)),
+    FOVMOD("FOV Changer", "Tu FOV exacto: uno normal y otro al correr, con Speed o volando", Category.VISUAL, Items.SPYGLASS, false, false, 0, 0, true,
+        Opt.slider("fov", "FOV normal", 30, 110, 1, 90), Opt.slider("fsprint", "FOV corriendo", 30, 110, 1, 90),
+        Opt.slider("fspeed1", "FOV con Speed I", 30, 110, 1, 95), Opt.slider("fspeed2", "FOV con Speed II o mas", 30, 110, 1, 100),
+        Opt.slider("ffly", "FOV volando", 30, 110, 1, 90)),
     OWNTAG("Nametag propio", "Tu nombre sobre tu cabeza en tercera persona (F5)", Category.VISUAL, Items.NAME_TAG, false, false, 0, 0, true),
     PARTICLES("Particulas", "Mas particulas al golpear, aunque no sea critico", Category.VISUAL, Items.BLAZE_POWDER, false, false, 0, 0, true,
         Opt.slider("mult", "Multiplicador", 1, 10, 1, 2), Opt.toggle("sharp", "Particulas de filo (encantamiento)", true), Opt.toggle("crit", "Particulas de critico", true),
@@ -78,6 +88,8 @@ public enum Module {
     SNEAK("Toggle Sneak", "Siempre agachado", Category.MECHANIC, Items.IRON_BOOTS, false, false, 0, 0, false),
     SCREENSHOTS("Screenshots", "Tras una captura (F2) muestra un cuadro para abrirla, copiarla o borrarla", Category.MECHANIC, Items.PAINTING, true, false, 0, 0, true,
         Opt.key("shotopen", "Tecla: abrir captura"), Opt.key("shotcopy", "Tecla: copiar captura"), Opt.key("shotdel", "Tecla: borrar captura"), Opt.slider("secs", "Segundos visible", 3, 15, 1, 8)),
+    CHAT("Chat", "Chat infinito (sin limite de mensajes) y boton para borrarlo", Category.MECHANIC, Items.PAPER, true, false, 0, 0, true,
+        Opt.toggle("infinite", "Chat infinito", true), Opt.button("clear", "Borrar todo el chat", "BORRAR")),
     CHATCOPY("Copiar chat", "Abre una lista de los ultimos mensajes del chat para copiar el que quieras", Category.MECHANIC, Items.WRITABLE_BOOK, true, false, 0, 0, true,
         Opt.key("chatcopy", "Tecla: abrir lista del chat"));
 
@@ -87,7 +99,7 @@ public enum Module {
         Category(String label) { this.label = label; }
     }
 
-    public enum Kind { TOGGLE, SLIDER, COLOR, CHOICE, KEY }
+    public enum Kind { TOGGLE, SLIDER, COLOR, CHOICE, KEY, BUTTON }
 
     public static class Opt {
         public final String key, label; public final Kind kind; public final double min, max, step, def; public final String[] choices;
@@ -99,6 +111,8 @@ public enum Module {
         public static Opt color(String key, String label, int def) { return new Opt(key, label, Kind.COLOR, 0, Config.COLORS.length - 1, 1, def, null); }
         /** Tecla propia del mod: el id dice a cual de las teclas de Bonth se refiere (ver Bonth.binding). */
         public static Opt key(String id, String label) { return new Opt(id, label, Kind.KEY, 0, 0, 1, 0, null); }
+        /** Boton que hace algo al pulsarlo (ver Pvp.action); text es lo que dice el boton. */
+        public static Opt button(String key, String label, String text) { return new Opt(key, label, Kind.BUTTON, 0, 0, 1, 0, new String[]{text}); }
         public static Opt choice(String key, String label, int def, String... choices) { return new Opt(key, label, Kind.CHOICE, 0, choices.length - 1, 1, def, choices); }
     }
 
@@ -126,7 +140,7 @@ public enum Module {
 
     public Config.State state() { return Config.data.modules.get(name()); }
     /** Mods que no funcionan en esta version de Minecraft no se muestran ni se activan. */
-    public boolean usable() { return (this != SHIELDSIZE && this != ITEMSIZE) || Compat.SHIELD_OK; }
+    public boolean usable() { return ((this != SHIELDSIZE && this != ITEMSIZE) || Compat.SHIELD_OK) && (this != MOTIONBLUR || Compat.MOTION_OK); }
     public boolean on() { return usable() && state().enabled; }
     public double num(String key) {
         Double v = state().opts.get(key);

@@ -32,7 +32,7 @@ import org.lwjgl.input.Keyboard;
 /** Bonth Client para Minecraft 1.8.9 (Forge). */
 @Mod(modid = "bonthclient", name = "Bonth Client", version = "0.2.0", clientSideOnly = true, acceptedMinecraftVersions = "[1.8.9]")
 public class BonthMod {
-    public static KeyBinding menuKey, zoomKey, emoteKey, stopwatchKey, lookKey, wpMenuKey, wpAddKey, wpModKey, shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey;
+    public static KeyBinding mediaPlayKey, mediaNextKey, mediaPrevKey, menuKey, zoomKey, emoteKey, stopwatchKey, lookKey, wpMenuKey, wpAddKey, wpModKey, shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey;
 
     private static boolean readySaid;
     private boolean shiftDown, sprinting, sneaking, boxes, bright, zooming;
@@ -52,6 +52,9 @@ public class BonthMod {
         if ("shotcopy".equals(id)) return shotCopyKey;
         if ("shotdel".equals(id)) return shotDelKey;
         if ("chatcopy".equals(id)) return chatCopyKey;
+        if ("mplay".equals(id)) return mediaPlayKey;
+        if ("mnext".equals(id)) return mediaNextKey;
+        if ("mprev".equals(id)) return mediaPrevKey;
         return null;
     }
 
@@ -76,7 +79,10 @@ public class BonthMod {
         shotCopyKey = new KeyBinding("Bonth: captura copiar", Keyboard.KEY_F7, "Bonth Client");
         shotDelKey = new KeyBinding("Bonth: captura borrar", Keyboard.KEY_F8, "Bonth Client");
         chatCopyKey = new KeyBinding("Bonth: copiar chat", Keyboard.KEY_END, "Bonth Client");
-        for (KeyBinding k : new KeyBinding[]{lookKey, wpMenuKey, wpAddKey, wpModKey, shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey}) ClientRegistry.registerKeyBinding(k);
+        mediaPlayKey = new KeyBinding("Bonth: musica pausar / seguir", Keyboard.KEY_NONE, "Bonth Client");
+        mediaNextKey = new KeyBinding("Bonth: musica siguiente", Keyboard.KEY_NONE, "Bonth Client");
+        mediaPrevKey = new KeyBinding("Bonth: musica anterior", Keyboard.KEY_NONE, "Bonth Client");
+        for (KeyBinding k : new KeyBinding[]{lookKey, wpMenuKey, wpAddKey, wpModKey, shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey, mediaPlayKey, mediaNextKey, mediaPrevKey}) ClientRegistry.registerKeyBinding(k);
         RenderingRegistry.registerEntityRenderingHandler(EntityItem.class, new IRenderFactory<EntityItem>() {
             @Override public Render<? super EntityItem> createRenderFor(RenderManager rm) { return new ItemPhysics(rm); }
         });
@@ -113,8 +119,29 @@ public class BonthMod {
         }
         if (changed) { KeyBinding.resetKeyBindingArrayAndHash(); mc.gameSettings.saveOptions(); }
         if (!Module.FULLBRIGHT.on() && mc.gameSettings.gammaSetting > 1.5f) mc.gameSettings.gammaSetting = 1.0f;
+        title();
     }
 
+    /** La ventana del juego dice Bonth Client (como en las otras versiones). */
+    private static void title() {
+        try { if (!org.lwjgl.opengl.Display.getTitle().contains("Bonth")) org.lwjgl.opengl.Display.setTitle("Bonth Client - Minecraft 1.8.9"); } catch (Throwable ignored) { }
+    }
+
+    /** "Abrir carpeta de resource packs": en Windows Minecraft 1.8.9 arma mal la ruta ("\C:\...") y Windows dice que no existe.
+     *  Se abre la carpeta directamente con el explorador. */
+    @SubscribeEvent
+    public void onGuiAction(net.minecraftforge.client.event.GuiScreenEvent.ActionPerformedEvent.Pre e) {
+        if (!(e.gui instanceof net.minecraft.client.gui.GuiScreenResourcePacks) || e.button == null || e.button.id != 2) return;
+        try {
+            java.io.File dir = Minecraft.getMinecraft().getResourcePackRepository().getDirResourcepacks();
+            if (!dir.exists()) dir.mkdirs();
+            if (System.getProperty("os.name", "").toLowerCase().contains("win")) new ProcessBuilder("explorer.exe", dir.getAbsolutePath()).start();
+            else java.awt.Desktop.getDesktop().open(dir);
+            e.setCanceled(true);
+        } catch (Throwable t) { System.err.println("[Bonth] open packs folder: " + t); }
+    }
+
+    private static int titleTick;
     // ---------------- Ticks ----------------
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent e) {
@@ -122,6 +149,8 @@ public class BonthMod {
         if (e.phase == TickEvent.Phase.START) { FreeLook.beforeTick(mc); return; }
         FreeLook.afterTick(mc);
         BonthTab.install(mc);
+        BonthChat.install(mc);
+        if ((++titleTick & 127) == 0) title();
         if (mc.theWorld != null && mc.theWorld.getTotalWorldTime() % 20 == 0) BonthPlayerRenderer.ensure(mc.getRenderManager());
         Notify.tick(mc);
         try { Pvp.tick(mc); } catch (Throwable t) { }
@@ -169,7 +198,7 @@ public class BonthMod {
         // Fullbright con el brillo (gamma), y se devuelve el tuyo al apagarlo
         if (Module.FULLBRIGHT.on()) {
             if (savedGamma < 0) savedGamma = Math.min(1f, mc.gameSettings.gammaSetting);
-            mc.gameSettings.gammaSetting = 100f;
+            mc.gameSettings.gammaSetting = 50f; // 5000%
         } else if (savedGamma >= 0) { mc.gameSettings.gammaSetting = savedGamma; savedGamma = -1; }
 
         // la hitbox ahora la dibuja Hitboxes (con color); si la oficial quedo prendida por la version anterior, se apaga una vez
@@ -191,6 +220,25 @@ public class BonthMod {
     }
 
     // ---------------- HUD ----------------
+    /** GUI Scale: la barra de items mas grande o chica, crece desde el centro de abajo de la pantalla. */
+    private boolean hotbarPushed;
+    @SubscribeEvent
+    public void onHotbarPre(RenderGameOverlayEvent.Pre e) {
+        if (e.type != RenderGameOverlayEvent.ElementType.HOTBAR) return;
+        float s = Pvp.hotbarScale();
+        if (Math.abs(s - 1f) < 0.01f) return;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(e.resolution.getScaledWidth() / 2f * (1 - s), e.resolution.getScaledHeight() * (1 - s), 0f);
+        GlStateManager.scale(s, s, 1f);
+        hotbarPushed = true;
+    }
+    @SubscribeEvent
+    public void onHotbarPost(RenderGameOverlayEvent.Post e) {
+        if (e.type != RenderGameOverlayEvent.ElementType.HOTBAR || !hotbarPushed) return;
+        GlStateManager.popMatrix();
+        hotbarPushed = false;
+    }
+
     @SubscribeEvent
     public void onOverlayPre(RenderGameOverlayEvent.Pre e) {
         if (e.type != RenderGameOverlayEvent.ElementType.CROSSHAIRS || !Module.CROSSHAIR.on()) return;

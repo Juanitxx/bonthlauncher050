@@ -17,6 +17,9 @@ import org.lwjgl.opengl.GL11;
 public final class Draw {
     public static final ResourceLocation LOGO = new ResourceLocation("bonthclient", "textures/gui/logo.png");
     public static final ResourceLocation BADGE = new ResourceLocation("bonthclient", "textures/gui/badge.png");
+    /** Bonth+: la B con el hueco arriba a la derecha y el + que va en ese hueco (se pinta del color del mes). */
+    public static final ResourceLocation BADGE_CUT = new ResourceLocation("bonthclient", "textures/gui/badge_cut.png");
+    public static final ResourceLocation BADGE_PLUS = new ResourceLocation("bonthclient", "textures/gui/badge_plus.png");
 
     private Draw() {}
 
@@ -110,6 +113,23 @@ public final class Draw {
         GlStateManager.color(1f, 1f, 1f, 1f);
         mc().getTextureManager().bindTexture(tex);
         Gui.drawModalRectWithCustomSizedTexture(x, y, 0, 0, w, h, w, h);
+    }
+
+    /** Imagen pintada de un color (para el + de Bonth+). */
+    public static void imageTint(ResourceLocation tex, int x, int y, int w, int h, int rgb) {
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+        GlStateManager.color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, 1f);
+        mc().getTextureManager().bindTexture(tex);
+        Gui.drawModalRectWithCustomSizedTexture(x, y, 0, 0, w, h, w, h);
+        GlStateManager.color(1f, 1f, 1f, 1f);
+    }
+
+    /** La B de Bonth, con el + de Bonth+ pegado arriba a la derecha si tiene meses. */
+    public static void badge(int x, int y, int size, int plusMonths) {
+        if (plusMonths <= 0) { image(BADGE, x, y, size, size); return; }
+        image(BADGE_CUT, x, y, size, size);
+        imageTint(BADGE_PLUS, x, y, size, size, Plus.color(plusMonths));
     }
 
     public static void logo(int x, int y, int size) { image(LOGO, x, y, size, size); }

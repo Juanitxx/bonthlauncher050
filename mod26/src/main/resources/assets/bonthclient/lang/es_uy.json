@@ -12,5 +12,8 @@
  "Captura: borrar": "Captura: borrar",
  "Copiar chat": "Copiar chat",
  "Bonth Client": "Bonth Client",
- "key.category.bonthclient.keys": "Bonth Client"
+ "key.category.bonthclient.keys": "Bonth Client",
+ "Musica: pausar / seguir": "Musica: pausar / seguir",
+ "Musica: siguiente": "Musica: siguiente",
+ "Musica: anterior": "Musica: anterior"
 }

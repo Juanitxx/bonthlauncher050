@@ -128,6 +128,8 @@ public class Compat {
 
     public static final boolean TIME_OK = true;
     public static final boolean SHIELD_OK = true;
+    /** Motion Blur con un efecto de pantalla de Minecraft (formato de 1.19.4 a 1.21.1). */
+    public static final boolean MOTION_OK = false;
     public static final boolean HITBOX_OK = true;
     /** Desde 1.21.2 la hora se fija con setTime(tiempo, horaDelDia, avanzar): con avanzar = false se queda quieta aunque pase el tiempo. */
     public static void setTime(net.minecraft.client.world.ClientWorld w, long t) { w.setTime(w.getTime(), t, false); }

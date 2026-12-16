@@ -126,6 +126,8 @@ public class Compat {
 
     public static final boolean TIME_OK = true;
     public static final boolean SHIELD_OK = true;
+    /** Motion Blur con un efecto de pantalla de Minecraft (formato de 1.19.4 a 1.21.1). */
+    public static final boolean MOTION_OK = true;
     public static final boolean HITBOX_OK = true;
     public static void setTime(net.minecraft.client.world.ClientWorld w, long t) { w.setTimeOfDay(t); }
     public static void hitboxes(MinecraftClient mc, boolean on) { mc.getEntityRenderDispatcher().setRenderHitboxes(on); }

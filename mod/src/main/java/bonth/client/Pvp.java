@@ -23,20 +23,84 @@ public final class Pvp {
     public static double fov(double v) {
         if (!Module.FOVMOD.on()) return v;
         MinecraftClient mc = MinecraftClient.getInstance();
-        double game;
-        try { game = mc.options.getFov().getValue(); } catch (Throwable t) { game = 70; }
-        double base = Module.FOVMOD.flag("custom") ? Module.FOVMOD.num("fov") : game, add = 0;
+        boolean fly = false, sprint = false; int sp = 0;
         try {
             if (mc.player != null) {
-                if (mc.player.getAbilities().flying) add += Module.FOVMOD.num("fly");
-                else if (mc.player.isSprinting()) add += Module.FOVMOD.num("sprint");
-                int sp = 0;
+                fly = mc.player.getAbilities().flying; sprint = mc.player.isSprinting();
                 for (net.minecraft.entity.effect.StatusEffectInstance e : mc.player.getStatusEffects())
                     if ("effect.minecraft.speed".equals(e.getTranslationKey())) sp = e.getAmplifier() + 1;
-                if (sp == 1) add += Module.FOVMOD.num("speed1"); else if (sp >= 2) add += Module.FOVMOD.num("speed2");
             }
         } catch (Throwable t) { }
-        return base * (1 + add / 100.0);
+        return smooth(target(fly, sprint, sp));
+    }
+
+    /** FOV exacto que elegiste para lo que estas haciendo: volando > Speed > corriendo > normal. */
+    static double target(boolean fly, boolean sprint, int speed) {
+        if (fly) return Module.FOVMOD.num("ffly");
+        if (speed >= 2) return Module.FOVMOD.num("fspeed2");
+        if (speed == 1) return Module.FOVMOD.num("fspeed1");
+        if (sprint) return Module.FOVMOD.num("fsprint");
+        return Module.FOVMOD.num("fov");
+    }
+    private static double fovNow = -1;
+    private static long fovAt;
+    /** Pasa de un FOV a otro poco a poco (como hace Minecraft), sin saltos. */
+    private static double smooth(double want) {
+        long now = System.nanoTime();
+        if (fovNow < 0) fovNow = want;
+        double dt = Math.min(0.1, (now - fovAt) / 1e9);
+        fovAt = now;
+        fovNow += (want - fovNow) * Math.min(1, dt * 12);
+        return fovNow;
+    }
+
+    // ---------- Botones de las opciones de los mods ----------
+    public static void action(Module m, String key) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (m == Module.CHAT && key.equals("clear") && mc.inGameHud != null) mc.inGameHud.getChatHud().clear(true);
+    }
+
+    // ---------- Chat infinito ----------
+    public static int chatLimit(int max) { return Module.CHAT.on() && Module.CHAT.flag("infinite") ? 100000 : max; }
+
+    // ---------- Fog Changer ----------
+    /** Distancia que usa Minecraft para la niebla: mas lejos cuanto menos % pongas (0 = sin niebla). */
+    public static float fogDistance(float d) {
+        if (!Module.FOG.on()) return d;
+        double a = Module.FOG.num("amount");
+        return (float) (a <= 0.5 ? d * 32 : d * Math.min(32, 100.0 / a));
+    }
+
+    // ---------- Animaciones 1.7 ----------
+    public static boolean oldAnim() { return Module.ANIM17.on() && Module.ANIM17.flag("nocool"); }
+    /** Golpear mientras usas un item (comer, arco, escudo): la mano se mueve como en 1.7. Solo se ve en tu pantalla, no manda nada al servidor. */
+    private static void blockhit(MinecraftClient mc) {
+        if (!Module.ANIM17.on() || !Module.ANIM17.flag("blockhit") || mc.currentScreen != null) return;
+        if (!mc.player.isUsingItem() || !mc.options.attackKey.isPressed()) return;
+        if (!mc.player.handSwinging || mc.player.handSwingTicks >= 3 || mc.player.handSwingTicks < 0) {
+            mc.player.handSwingTicks = -1;
+            mc.player.handSwinging = true;
+            mc.player.preferredHand = net.minecraft.util.Hand.MAIN_HAND;
+        }
+    }
+
+    // ---------- GUI Scale ----------
+    public static float hotbarScale() { return Module.GUISCALE.on() ? (float) Module.GUISCALE.num("hotbar") : 1f; }
+    private static boolean invScaled;
+    /** Con un inventario abierto se usa otra escala de GUI; al cerrarlo vuelve la tuya (tu opcion no se cambia). */
+    private static void invScale(MinecraftClient mc) {
+        int want = Module.GUISCALE.on() ? (int) Module.GUISCALE.num("inv") : 0;
+        boolean inv = mc.currentScreen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen;
+        if (inv && want > 0 && !invScaled) {
+            Integer mine = mc.options.getGuiScale().getValue();
+            mc.options.getGuiScale().setValue(want);
+            mc.onResolutionChanged();
+            mc.options.getGuiScale().setValue(mine);
+            invScaled = true;
+        } else if (invScaled && (!inv || want <= 0)) {
+            invScaled = false;
+            mc.onResolutionChanged();
+        }
     }
 
     // ---------- Nametag propio ----------
@@ -138,8 +202,13 @@ public final class Pvp {
     public static String tpsText() { return String.format(java.util.Locale.ROOT, "%.1f TPS", tps); }
 
     public static void tick(MinecraftClient mc) {
+        try { MotionBlur.tick(mc); } catch (Throwable t) { }
+        try { invScale(mc); } catch (Throwable t) { }
+        try { Media.tick(mc); } catch (Throwable t) { }
+        try { Ping.tick(mc); } catch (Throwable t) { }
         if (mc.player == null) { lastTimePkt = 0; tps = 20; ggAt = 0; return; }
         checkServerTag(mc);
+        blockhit(mc);
         if (ggAt > 0 && System.currentTimeMillis() >= ggAt) {
             ggAt = 0; lastGg = System.currentTimeMillis();
             try { mc.player.networkHandler.sendChatMessage(GG[Math.floorMod((int) Module.AUTOGG.num("msg"), GG.length)]); } catch (Throwable t) { }
@@ -169,6 +238,7 @@ public final class Pvp {
             if (sh.isEmpty()) return;
             Box b = sh.getBoundingBox().offset(pos).expand(0.002);
             int col = Config.pick(Module.BLOCKOVERLAY.num("color"));
+            hidden = covered(mc, pos, sh.getBoundingBox());
             if (Module.BLOCKOVERLAY.flag("fill")) fillBox(c, b, Draw.alpha(col, (int) (255 * Module.BLOCKOVERLAY.num("alpha") / 100.0)));
             int th = (int) Module.BLOCKOVERLAY.num("width");
             edges(c, b, col | 0xFF000000, th);
@@ -198,13 +268,28 @@ public final class Pvp {
             }
         }
     }
+    /** Caras tapadas por un bloque solido pegado (por ejemplo las de un bloque metido en el suelo): no se ven, asi que no se dibujan. */
+    private static boolean[] hidden = new boolean[6];
+    private static final int[][] DIR = {{-1, 0, 0}, {1, 0, 0}, {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}};
+    private static boolean[] covered(MinecraftClient mc, BlockPos pos, Box local) {
+        boolean[] h = new boolean[6];
+        double[] lo = {local.minX, local.minY, local.minZ}, hi = {local.maxX, local.maxY, local.maxZ};
+        for (int f = 0; f < 6; f++) {
+            int axis = f / 2;
+            boolean edge = (f % 2 == 0) ? lo[axis] < 0.01 : hi[axis] > 0.99; // la cara toca el borde del bloque
+            if (!edge) continue;
+            BlockPos n = pos.add(DIR[f][0], DIR[f][1], DIR[f][2]);
+            try { h[f] = mc.world.getBlockState(n).isSolidBlock(mc.world, n); } catch (Throwable t) { }
+        }
+        return h;
+    }
     private static boolean[] visibleFaces(Box b) {
         double[] cam = Waypoints.cam();
         double cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2, cz = (b.minZ + b.maxZ) / 2;
         boolean[] v = new boolean[6];
         for (int f = 0; f < 6; f++) {
             double fx = cx + NORM[f][0] * (b.maxX - b.minX) / 2, fy = cy + NORM[f][1] * (b.maxY - b.minY) / 2, fz = cz + NORM[f][2] * (b.maxZ - b.minZ) / 2;
-            v[f] = (cam[0] - fx) * NORM[f][0] + (cam[1] - fy) * NORM[f][1] + (cam[2] - fz) * NORM[f][2] > 0;
+            v[f] = !hidden[f] && (cam[0] - fx) * NORM[f][0] + (cam[1] - fy) * NORM[f][1] + (cam[2] - fz) * NORM[f][2] > 0;
         }
         return v;
     }

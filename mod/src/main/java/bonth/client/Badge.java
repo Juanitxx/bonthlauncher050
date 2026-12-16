@@ -70,12 +70,16 @@ public class Badge {
         String low = name.toLowerCase();
         Looks.Remote rm = Looks.REMOTE.get(low);
         if (!name.equalsIgnoreCase(self) && !USERS.contains(low) && !(rm != null && rm.bonth)) return original;
-        if (original != null && original.getString().startsWith("\uE000")) return original;
-        Text icon = Text.literal("\uE000").styled(s -> Compat.font(s, "bonthclient:badge").withColor(Formatting.WHITE));
-        // Bonth+: un + del color de su mes al lado de la B
+        if (original != null) { String os = original.getString(); if (os.startsWith("\uE000") || os.startsWith("\uE002")) return original; }
+        // Bonth+: el + va pegado arriba a la derecha del circulo (lo corta), del color de su mes: es un solo logo
         int pm = Plus.months(name);
-        net.minecraft.text.MutableText out = Text.empty().append(icon);
-        if (pm > 0) { final int col = Plus.color(pm); out.append(Text.literal("+").styled(s -> s.withColor(col).withBold(true))); }
+        net.minecraft.text.MutableText out = Text.empty();
+        if (pm > 0) {
+            final int col = Plus.color(pm);
+            out.append(Text.literal("\uE002").styled(s -> Compat.font(s, "bonthclient:badge").withColor(col)));
+            out.append(Text.literal("\uE003").styled(s -> Compat.font(s, "bonthclient:badge")));
+            out.append(Text.literal("\uE001").styled(s -> Compat.font(s, "bonthclient:badge").withColor(Formatting.WHITE)));
+        } else out.append(Text.literal("\uE000").styled(s -> Compat.font(s, "bonthclient:badge").withColor(Formatting.WHITE)));
         return out.append(" ").append(original);
     }
 }

@@ -354,8 +354,8 @@ function diagnoseBonth(dir, version) {
   } catch {}
 }
 function applyThrottle() { try { if (win && !win.isDestroyed()) win.webContents.setBackgroundThrottling(!watcher); } catch {} }
-function watchGame(dir) { gameDir = dir; setTimeout(applyThrottle, 0); clearInterval(watcher); watcher = setInterval(() => { handleRequests().catch(() => {}); }, 250); }
-function unwatchGame() { clearInterval(watcher); watcher = null; gameDir = null; applyThrottle(); }
+function watchGame(dir) { gameDir = dir; try { require('./media').start(dir); } catch {} setTimeout(applyThrottle, 0); clearInterval(watcher); watcher = setInterval(() => { handleRequests().catch(() => {}); }, 250); }
+function unwatchGame() { try { require('./media').stop(); } catch {} clearInterval(watcher); watcher = null; gameDir = null; applyThrottle(); }
 
 // ---- Mods e inventario ----
 const remoteItems = () => content.items(app.getPath('userData'), activeName()).catch(() => []);

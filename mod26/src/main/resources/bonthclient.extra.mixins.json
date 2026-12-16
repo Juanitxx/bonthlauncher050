@@ -4,7 +4,12 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "HitboxColorMixin",
-    "HitboxColorMixin2"
+    "HitboxColorMixin2",
+    "GammaMixin",
+    "ChatLimitMixin",
+    "HeldItemAnimMixin",
+    "FogMixin",
+    "HotbarScaleMixin"
   ],
   "injectors": {
     "defaultRequire": 0

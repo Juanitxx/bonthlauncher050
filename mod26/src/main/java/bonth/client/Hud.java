@@ -88,6 +88,27 @@ public class Hud {
         boolean bg = m.flag("bg") && Config.data.background;
         int col = textColor(m);
         if (p == null) return new int[]{80, 16};
+        if (m == Module.MEDIA) return Media.draw(c, m, editing, bg);
+        if (m == Module.POTCOUNTER) {
+            // Potion Counter: el icono de la pocion (o de la sopa) y cuantas llevas
+            boolean soup = m.num("type") >= 0.5;
+            String heal = V264.str(net.minecraft.network.chat.Component.translatable("item.minecraft.splash_potion.effect.healing"));
+            int n = 0; ItemStack icon = null;
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+                ItemStack s = p.getInventory().getItem(i);
+                if (s.isEmpty()) continue;
+                boolean ok = soup ? s.is(net.minecraft.world.item.Items.MUSHROOM_STEW) : s.is(net.minecraft.world.item.Items.SPLASH_POTION) && V264.str(s.getHoverName()).equals(heal);
+                if (ok) { n += s.getCount(); if (icon == null) icon = s; }
+            }
+            if (icon == null) icon = Draw.stack(soup ? net.minecraft.world.item.Items.MUSHROOM_STEW : net.minecraft.world.item.Items.SPLASH_POTION);
+            String txt = String.valueOf(n);
+            int w = 26 + Draw.width(txt) + 6, h = 22;
+            if (bg) Draw.round(c, 0, 0, w, h, 4, ((int) Math.round(m.num("bgalpha") * 2.55) << 24) | 0x101018);
+            if (bg && m.flag("accent")) c.fill(0, 4, 2, h - 4, Config.color());
+            Compat.item(c, icon, 5, 3);
+            Draw.text(c, txt, 25, 7, col);
+            return new int[]{w, h};
+        }
         if (m == Module.KEYS) {
             // Teclado compacto: WASD en cruz, clics con su CPS y barra de salto. Casillas de 22 px con 2 px de separacion.
             key(c, down(mc, "keyUp"), "W", 24, 0, 22, bg);
@@ -171,8 +192,7 @@ public class Hud {
             }
             case DIRECTION -> lines.add("Mirando: " + Tr.facing(p.getDirection().getSerializedName()));
             case PING -> {
-                var info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(p.getUUID());
-                int ms = info == null ? 0 : info.getLatency();
+                int ms = Ping.ms();
                 if (m.flag("quality")) col = ms < 80 ? 0xFF55FF55 : ms < 150 ? 0xFFFFFF55 : 0xFFFF5555;
                 lines.add(ms + " ms");
             }
@@ -365,7 +385,7 @@ public class Hud {
         float sat = Compat.saturation(p);
         if (sat <= 0) return;
         // en la fila de arriba de la comida (y una mas arriba si estan las burbujas de aire)
-        int left = c.guiWidth() / 2 + 82, y = c.guiHeight() - 49 - (p.getAirSupply() < p.getMaxAirSupply() ? 10 : 0);
+        int left = c.guiWidth() / 2 + 82, y = c.guiHeight() - 39; // encima de los muslos de la comida
         for (int i = 0; i < 10; i++) {
             float have = sat - i * 2;
             if (have <= 0) break;

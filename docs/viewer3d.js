@@ -5,13 +5,13 @@
   const PIV = { Head: [0, 24, 0], Body: [0, 24, 0], RightArm: [5, 22, 0], LeftArm: [-5, 22, 0], RightLeg: [1.9, 12, 0], LeftLeg: [-1.9, 12, 0] };
   const SKIN = '#d8a477', SHIRT = '#3b6fbe', PANTS = '#34366b';
   const B = (part, f, t, color) => ({ part, from: f, to: t, color });
+  // Muneco para las vistas previas de cosmeticos y emotes: todo blanco (como un maniqui), asi se ve bien cualquier cosmetico.
+  const W1 = '#f4f4f7', W2 = '#e9eaef', W3 = '#dedfe6';
   const MAN = [
-    B('Head', [-4, 24, -4], [4, 32, 4], SKIN), B('Head', [-4.1, 31, -4.1], [4.1, 32.2, 4.1], '#4b2e1a'), B('Head', [-4.1, 25.5, 3.1], [4.1, 32.2, 4.1], '#4b2e1a'),
-    B('Head', [-2.8, 27.6, -4.07], [-1.2, 28.8, -4], '#23232d'), B('Head', [1.2, 27.6, -4.07], [2.8, 28.8, -4], '#23232d'), B('Head', [-1, 25.6, -4.07], [1, 26.2, -4], '#a0603e'),
-    B('Body', [-4, 12, -2], [4, 24, 2], SHIRT),
-    B('RightArm', [4, 18, -2], [8, 24, 2], SHIRT), B('RightArm', [4, 12, -2], [8, 18, 2], SKIN),
-    B('LeftArm', [-8, 18, -2], [-4, 24, 2], SHIRT), B('LeftArm', [-8, 12, -2], [-4, 18, 2], SKIN),
-    B('RightLeg', [0, 0, -2], [4, 12, 2], PANTS), B('LeftLeg', [-4, 0, -2], [0, 12, 2], PANTS)
+    B('Head', [-4, 24, -4], [4, 32, 4], W1),
+    B('Body', [-4, 12, -2], [4, 24, 2], W2),
+    B('RightArm', [4, 12, -2], [8, 24, 2], W1), B('LeftArm', [-8, 12, -2], [-4, 24, 2], W1),
+    B('RightLeg', [0, 0, -2], [4, 12, 2], W3), B('LeftLeg', [-4, 0, -2], [0, 12, 2], W3)
   ];
   // Muneco con la skin de la cuenta (UV estandar de 64x64; las skins viejas de 64x32 usan el brazo/pierna derechos en ambos lados).
   let SK = null;
@@ -241,7 +241,8 @@
     return { cy: (lo + hi) / 2, size: Math.max(base.size * 0.8, (hi - lo) * 1.35 + 4) };
   }
   // Miniatura estatica de un cosmetico (se dibuja una vez y se guarda).
-  function thumb(item, size = 120) {
+  function thumb(item, size = 120) { const keep = SK; SK = null; try { return thumbWhite(item, size); } finally { SK = keep; } }
+  function thumbWhite(item, size) {
     const key = item.id + size;
     if (cache.has(key)) return cache.get(key);
     const cv = document.createElement('canvas'); cv.width = cv.height = size;
@@ -280,7 +281,8 @@
     return best;
   }
   // Imagen 3D del personaje (con tu skin) en la pose mas clara del emote, para las tarjetas.
-  function emoteThumb(e, w = 170, h = 230) {
+  function emoteThumb(e, w = 170, h = 230) { const keep = SK; SK = null; try { return emoteThumbWhite(e, w, h); } finally { SK = keep; } }
+  function emoteThumbWhite(e, w, h) {
     const key = 'emo:' + e.id + w;
     if (cache.has(key)) return cache.get(key);
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
