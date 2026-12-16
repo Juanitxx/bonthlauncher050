@@ -17,7 +17,7 @@ const PARTS = Object.keys(PIVOT);
 const customEmotes = [];
 const KEEP_EMOTES = new Set(['tiritar', 'campanas', 'jojojo', 'regalo', 'muneco', 'villancico', 'patinaje', 'trineo', 'sesenta-siete', 'scooba', 'twerk', 'jamal']); // el resto se quito del catalogo (tambien si aun esta en el servidor)
 // Los emotes viejos se quitaron del cliente entero (dic 2026). Solo quedan los nuevos de esta lista (el resto sigue fuera).
-const ACTIVE_EMOTES = new Set(['bote']);
+const ACTIVE_EMOTES = new Set(['bote', 'jamal']); // jamal = Brazil Dance (300 monedas en la tienda)
 const allEmotes = () => EMOTES.filter(e => ACTIVE_EMOTES.has(e.id));
 function setCustomEmotes(list) { customEmotes.length = 0; customEmotes.push(...list); }
 
@@ -577,7 +577,23 @@ end)
     out.push(`local EMOTES = {\n${data}\n}
 local VP = { Head = vanilla_model.HEAD, Body = vanilla_model.BODY, RightArm = vanilla_model.RIGHT_ARM, LeftArm = vanilla_model.LEFT_ARM, RightLeg = vanilla_model.RIGHT_LEG, LeftLeg = vanilla_model.LEFT_LEG }
 local active, clock = nil, 0
-local function ang(tr, tt) return tr[1] + tr[2] * math.sin(2 * math.pi * tr[3] * tt + tr[4]) + tr[5] * tt end
+local function ang(tr, tt)
+  local n = math.floor((#tr - 5) / 2)
+  if n < 2 then return tr[1] + tr[2] * math.sin(2 * math.pi * tr[3] * tt + tr[4]) + tr[5] * tt end
+  -- fotogramas clave {base, 0, periodo, 0, 0, t1, v1, t2, v2, ...} que se repiten cada periodo (curva suave)
+  local P = tr[3] > 0 and tr[3] or 1
+  local x = tt % P
+  local function T(i) local j = i % n; return tr[6 + 2 * j] + P * math.floor(i / n) end
+  local function V(i) return tr[7 + 2 * (i % n)] end
+  local i = -1
+  for j = 0, n - 1 do if T(j) <= x then i = j end end
+  local h = T(i + 1) - T(i); if h == 0 then h = 1e-6 end
+  local u = (x - T(i)) / h
+  local m0 = (V(i + 1) - V(i - 1)) / (T(i + 1) - T(i - 1)) * h
+  local m1 = (V(i + 2) - V(i)) / (T(i + 2) - T(i)) * h
+  local u2, u3 = u * u, u * u * u
+  return tr[1] + (2 * u3 - 3 * u2 + 1) * V(i) + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * V(i + 1) + (u3 - u2) * m1
+end
 local function reset() for _, v in pairs(VP) do v:setRot(nil) end end
 function pings.bonthEmote(i)
   clock = 0

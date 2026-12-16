@@ -145,7 +145,7 @@ public class Skins {
     }
 
     /** Angulo de un eje de una pista del emote en el instante t (grados). */
-    private static double ang(double[] tr, double t) { return tr[0] + tr[1] * Math.sin(2 * Math.PI * tr[2] * t + tr[3]) + tr[4] * t; }
+    private static double ang(double[] tr, double t) { return Emotes.angle(tr, t); }
 
     /**
      * Mini cuerpo en 2D con el emote en marcha (vista de frente): cada parte gira alrededor de su articulacion.

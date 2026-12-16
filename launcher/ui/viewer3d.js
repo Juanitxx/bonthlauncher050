@@ -74,6 +74,20 @@
   const hex = c => { c = PAL[c] || c; return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); };
   const L = (() => { const v = [-0.35, 0.8, -0.55], m = Math.hypot(...v); return v.map(x => x / m); })();
 
+  // Un eje de un emote: [base, amplitud, frecuencia, fase, grados/s] (una onda) o, con mas de 8 numeros,
+  // fotogramas clave [base, 0, periodo, 0, 0, t0, v0, t1, v1, ...] que se repiten cada periodo (curva suave Hermite).
+  function trackAngle(tr, t) {
+    if (tr.length < 9) return tr[0] + tr[1] * Math.sin(2 * Math.PI * tr[2] * t + tr[3]) + (tr[4] || 0) * t;
+    const n = (tr.length - 5) >> 1, P = tr[2] > 0 ? tr[2] : 1, x = ((t % P) + P) % P;
+    const T = i => tr[5 + 2 * (((i % n) + n) % n)] + P * Math.floor(i / n), V = i => tr[6 + 2 * (((i % n) + n) % n)];
+    let i = -1;
+    for (let j = 0; j < n; j++) if (T(j) <= x) i = j;
+    const h = T(i + 1) - T(i) || 1e-6, u = (x - T(i)) / h;
+    const m0 = (V(i + 1) - V(i - 1)) / (T(i + 1) - T(i - 1)) * h, m1 = (V(i + 2) - V(i)) / (T(i + 2) - T(i)) * h;
+    const u2 = u * u, u3 = u2 * u;
+    return tr[0] + (2 * u3 - 3 * u2 + 1) * V(i) + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * V(i + 1) + (u3 - u2) * m1;
+  }
+
   // Angulos (grados, convencion Minecraft) de un emote en el instante t.
   function emotePose(e, t) {
     if (!e) return null;
@@ -82,7 +96,7 @@
     if (!e.loop && tt > e.dur) k = Math.max(0, 1 - (tt - e.dur) / 0.3);
     const tc = Math.min(tt, e.loop ? tt : e.dur), pose = {};
     for (const [part, tracks] of Object.entries(e.parts)) {
-      pose[part] = tracks.map(([b, a, f, p, r]) => (b + a * Math.sin(2 * Math.PI * f * tc + p) + r * tc) * k);
+      pose[part] = tracks.map(tr => trackAngle(tr, tc) * k);
     }
     return pose;
   }
@@ -299,7 +313,7 @@
     const dur = e.dur || 3; let best = 0, score = -1;
     for (let k = 0; k < 24; k++) {
       const t = dur * k / 24; let sc = 0;
-      for (const ax of Object.values(e.parts || {})) for (const tr of ax) if (tr) sc += Math.abs(tr[0] + tr[1] * Math.sin(2 * Math.PI * tr[2] * t + tr[3]) + (tr[4] || 0) * t);
+      for (const ax of Object.values(e.parts || {})) for (const tr of ax) if (tr) sc += Math.abs(trackAngle(tr, t));
       if (sc > score) { score = sc; best = t; }
     }
     return best;

@@ -98,7 +98,24 @@ public class Emotes {
         return e == null ? null : new Active(e, r.emoteStart);
     }
 
-    private static double angle(double[] tr, double t) { return tr[0] + tr[1] * Math.sin(2 * Math.PI * tr[2] * t + tr[3]) + tr[4] * t; }
+    /** Un eje: {base, amplitud, frecuencia, fase, grados/s} (una onda) o, con mas de 8 numeros, fotogramas clave
+     *  {base, 0, periodo, 0, 0, t0, v0, t1, v1, ...} que se repiten cada periodo (curva suave Hermite). */
+    static double angle(double[] tr, double t) {
+        if (tr.length < 9) return tr[0] + tr[1] * Math.sin(2 * Math.PI * tr[2] * t + tr[3]) + tr[4] * t;
+        int n = (tr.length - 5) / 2;
+        double per = tr[2] > 0 ? tr[2] : 1, x = ((t % per) + per) % per;
+        int i = -1;
+        for (int j = 0; j < n; j++) if (kt(tr, n, per, j) <= x) i = j;
+        double t0 = kt(tr, n, per, i), t1 = kt(tr, n, per, i + 1), h = t1 - t0;
+        if (h <= 0) h = 1e-6;
+        double u = (x - t0) / h, u2 = u * u, u3 = u2 * u;
+        double v0 = kv(tr, n, i), v1 = kv(tr, n, i + 1);
+        double m0 = (v1 - kv(tr, n, i - 1)) / (t1 - kt(tr, n, per, i - 1)) * h;
+        double m1 = (kv(tr, n, i + 2) - v0) / (kt(tr, n, per, i + 2) - t0) * h;
+        return tr[0] + (2 * u3 - 3 * u2 + 1) * v0 + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * v1 + (u3 - u2) * m1;
+    }
+    private static double kt(double[] tr, int n, double per, int i) { return tr[5 + 2 * Math.floorMod(i, n)] + per * Math.floorDiv(i, n); }
+    private static double kv(double[] tr, int n, int i) { return tr[6 + 2 * Math.floorMod(i, n)]; }
 
     private static void blend(ModelPart part, double[][] tr, double t, double k) {
         part.xRot += (float) ((Math.toRadians(angle(tr[0], t)) - part.xRot) * k);

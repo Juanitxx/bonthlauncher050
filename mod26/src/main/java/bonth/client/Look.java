@@ -82,7 +82,7 @@ public class Look {
                 if (!PARTS.contains(p.getKey())) continue;
                 JsonArray axes = p.getValue().getAsJsonArray();
                 double[][] t = new double[3][5];
-                for (int a = 0; a < 3 && a < axes.size(); a++) for (int k = 0; k < 5 && k < axes.get(a).getAsJsonArray().size(); k++) t[a][k] = num(axes.get(a).getAsJsonArray().get(k), 3600f);
+                for (int a = 0; a < 3 && a < axes.size(); a++) { JsonArray ax = axes.get(a).getAsJsonArray(); int len = ax.size() >= 9 ? Math.min(ax.size(), 5 + 2 * 400) : 5; t[a] = new double[len]; for (int k = 0; k < len && k < ax.size(); k++) t[a][k] = num(ax.get(k), 3600f); } // mas de 8 numeros = fotogramas clave
                 tracks.put(p.getKey(), t);
             }
             if (tracks.isEmpty()) return null;
@@ -166,7 +166,7 @@ public class Look {
                         if (!PARTS.contains(p.getKey())) continue;
                         JsonArray axes = p.getValue().getAsJsonArray();
                         double[][] t = new double[3][5];
-                        for (int a = 0; a < 3 && a < axes.size(); a++) for (int k = 0; k < 5 && k < axes.get(a).getAsJsonArray().size(); k++) t[a][k] = num(axes.get(a).getAsJsonArray().get(k), 3600f);
+                        for (int a = 0; a < 3 && a < axes.size(); a++) { JsonArray ax = axes.get(a).getAsJsonArray(); int len = ax.size() >= 9 ? Math.min(ax.size(), 5 + 2 * 400) : 5; t[a] = new double[len]; for (int k = 0; k < len && k < ax.size(); k++) t[a][k] = num(ax.get(k), 3600f); } // mas de 8 numeros = fotogramas clave
                         tracks.put(p.getKey(), t);
                     }
                     if (tracks.isEmpty()) continue;
