@@ -24,10 +24,8 @@ public final class Emotes {
         local = e; localStart = System.currentTimeMillis();
         // la camara pasa a tercera persona (de frente) para ver el emote, y vuelve al terminar
         if (savedView < 0) savedView = mc.gameSettings.thirdPersonView;
-        if (BoatEmote.is(e)) { // el bote se conduce con el raton: tercera persona por detras
-            if (mc.gameSettings.thirdPersonView == 0) mc.gameSettings.thirdPersonView = 1;
-            BoatEmote.onStart(mc);
-        } else mc.gameSettings.thirdPersonView = 2;
+        if (BoatEmote.is(e)) BoatEmote.onStart(mc); // el bote: la camara se queda como la tengas (en primera persona se ve al mirar abajo)
+        else mc.gameSettings.thirdPersonView = 2;
         Cloud.sendEmote(e.id);
     }
 

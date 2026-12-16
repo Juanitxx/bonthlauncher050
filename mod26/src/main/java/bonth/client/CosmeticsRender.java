@@ -113,7 +113,8 @@ public class CosmeticsRender {
 
     /** Antes de dibujar un jugador: hay que dibujar algo? (sus cosmeticos y/o el bote del emote). */
     public static boolean wants(net.minecraft.client.player.AbstractClientPlayer p, Look al) {
-        cosOk = al != null && al.cubeCount > 0 && motion(p, al);
+        BoatEmote.fpNow = false; // ya pasaron el casco, la mano y la capa de este jugador
+        cosOk = al != null && al.cubeCount > 0 && motion(p, al) && !(p == net.minecraft.client.Minecraft.getInstance().player && BoatEmote.firstPerson()); // en primera persona con el bote no se dibujan
         boatFor = BoatEmote.visible(p) ? p : null;
         return cosOk || boatFor != null;
     }

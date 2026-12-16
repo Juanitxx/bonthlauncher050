@@ -35,25 +35,31 @@ public final class BoatEmote {
     private static final float SEAT = 7.7f;
     private static final ResourceLocation TEX = new ResourceLocation("textures/entity/boat.png");
 
-    private static double speed;
-    private static boolean grabbed;
+    // W y S son el caminar NORMAL de Minecraft (choques, escalones y gravedad de verdad); el bote solo quita correr,
+    // los lados y el salto (A, D y ESPACIO cancelan el emote). Mientras saca el bote, W/S quedan quietas.
+    private static boolean grabbed, locked;
 
     static boolean is(Look.Emote e) { return e != null && ID.equals(e.id); }
 
-    static void onStart(Minecraft mc) { speed = 0; grabbed = true; }
+    static void onStart(Minecraft mc) { grabbed = true; locked = true; }
 
     static void onStop(Minecraft mc) {
-        speed = 0;
         if (!grabbed) return;
         grabbed = false;
-        try { // W y S vuelven a funcionar al momento si los sigues apretando
+        if (locked) release(mc);
+        locked = false;
+    }
+
+    /** W y S vuelven a funcionar al momento si los sigues apretando. */
+    private static void release(Minecraft mc) {
+        try {
             KeyBinding f = mc.gameSettings.keyBindForward, b = mc.gameSettings.keyBindBack;
             KeyBinding.setKeyBindState(f.getKeyCode(), down(f));
             KeyBinding.setKeyBindState(b.getKeyCode(), down(b));
         } catch (Throwable ignored) { }
     }
 
-    /** La tecla esta apretada de verdad (teclado o raton), aunque el emote le haya quitado su efecto. */
+    /** La tecla esta apretada de verdad (teclado o raton). */
     private static boolean down(KeyBinding k) {
         try {
             int code = k.getKeyCode();
@@ -69,29 +75,50 @@ public final class BoatEmote {
         EntityPlayerSP p = mc.thePlayer;
         if (p == null || mc.theWorld == null) { Emotes.stop(); return; }
         boolean ui = mc.currentScreen != null;
-        KeyBinding fk = mc.gameSettings.keyBindForward, bk = mc.gameSettings.keyBindBack;
-        boolean fw = !ui && down(fk), bw = !ui && down(bk);
-        boolean cancel = !ui && (down(mc.gameSettings.keyBindLeft) || down(mc.gameSettings.keyBindRight) || down(mc.gameSettings.keyBindJump));
+        boolean cancel = !ui && (mc.gameSettings.keyBindLeft.isKeyDown() || mc.gameSettings.keyBindRight.isKeyDown() || mc.gameSettings.keyBindJump.isKeyDown());
         if (cancel || p.isInWater() || p.isInLava() || p.isRiding() || p.capabilities.isFlying || !p.isEntityAlive() || p.isPlayerSleeping()) { Emotes.stop(); return; }
-        KeyBinding.setKeyBindState(fk.getKeyCode(), false);
-        KeyBinding.setKeyBindState(bk.getKeyCode(), false);
+        KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), false); // en el bote no se corre
         if (p.isSprinting()) p.setSprinting(false);
         p.distanceWalkedOnStepModified = 0f; // el bote se desliza: sin pasos
-        double t = Emotes.localTime();
-        double target = t < SUMMON ? 0 : fw && !bw ? WALK : bw && !fw ? -BACK : 0;
-        double was = speed;
-        speed += (target - speed) * (target == 0 ? 0.5 : 0.35);
-        if (target == 0 && Math.abs(speed) < 0.004) speed = 0;
-        if (speed == 0 && was == 0) return;
-        double yaw = Math.toRadians(p.rotationYaw);
-        p.motionX = -Math.sin(yaw) * speed;
-        p.motionZ = Math.cos(yaw) * speed;
+        if (Emotes.localTime() < SUMMON) { // sacando el bote: quieto
+            KeyBinding.setKeyBindState(mc.gameSettings.keyBindForward.getKeyCode(), false);
+            KeyBinding.setKeyBindState(mc.gameSettings.keyBindBack.getKeyCode(), false);
+        } else if (locked) { locked = false; release(mc); } // ya sentado: W/S andan
     }
 
     /** Despues de cada tick: el bote mira hacia donde miras (se conduce con el raton). */
     public static void postTick(Minecraft mc) {
         if (!Emotes.boatLocal() || mc.thePlayer == null) return;
         mc.thePlayer.renderYawOffset = mc.thePlayer.rotationYaw;
+        if (mc.thePlayer.isSprinting()) mc.thePlayer.setSprinting(false);
+        mc.thePlayer.distanceWalkedOnStepModified = 0f;
+    }
+
+    /** Primera persona: Minecraft no dibuja tu cuerpo, asi que el bote se dibuja aparte en el mundo, debajo de ti,
+     *  para que lo veas al mirar hacia abajo (RenderWorldLastEvent). */
+    public static void renderFirstPerson(float pt) {
+        Minecraft mc = Minecraft.getMinecraft();
+        EntityPlayerSP p = mc.thePlayer;
+        if (p == null || mc.gameSettings.thirdPersonView != 0 || !Emotes.boatLocal()) return;
+        net.minecraft.client.renderer.entity.RenderManager rm = mc.getRenderManager();
+        double x = p.lastTickPosX + (p.posX - p.lastTickPosX) * pt - rm.viewerPosX;
+        double y = p.lastTickPosY + (p.posY - p.lastTickPosY) * pt - rm.viewerPosY;
+        double z = p.lastTickPosZ + (p.posZ - p.lastTickPosZ) * pt - rm.viewerPosZ;
+        float yaw = p.prevRenderYawOffset + (p.renderYawOffset - p.prevRenderYawOffset) * pt;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate((float) x, (float) y, (float) z);
+        GlStateManager.rotate(180f - yaw, 0f, 1f, 0f);  // como RendererLivingEntity: el espacio del modelo del jugador
+        GlStateManager.scale(-1f, -1f, 1f);
+        GlStateManager.scale(0.9375f, 0.9375f, 0.9375f);
+        GlStateManager.translate(0f, -1.5078125f, 0f);
+        int light = p.getBrightnessForRender(pt);
+        net.minecraft.client.renderer.OpenGlHelper.setLightmapTextureCoords(net.minecraft.client.renderer.OpenGlHelper.lightmapTexUnit, light % 65536, light / 65536f);
+        net.minecraft.client.renderer.RenderHelper.enableStandardItemLighting();
+        GlStateManager.enableRescaleNormal();
+        render(p);
+        GlStateManager.disableRescaleNormal();
+        net.minecraft.client.renderer.RenderHelper.disableStandardItemLighting();
+        GlStateManager.popMatrix();
     }
 
     // ---------------------------------------------------------------- estado visual por jugador
@@ -111,8 +138,7 @@ public final class BoatEmote {
         double dt = Math.max(0, Math.min(0.1, (now - s[7]) / 1e9));
         s[7] = now;
         double vel;
-        if (p == Minecraft.getMinecraft().thePlayer) vel = speed;
-        else {
+        {
             if (p.ticksExisted != (int) s[5]) {
                 int ticks = Math.max(1, Math.min(10, p.ticksExisted - (int) s[5]));
                 double dx = (p.posX - s[3]) / ticks, dz = (p.posZ - s[4]) / ticks, yaw = Math.toRadians(p.renderYawOffset);

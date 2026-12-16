@@ -268,7 +268,7 @@ public class BonthMod {
     }
 
     @SubscribeEvent
-    public void onWorldLast(RenderWorldLastEvent e) { Pvp.renderWorld(e.partialTicks); Hitboxes.render(e.partialTicks); HitRange.render(e.partialTicks); Waypoints.render(e.partialTicks); }
+    public void onWorldLast(RenderWorldLastEvent e) { Pvp.renderWorld(e.partialTicks); Hitboxes.render(e.partialTicks); HitRange.render(e.partialTicks); Waypoints.render(e.partialTicks); try { BoatEmote.renderFirstPerson(e.partialTicks); } catch (Throwable ignored) { } }
 
     @SubscribeEvent
     public void onFov(EntityViewRenderEvent.FOVModifier e) {

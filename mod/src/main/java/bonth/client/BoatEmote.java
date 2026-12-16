@@ -43,38 +43,32 @@ public final class BoatEmote {
     static final Identifier TEX = Identifier.tryParse("minecraft:textures/entity/boat/oak.png");
 
     // ---------------------------------------------------------------- movimiento (solo el jugador propio)
-    private static double speed;
-    private static Perspective before;
-    private static boolean grabbed;
+    // W y S son el caminar NORMAL de Minecraft (asi se mueve seguro en cualquier version y servidor, con sus choques,
+    // escalones y gravedad); el bote solo quita correr, los lados y el salto (A, D y ESPACIO cancelan el emote).
+    // Mientras saca el bote (la animacion de invocacion) W/S quedan quietas.
+    private static boolean grabbed, locked;
 
     static boolean is(Look.Emote e) { return e != null && ID.equals(e.id()); }
 
-    /** El emote empieza: se pasa a tercera persona (si estabas en primera) para ver el bote. */
-    static void onStart(MinecraftClient mc) {
-        speed = 0;
-        grabbed = true;
-        before = null;
-        try {
-            Perspective now = mc.options.getPerspective();
-            if (now.isFirstPerson()) { before = now; mc.options.setPerspective(Perspective.THIRD_PERSON_BACK); }
-        } catch (Throwable ignored) { }
-    }
+    static void onStart(MinecraftClient mc) { grabbed = true; locked = true; }
 
     /** El emote termina (por cualquier motivo): se devuelve todo como estaba. */
     static void onStop(MinecraftClient mc) {
-        speed = 0;
         if (!grabbed) return;
         grabbed = false;
-        try {
-            // W y S vuelven a funcionar al momento si los sigues apretando
-            mc.options.forwardKey.setPressed(down(mc, mc.options.forwardKey));
-            mc.options.backKey.setPressed(down(mc, mc.options.backKey));
-            if (before != null && mc.options.getPerspective() == Perspective.THIRD_PERSON_BACK) mc.options.setPerspective(before);
-        } catch (Throwable ignored) { }
-        before = null;
+        if (locked) release(mc);
+        locked = false;
     }
 
-    /** La tecla esta apretada de verdad ahora mismo (teclado o raton), aunque el emote le haya quitado su efecto. */
+    /** W y S vuelven a funcionar al momento si los sigues apretando (se les quito el efecto durante la invocacion). */
+    private static void release(MinecraftClient mc) {
+        try {
+            mc.options.forwardKey.setPressed(down(mc, mc.options.forwardKey));
+            mc.options.backKey.setPressed(down(mc, mc.options.backKey));
+        } catch (Throwable ignored) { }
+    }
+
+    /** La tecla esta apretada de verdad ahora mismo (teclado o raton). */
     private static boolean down(MinecraftClient mc, KeyBinding k) {
         try {
             InputUtil.Key key = KeyBindingHelper.getBoundKeyOf(k);
@@ -93,33 +87,51 @@ public final class BoatEmote {
         ClientPlayerEntity p = mc.player;
         if (p == null || mc.world == null) { Emotes.stop(); return; }
         boolean ui = mc.currentScreen != null; // con el chat abierto las letras no cuentan
-        boolean fw = !ui && down(mc, mc.options.forwardKey), bk = !ui && down(mc, mc.options.backKey);
-        boolean cancel = !ui && (down(mc, mc.options.leftKey) || down(mc, mc.options.rightKey) || down(mc, mc.options.jumpKey));
+        boolean cancel = !ui && (mc.options.leftKey.isPressed() || mc.options.rightKey.isPressed() || mc.options.jumpKey.isPressed());
         String pose = p.getPose().name();
         if (cancel || p.isTouchingWater() || p.isInLava() || p.hasVehicle() || p.getAbilities().flying || !p.isAlive()
             || pose.equals("FALL_FLYING") || pose.equals("GLIDING") || pose.equals("SWIMMING") || pose.equals("SLEEPING")) {
             Emotes.stop(); // ESPACIO: el salto de Minecraft sigue en este mismo tick (no se le quita la tecla)
             return;
         }
-        // W y S los maneja el bote: a Minecraft no le llegan (asi no camina ni corre por su cuenta)
-        mc.options.forwardKey.setPressed(false);
-        mc.options.backKey.setPressed(false);
+        // en el bote no se corre: velocidad de caminar
+        mc.options.sprintKey.setPressed(false);
         if (p.isSprinting()) p.setSprinting(false);
-        double t = Emotes.localTime();
-        double target = t < SUMMON ? 0 : fw && !bk ? WALK : bk && !fw ? -BACK : 0;
-        double was = speed;
-        speed += (target - speed) * (target == 0 ? 0.5 : 0.35); // arranca y frena suave (frenar es corto)
-        if (target == 0 && Math.abs(speed) < 0.004) speed = 0;
-        if (speed == 0 && was == 0) return;
-        double yaw = Math.toRadians(p.getYaw());
-        Vec3d v = p.getVelocity();
-        p.setVelocity(-Math.sin(yaw) * speed, v.y, Math.cos(yaw) * speed);
+        if (Emotes.localTime() < SUMMON) { // sacando el bote: quieto
+            mc.options.forwardKey.setPressed(false);
+            mc.options.backKey.setPressed(false);
+        } else if (locked) { locked = false; release(mc); } // ya sentado: W/S andan (aunque los tuvieras apretados)
     }
 
     /** Despues de cada tick: el bote (y el cuerpo) miran hacia donde miras, para conducir con el raton. */
     public static void postTick(MinecraftClient mc) {
         if (!Emotes.boatLocal() || mc.player == null) return;
         mc.player.bodyYaw = mc.player.getYaw();
+        if (mc.player.isSprinting()) mc.player.setSprinting(false);
+    }
+
+    // ---------------------------------------------------------------- primera persona
+    /** Mi bote en primera persona: Minecraft dibuja mi cuerpo (BoatCameraMixin) pero sin cabeza, torso ni brazos;
+     *  asi al mirar hacia abajo se ven el bote, los remos y las piernas sentadas. */
+    public static boolean firstPerson() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        try { return Emotes.boatLocal() && mc.player != null && mc.options.getPerspective().isFirstPerson(); }
+        catch (Throwable t) { return false; }
+    }
+    private static boolean hidden;
+    /** Cuadro actual (lo sube el HUD) y en que cuadro se escondio el cuerpo: la segunda pose del mismo cuadro es la de
+     *  las manos en primera persona (en algunas versiones Minecraft la pide aparte) y esa no se esconde. */
+    static int frame;
+    private static int hidFrame = -1;
+    private static long hidAt;
+    /** Se esta dibujando mi cuerpo en primera persona con el bote: casco, item en la mano y capa no se dibujan (BoatFeatureMixin). */
+    public static boolean fpNow;
+
+    /** Antes de cada pose: si escondi partes del cuerpo en primera persona, vuelven a verse. */
+    static void unhide(PlayerEntityModel m) {
+        if (!hidden) return;
+        hidden = false;
+        m.head.visible = true; m.body.visible = true; m.rightArm.visible = true; m.leftArm.visible = true;
     }
 
     // ---------------------------------------------------------------- estado visual por jugador
@@ -136,8 +148,7 @@ public final class BoatEmote {
         double dt = Math.max(0, Math.min(0.1, (now - s[7]) / 1e9));
         s[7] = now;
         double vel;
-        if (p == MinecraftClient.getInstance().player) vel = speed;
-        else {
+        {
             if (p.age != (int) s[5]) {
                 int ticks = Math.max(1, Math.min(10, p.age - (int) s[5]));
                 double dx = (p.getX() - s[3]) / ticks, dz = (p.getZ() - s[4]) / ticks, yaw = Math.toRadians(p.bodyYaw);
@@ -192,6 +203,13 @@ public final class BoatEmote {
         Compat.shift(m.rightArm, dy, 0f); Compat.shift(m.leftArm, dy, 0f);
         // sentado, las piernas salen de la cadera hacia delante (como en el bote de Minecraft)
         Compat.shift(m.rightLeg, dy, (float) -sit); Compat.shift(m.leftLeg, dy, (float) -sit);
+        long nowNs = System.nanoTime();
+        if (p == MinecraftClient.getInstance().player && firstPerson() && (frame != hidFrame || nowNs - hidAt > 30_000_000L)) { // primera persona: solo bote y piernas (la camara esta en la cabeza)
+            hidFrame = frame; hidAt = nowNs;
+            hidden = true; fpNow = true;
+            m.head.visible = false; m.hat.visible = false; m.body.visible = false; m.jacket.visible = false;
+            m.rightArm.visible = false; m.leftArm.visible = false; m.rightSleeve.visible = false; m.leftSleeve.visible = false;
+        }
     }
 
     // ---------------------------------------------------------------- el bote (modelo de Minecraft con su textura)

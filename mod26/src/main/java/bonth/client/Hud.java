@@ -52,6 +52,7 @@ public class Hud {
     }
 
     public static void render(GuiGraphicsExtractor c) {
+        BoatEmote.frame++; // un cuadro mas (para el bote en primera persona)
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         try { MotionBlur.frame(mc); } catch (Throwable t) { }

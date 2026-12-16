@@ -9,6 +9,8 @@
     "GammaOptMixin",
     "OptionsSaveMixin",
     "BoatStepMixin",
+    "BoatCameraMixin",
+    "BoatFeatureMixin",
     "ChatLimitMixin",
     "HeldItemAnimMixin",
     "FogMixin",
