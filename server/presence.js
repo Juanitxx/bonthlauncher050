@@ -261,7 +261,15 @@ http.createServer(async (req, res) => {
       delete out.expira; delete out._expira;
       out.items = Object.fromEntries(Object.entries(STORE.items || {}).filter(([id]) => !id.startsWith('_') && visible(id)));
       out.emotes = Object.fromEntries(Object.entries(STORE.emotes || {}).filter(([id]) => emoteMap.has(id)));
-      delete out._ayuda;
+      delete out._ayuda; delete out._lanzado;
+      // Fecha de lanzamiento de cada cosmetico: la de store.json "lanzado" (id -> AAAA-MM-DD) o, si no hay, el dia en que salio por primera vez en la tienda.
+      state.released = state.released || {};
+      let newRel = false;
+      for (const id of [...Object.keys(out.items), ...Object.keys(out.emotes), ...out.bundles.map(b => b.id)]) if (!state.released[id]) { state.released[id] = Date.now(); newRel = true; }
+      if (newRel) saveState();
+      out.released = { ...state.released };
+      for (const [id, d] of Object.entries(STORE.lanzado || {})) { const t = Date.parse(d); if (!id.startsWith('_') && t) out.released[id] = t; }
+      delete out.lanzado;
       return reply(200, out);
     }
     if (req.method === 'GET' && url.pathname === '/issues') {

@@ -13,8 +13,16 @@
     coinsTitle: ['Bonth Coins', 'Bonth Coins', 'Bonth Coins'], coinsSub: ['Las monedas caen en tu cuenta al momento y sirven en el launcher y aquí.', 'Coins land in your account instantly and work in the launcher and here.', 'As moedas caem na sua conta na hora e servem no launcher e aqui.'],
     bonus: ['+{0} de regalo', '+{0} bonus', '+{0} de bônus'], popular: ['Popular', 'Popular', 'Popular'], best: ['Mejor precio', 'Best value', 'Melhor preço'],
     simulated: ['Los pagos todavía están en modo de prueba: aún no se cobra nada. Muy pronto podrás comprar monedas aquí.', "Payments are still in test mode: nothing is charged yet. You'll be able to buy coins here very soon.", 'Os pagamentos ainda estão em modo de teste: nada é cobrado ainda. Em breve você poderá comprar moedas aqui.'],
-    err: ['No se pudo comprar: {0}', "Couldn't buy: {0}", 'Não foi possível comprar: {0}']
+    err: ['No se pudo comprar: {0}', "Couldn't buy: {0}", 'Não foi possível comprar: {0}'],
+    or: ['o', 'or', 'ou'], released: ['Lanzado:', 'Released:', 'Lançado:'],
+    dCape: ['Esta capa se ve en tu personaje dentro del juego, en todas las versiones de Bonth Client, y la ven los demás jugadores que usan Bonth Client.', 'This cloak shows on your character in game, in every Bonth Client version, and other Bonth Client players can see it.', 'Esta capa aparece no seu personagem no jogo, em todas as versões do Bonth Client, e os outros jogadores do Bonth Client podem vê-la.'],
+    dItem: ['Este cosmético se ve en tu personaje dentro del juego y lo ven los demás jugadores que usan Bonth Client.', 'This cosmetic shows on your character in game and other Bonth Client players can see it.', 'Este cosmético aparece no seu personagem no jogo e os outros jogadores do Bonth Client podem vê-lo.'],
+    dBundle: ['Pack de cosméticos, más barato que comprarlos por separado.', 'Cosmetics bundle, cheaper than buying them one by one.', 'Pacote de cosméticos, mais barato do que comprar separado.'],
+    plusTitle: ['Conoce Bonth+', 'Introducing Bonth+', 'Conheça o Bonth+'], plusSub: ['Cosméticos exclusivos, descuentos en la tienda, un cosmético gratis cada 2 semanas y más.', 'Exclusive cosmetics, store savings, a free cosmetic every 2 weeks and more.', 'Cosméticos exclusivos, descontos na loja, um cosmético grátis a cada 2 semanas e mais.'],
+    learn: ['Saber más', 'Learn more', 'Saiba mais'],
+    perks: [['Icono +', 'Descuentos', 'Cosmético gratis', 'Exclusivos', 'Rueda de emotes', 'Colores del +', 'Ventajas en Discord'], ['+ Icon', 'Store savings', 'Free cosmetic', 'Exclusive cosmetics', 'Emote wheel', '+ Colors', 'Discord perks'], ['Ícone +', 'Descontos', 'Cosmético grátis', 'Exclusivos', 'Roda de emotes', 'Cores do +', 'Vantagens no Discord']]
   };
+  const usd = c => '$' + Math.max(0, c / 100 - 0.01).toFixed(2);
   const tt = (k, ...a) => t(typeof T[k] === 'function' ? T[k](...a) : T[k], ...a);
 
   let CAT, ST, ready;
@@ -57,11 +65,13 @@
   function pump() { if (busy || !queue.length) return; busy = true; const go = () => { const img = queue.shift(); try { img.src = img._make(); } catch {} busy = false; if (queue.length) setTimeout(pump, 0); }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 120 }) : setTimeout(go, 0); }
   const lazyImg = make => { const i = el('img', { alt: '' }); i._make = make; i.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; io.observe(i); return i; };
   const thumbOf = (x, size = 220) => lazyImg(() => thumb3d(x, size));
+  // capas: solas, de pie y en diagonal sobre un cuadro claro (como en Lunar)
+  const capeOf = (x, size = 220) => el('div', { className: 'lightSq' }, lazyImg(() => (window.capeThumb3d || thumb3d)(x, size)));
   const kindOf = o => o.kind === 'b' ? tt('bundle') + ' · ' + tt('items', o.items.length) : t(SLOT[o.x.slot] || ['']);
 
   function card(o) {
     if (!o) return null;
-    const pic = o.kind === 'b' ? el('div', { className: 'pic multi' }, o.items.slice(0, 4).map(x => thumbOf(x, 140))) : el('div', { className: 'pic' }, thumbOf(o.x));
+    const pic = o.kind === 'b' ? el('div', { className: 'pic multi' }, o.items.slice(0, 4).map(x => thumbOf(x, 140))) : el('div', { className: 'pic' }, o.x.slot === 'cape' ? capeOf(o.x) : thumbOf(o.x));
     const have = owned(o);
     return el('button', { className: 'card' + (have ? ' have' : ''), onclick: () => open(o) }, pic,
       have ? el('i', { className: 'owned', textContent: '✓ ' + tt('owned') }) : o.kind === 'b' && o.worth > o.price ? el('i', { className: 'save', textContent: '-' + Math.round((1 - o.price / o.worth) * 100) + '%' }) : null,
@@ -93,12 +103,20 @@
         try { const r = await api('/buy', { id: o.id }); await Site.loadMe(true); toast(tt('bought')); document.dispatchEvent(new Event('bonth:bought')); paint(); }
         catch (er) { toast(tt('err', er.message)); e.target.disabled = false; }
       } });
+      const rel = ST.released && ST.released[o.id];
+      const perks = (T.perks[['es', 'en', 'pt'].indexOf(I18N.lang)] || T.perks[0]);
+      const promo = me && me.plus ? null : el('div', { className: 'plusPromo' }, el('b', { textContent: tt('plusTitle') }), el('p', { className: 'hint', textContent: tt('plusSub') }),
+        el('div', { className: 'promoView' }, el('div', { className: 'promoStrip' }, [...perks, ...perks].map(p => el('span', { className: 'promoPerk', textContent: p })))),
+        el('a', { className: 'btn soft', href: 'plus.html', textContent: '➜ ' + tt('learn') }));
       side.replaceChildren(...[
-        el('span', { className: 'tag', textContent: o.kind === 'b' ? tt('bundle') : t(SLOT[o.x.slot] || ['']) }), el('h3', { textContent: nameOf(o) }), priceEl(o.price, o.worth, true),
+        el('span', { className: 'tag', textContent: o.kind === 'b' ? tt('bundle') : t(SLOT[o.x.slot] || ['']) }), el('h3', { textContent: nameOf(o) }),
+        o.price > 0 && !have ? el('div', { className: 'usdLine' }, el('b', { textContent: usd(pay) }), ' ' + tt('or') + ' ', priceEl(o.price, o.worth, true)) : priceEl(o.price, o.worth, true),
+        rel ? el('div', { className: 'hint' }, '📅 ' + tt('released') + ' ', el('b', { textContent: new Date(rel).toLocaleDateString(I18N.lang === 'en' ? 'en-US' : I18N.lang === 'pt' ? 'pt-BR' : 'es-ES', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) })) : null,
+        el('p', { className: 'muted', textContent: o.kind === 'b' ? tt('dBundle') : o.x.slot === 'cape' ? tt('dCape') : tt('dItem') }),
         pay < o.price ? el('span', { className: 'hint', textContent: tt('plusPrice') }) : o.kind === 'b' && o.worth > o.price ? el('span', { className: 'hint', textContent: tt('save') + ' ' + fmt(o.worth - o.price) + ' Bonth Coins' }) : null,
         o.kind === 'b' ? el('div', {}, el('div', { className: 'hint', textContent: tt('incl') }), el('div', { className: 'inc' }, o.items.map(x => el('div', {}, thumbOf(x, 120), TN(x.name, x.tr))))) : null,
         me ? el('div', { className: 'balance' }, coinSvg(), tt('have') + ' ' + fmt(me.coins)) : null,
-        action, el('span', { className: 'hint', textContent: '↻ ' + tt('drag') })].filter(Boolean));
+        action, el('span', { className: 'hint', textContent: '↻ ' + tt('drag') }), promo].filter(Boolean));
     };
     paint();
   }

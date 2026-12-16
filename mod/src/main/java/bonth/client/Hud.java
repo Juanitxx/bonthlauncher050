@@ -36,7 +36,10 @@ public class Hud {
 
     public static void render(DrawContext c) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.options.hudHidden) return;
+        if (mc.player == null) return;
+        try { MotionBlur.frame(mc); } catch (Throwable t) { }
+        FrameLimit.frame(mc);
+        if (mc.options.hudHidden) return;
         trackClicks(mc);
         CosmeticsRender.frame++;
         if (CosmeticsRender.frame % 1200 == 0) CosmeticsRender.prune(mc);
@@ -50,6 +53,14 @@ public class Hud {
         Pvp.render(c);
         Capturas.render(c);
         Notify.render(c, mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
+    }
+
+    /** Fondo de un mod del HUD segun sus opciones y las globales de Ajustes (opacidad, esquinas redondas, borde). Con opacidad 0 queda transparente. */
+    public static void panel(DrawContext c, Module m, int w, int h, int r) {
+        int a = (int) Math.round(m.num("bgalpha") * 2.55);
+        int rr = Config.data.rounded ? r : 0;
+        if (a > 0) { if (rr > 0) Draw.round(c, 0, 0, w, h, rr, (a << 24) | 0x101018); else c.fill(0, 0, w, h, (a << 24) | 0x101018); }
+        if (Config.data.border) Draw.border(c, 0, 0, w, h, Draw.alpha(Config.color(), 0xC0));
     }
 
     /** Dibuja un modulo con su tamano y devuelve {ancho, alto} ya escalados. */
@@ -93,8 +104,7 @@ public class Hud {
             if (icon == null) icon = new ItemStack(soup ? net.minecraft.item.Items.MUSHROOM_STEW : net.minecraft.item.Items.SPLASH_POTION);
             String txt = String.valueOf(n);
             int w = 26 + Draw.width(txt) + 6, h = 22;
-            if (bg) Draw.round(c, 0, 0, w, h, 4, ((int) Math.round(m.num("bgalpha") * 2.55) << 24) | 0x101018);
-            if (bg && m.flag("accent")) c.fill(0, 4, 2, h - 4, Config.color());
+            if (bg) panel(c, m, w, h, 4);
             c.drawItem(icon, 5, 3);
             Draw.text(c, txt, 25, 7, col);
             return new int[]{w, h};
@@ -127,7 +137,7 @@ public class Hud {
             if (name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) name = name.substring(0, name.length() - 4);
             PackIcon.Icon icon = id == null ? null : PackIcon.get(id);
             int w = 32 + Draw.width(name) + 8, h = 30;
-            if (bg) Draw.round(c, 0, 0, w, h, 4, ((int) Math.round(m.num("bgalpha") * 2.55) << 24) | 0x101018);
+            if (bg) panel(c, m, w, h, 4);
             if (icon != null) Compat.tex(c, icon.id(), 3, 3, 24, 24, 0f, 0f, icon.w(), icon.h(), icon.w(), icon.h());
             else { Draw.round(c, 3, 3, 24, 24, 3, 0xFF2A2E40); Draw.text(c, "?", 12, 11, 0xFFA8ACC0); }
             Draw.text(c, name, 32, 11, col);
@@ -229,14 +239,12 @@ public class Hud {
             default -> {}
         }
         if (lines.isEmpty()) return new int[]{0, 0};
+        if (Config.data.brackets) lines.replaceAll(x -> "[" + x + "]");
         int w = 0;
         for (String s : lines) w = Math.max(w, Draw.width(s));
         w += 12;
         int h = lines.size() * 11 + 5;
-        if (bg) {
-            Draw.round(c, 0, 0, w, h, 4, ((int) Math.round(m.num("bgalpha") * 2.55) << 24) | 0x101018);
-            if (m.flag("accent")) c.fill(0, 4, 2, h - 4, Config.color());
-        }
+        if (bg) panel(c, m, w, h, 4);
         for (int i = 0; i < lines.size(); i++) Draw.text(c, lines.get(i), 7, 4 + i * 11, col);
         return new int[]{w, h};
     }

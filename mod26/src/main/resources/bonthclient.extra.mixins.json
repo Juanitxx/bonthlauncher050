@@ -9,7 +9,11 @@
     "ChatLimitMixin",
     "HeldItemAnimMixin",
     "FogMixin",
-    "HotbarScaleMixin"
+    "HotbarScaleMixin",
+    "BobMixin",
+    "TimeLevelMixin",
+    "HitColorMixin",
+    "ItemSizeMixin"
   ],
   "injectors": {
     "defaultRequire": 0

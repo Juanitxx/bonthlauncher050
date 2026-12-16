@@ -220,10 +220,22 @@ public final class Pvp {
     }
     public static String tpsText() { return String.format(java.util.Locale.ROOT, "%.1f TPS", tps); }
 
+    /** Hit Color: el tinte rojo de cuando golpean a alguien, del color e intensidad elegidos. Minecraft lo pinta una vez al
+     *  abrir el juego (textura "overlay"), por eso el cambio se ve al reiniciar. abgr: el formato de color de esa version. */
+    public static int hitColor(int orig, boolean abgr) {
+        try {
+            if (Config.data.modules == null || Config.data.modules.isEmpty()) Config.load();
+            if (!Module.HITCOLOR.on()) return orig;
+            int rgb = Config.pick(Module.HITCOLOR.num("color")) & 0xFFFFFF, a = (int) Math.round(Module.HITCOLOR.num("alpha") * 2.55);
+            return abgr ? (a << 24) | ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF) : (a << 24) | rgb;
+        } catch (Throwable t) { return orig; }
+    }
+
     public static void tick(Minecraft mc) {
         try { invScale(mc); } catch (Throwable t) { }
         try { Media.tick(mc); } catch (Throwable t) { }
         try { Ping.tick(mc); } catch (Throwable t) { }
+        try { Servers.status(mc); } catch (Throwable t) { }
         if (mc.player == null) { lastTimePkt = 0; tps = 20; ggAt = 0; return; }
         checkServerTag(mc);
         try { blockhit(mc); } catch (Throwable t) { }
@@ -257,10 +269,31 @@ public final class Pvp {
             AABB b = sh.bounds().move(pos).inflate(0.002);
             int col = Config.pick(Module.BLOCKOVERLAY.num("color"));
             hidden = covered(mc, pos, sh.bounds());
-            if (Module.BLOCKOVERLAY.flag("fill")) fillBox(c, b, Draw.alpha(col, (int) (255 * Module.BLOCKOVERLAY.num("alpha") / 100.0)));
-            int th = (int) Module.BLOCKOVERLAY.num("width");
-            edges(c, b, col | 0xFF000000, th);
+            // se dibuja en pixeles reales de la ventana (no en los de la escala del GUI): lineas finas y rectas que no saltan
+            px = fbScale(mc, c);
+            Compat.push(c, 0f, 0f, (float) (1.0 / px));
+            try {
+                if (Module.BLOCKOVERLAY.flag("fill")) fillBox(c, b, Draw.alpha(col, (int) (255 * Module.BLOCKOVERLAY.num("alpha") / 100.0)));
+                int th = Math.max(1, (int) Math.round(Module.BLOCKOVERLAY.num("width") * Math.max(1.0, px) / 2.0));
+                edges(c, b, col | 0xFF000000, th);
+            } finally { Compat.pop(c); }
         }
+    }
+
+    private static double fbScale(Minecraft mc, GuiGraphicsExtractor c) {
+        try {
+            int[] w = new int[1], h = new int[1];
+            org.lwjgl.glfw.GLFW.glfwGetFramebufferSize(R26.window(mc), w, h);
+            if (w[0] > 0) return w[0] / (double) Math.max(1, c.guiWidth());
+        } catch (Throwable t) { }
+        return 1;
+    }
+    /** Pixeles reales por cada pixel del GUI en este cuadro. */
+    private static double px = 1;
+    private static double[] pt(double[] v) {
+        double[] a = Waypoints.project(v[0], v[1], v[2]);
+        if (a == null || a[2] <= 0.05) return null;
+        return new double[]{a[0] * px, a[1] * px, a[2]};
     }
 
     private static final int[][] FACES = {{0, 1, 3, 2}, {4, 6, 7, 5}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 5, 7, 3}};
@@ -270,20 +303,28 @@ public final class Pvp {
         for (int i = 0; i < 8; i++) p[i] = new double[]{(i & 4) == 0 ? b.minX : b.maxX, (i & 2) == 0 ? b.minY : b.maxY, (i & 1) == 0 ? b.minZ : b.maxZ};
         return p;
     }
-    /** Solo las aristas que se ven: las de las caras que miran a la camara (las de atras no se dibujan). */
+    /** Solo las aristas que se ven: las de las caras que miran a la camara (las de atras no se dibujan). Las esquinas se tapan
+     *  con un cuadrito para que las lineas se unan limpias. */
     private static void edges(GuiGraphicsExtractor c, AABB b, int col, int th) {
-        double[][] p = corners(b);
-        boolean[] vis = visibleFaces(b);
+        double[][] p = corners(b), s = new double[8][];
+        for (int i = 0; i < 8; i++) s[i] = pt(p[i]);
+        boolean[] vis = visibleFaces(b), corner = new boolean[8];
         java.util.Set<Integer> done = new java.util.HashSet<>();
+        int half = th / 2;
         for (int f = 0; f < 6; f++) {
             if (!vis[f]) continue;
             for (int k = 0; k < 4; k++) {
                 int i0 = FACES[f][k], i1 = FACES[f][(k + 1) % 4];
                 if (!done.add(Math.min(i0, i1) * 8 + Math.max(i0, i1))) continue;
-                double[] a = Waypoints.project(p[i0][0], p[i0][1], p[i0][2]), z = Waypoints.project(p[i1][0], p[i1][1], p[i1][2]);
-                if (a == null || z == null || a[2] <= 0.05 || z[2] <= 0.05) continue;
-                Draw.line(c, (int) a[0], (int) a[1], (int) z[0], (int) z[1], th, col);
+                double[] a = s[i0], z = s[i1];
+                if (a == null || z == null) continue;
+                Draw.line(c, (int) Math.round(a[0]) - half, (int) Math.round(a[1]) - half, (int) Math.round(z[0]) - half, (int) Math.round(z[1]) - half, th, col);
+                corner[i0] = corner[i1] = true;
             }
+        }
+        for (int i = 0; i < 8; i++) if (corner[i] && s[i] != null) {
+            int x = (int) Math.round(s[i][0]) - half, y = (int) Math.round(s[i][1]) - half;
+            c.fill(x, y, x + th, y + th, col);
         }
     }
     /** Caras tapadas por un bloque solido pegado (por ejemplo las de un bloque metido en el suelo): no se ven, asi que no se dibujan. */
@@ -294,7 +335,7 @@ public final class Pvp {
         double[] lo = {local.minX, local.minY, local.minZ}, hi = {local.maxX, local.maxY, local.maxZ};
         for (int f = 0; f < 6; f++) {
             int axis = f / 2;
-            boolean edge = (f % 2 == 0) ? lo[axis] < 0.01 : hi[axis] > 0.99;
+            boolean edge = (f % 2 == 0) ? lo[axis] < 0.01 : hi[axis] > 0.99; // la cara toca el borde del bloque
             if (!edge) continue;
             BlockPos n = pos.offset(DIR[f][0], DIR[f][1], DIR[f][2]);
             try { h[f] = mc.level.getBlockState(n).isRedstoneConductor(mc.level, n); } catch (Throwable t) { }
@@ -315,20 +356,20 @@ public final class Pvp {
     private static void fillBox(GuiGraphicsExtractor c, AABB b, int col) {
         double[][] p = corners(b);
         boolean[] vis = visibleFaces(b);
+        int H = (int) Math.round(c.guiHeight() * px);
         for (int f = 0; f < 6; f++) {
             if (!vis[f]) continue;
             double[][] q = new double[4][];
             boolean ok = true;
-            for (int i = 0; i < 4; i++) { double[] v = p[FACES[f][i]]; q[i] = Waypoints.project(v[0], v[1], v[2]); if (q[i] == null || q[i][2] <= 0.05) ok = false; }
-            if (ok) poly(c, q, col);
+            for (int i = 0; i < 4; i++) { q[i] = pt(p[FACES[f][i]]); if (q[i] == null) ok = false; }
+            if (ok) poly(c, q, col, H);
         }
     }
-    private static void poly(GuiGraphicsExtractor c, double[][] q, int col) {
+    private static void poly(GuiGraphicsExtractor c, double[][] q, int col, int H) {
         double minY = Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
         for (double[] v : q) { minY = Math.min(minY, v[1]); maxY = Math.max(maxY, v[1]); }
-        int H = c.guiHeight();
         int y0 = (int) Math.max(0, Math.ceil(minY)), y1 = (int) Math.min(H, Math.floor(maxY));
-        if (y1 - y0 > 2000) return;
+        if (y1 - y0 > 6000) return;
         for (int y = y0; y <= y1; y++) {
             double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
             for (int i = 0; i < 4; i++) {
@@ -338,7 +379,7 @@ public final class Pvp {
                     lo = Math.min(lo, x); hi = Math.max(hi, x);
                 }
             }
-            if (hi > lo) c.fill((int) lo, y, (int) Math.ceil(hi), y + 1, col);
+            if (hi > lo) c.fill((int) Math.round(lo), y, (int) Math.round(hi), y + 1, col);
         }
     }
 

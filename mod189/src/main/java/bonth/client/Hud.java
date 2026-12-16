@@ -45,6 +45,14 @@ public final class Hud {
 
     public static int cps() { prune(); return LEFT.size(); }
 
+    /** Fondo de un mod del HUD segun sus opciones y las globales de Ajustes (opacidad, esquinas redondas, borde). Con opacidad 0 queda transparente. */
+    public static void panel(Module m, int w, int h, int r) {
+        int a = (int) Math.round(m.num("bgalpha") * 2.55);
+        int rr = Config.data.rounded ? r : 0;
+        if (a > 0) { if (rr > 0) Draw.round(0, 0, w, h, rr, (a << 24) | 0x101018); else Draw.fill(0, 0, w, h, (a << 24) | 0x101018); }
+        if (Config.data.border) Draw.border(0, 0, w, h, Draw.alpha(Config.color(), 0xC0));
+    }
+
     public static void render(ScaledResolution sr) {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.thePlayer == null || mc.gameSettings.hideGUI) return;
@@ -108,8 +116,7 @@ public final class Hud {
             if (icon == null) icon = soup ? new ItemStack(Items.mushroom_stew) : new ItemStack(Items.potionitem, 1, 16421);
             String txt = String.valueOf(n);
             int w = 26 + Draw.width(txt) + 6, h = 22;
-            if (bg) Draw.round(0, 0, w, h, 4, ((int) Math.round(m.num("bgalpha") * 2.55) << 24) | 0x101018);
-            if (bg && m.flag("accent")) Draw.fill(0, 4, 2, h - 4, Config.color());
+            if (bg) panel(m, w, h, 4);
             Draw.item(icon, 5, 3, 1f);
             Draw.text(txt, 25, 7, col);
             return new int[]{w, h};
@@ -137,7 +144,7 @@ public final class Hud {
             if (e == null && !editing) return new int[]{0, 0};
             String name = e == null ? "Mi texture pack" : e.getResourcePackName().replaceAll("(?i)\\.zip$", "");
             int w = 32 + Draw.width(name) + 8, h = 30;
-            if (bg) Draw.round(0, 0, w, h, 4, ((int) Math.round(m.num("bgalpha") * 2.55) << 24) | 0x101018);
+            if (bg) panel(m, w, h, 4);
             if (e != null) {
                 try {
                     GlStateManager.enableBlend();
@@ -246,14 +253,12 @@ public final class Hud {
             default: break;
         }
         if (lines.isEmpty()) return new int[]{0, 0};
+        if (Config.data.brackets) for (int i = 0; i < lines.size(); i++) lines.set(i, "[" + lines.get(i) + "]");
         int w = 0;
         for (String s : lines) w = Math.max(w, Draw.width(s));
         w += 12;
         int h = lines.size() * 11 + 5;
-        if (bg) {
-            Draw.round(0, 0, w, h, 4, ((int) Math.round(m.num("bgalpha") * 2.55) << 24) | 0x101018);
-            if (m.flag("accent")) Draw.fill(0, 4, 2, h - 4, Config.color());
-        }
+        if (bg) panel(m, w, h, 4);
         for (int i = 0; i < lines.size(); i++) Draw.text(lines.get(i), 7, 4 + i * 11, col);
         return new int[]{w, h};
     }

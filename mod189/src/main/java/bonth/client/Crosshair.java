@@ -4,6 +4,8 @@ package bonth.client;
 /** Mira personalizada: varios estilos con tamano, hueco, grosor, color, contorno y transparencia. Se usa en el juego y en la vista previa del menu. */
 public class Crosshair {
     public static final String[] STYLES = {"Cruz", "Punto", "Cruz con punto", "Cruz en T", "Cuadrado", "Circulo", "Diamante", "Dibujada"};
+    /** Mira al apuntar a un jugador: la misma o cambiar a otro estilo. */
+    public static final String[] TSTYLES = {"Misma", "Cruz", "Punto", "Cruz con punto", "Cruz en T", "Cuadrado", "Circulo", "Diamante", "Dibujada"};
     public static final int G = 15, DRAWN = 7;
     public static final class P {
         final int style, size, gap, thick, color, alpha; final boolean outline, dot;
@@ -26,8 +28,13 @@ public class Crosshair {
     public static P current(boolean live) {
         Module m = Module.CROSSHAIR;
         int col = Config.pick(m.num("color"));
-        if (live && m.flag("tgt") && onPlayer()) col = Config.pick(m.num("tcolor"));
-        return new P((int) m.num("style"), (int) m.num("size"), (int) m.num("gap"), (int) m.num("thick"), col, m.flag("outline"), m.flag("dot"), (int) m.num("alpha"));
+        int style = (int) m.num("style");
+        if (live && onPlayer()) {
+            if (m.flag("tgt")) col = Config.pick(m.num("tcolor"));
+            int ts = (int) m.num("tstyle");
+            if (ts > 0) style = ts - 1;
+        }
+        return new P(style, (int) m.num("size"), (int) m.num("gap"), (int) m.num("thick"), col, m.flag("outline"), m.flag("dot"), (int) m.num("alpha"));
     }
 
     private static boolean onPlayer() {

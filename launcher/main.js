@@ -354,7 +354,23 @@ function diagnoseBonth(dir, version) {
   } catch {}
 }
 function applyThrottle() { try { if (win && !win.isDestroyed()) win.webContents.setBackgroundThrottling(!watcher); } catch {} }
-function watchGame(dir) { gameDir = dir; try { require('./media').start(dir); } catch {} setTimeout(applyThrottle, 0); clearInterval(watcher); watcher = setInterval(() => { handleRequests().catch(() => {}); }, 250); }
+// Discord: el mod deja en bonth-status.json el servidor en el que estas (o un jugador / menu); se lee cada 2 s.
+let statusTick = 0, statusTime = 0;
+function readStatus(dir) {
+  try {
+    const f = path.join(dir, 'bonth-status.json'), t = fs.statSync(f).mtimeMs;
+    if (t === statusTime) return;
+    statusTime = t;
+    discord.server(JSON.parse(fs.readFileSync(f, 'utf8')));
+  } catch {}
+}
+function watchGame(dir) {
+  gameDir = dir; statusTime = 0;
+  try { fs.unlinkSync(path.join(dir, 'bonth-status.json')); } catch {}
+  try { require('./media').start(dir); } catch {}
+  setTimeout(applyThrottle, 0); clearInterval(watcher);
+  watcher = setInterval(() => { handleRequests().catch(() => {}); if (++statusTick % 8 === 0 && gameDir) readStatus(gameDir); }, 250);
+}
 function unwatchGame() { try { require('./media').stop(); } catch {} clearInterval(watcher); watcher = null; gameDir = null; applyThrottle(); }
 
 // ---- Mods e inventario ----
@@ -546,6 +562,16 @@ async function skinOf(uuid, name) {
 }
 handle('skin', async () => { const uuid = store.active; return uuid ? skinOf(uuid) : null; });
 handle('news', () => content.news(app.getPath('userData')).catch(() => []));
+// Usuarios de Bonth Client conectados ahora (el servidor cuenta los que mandaron senal hace poco).
+handle('onlineCount', async () => {
+  try {
+    const base = String(require('./server-url') || '').replace(/\/+$/, '');
+    if (!base) return null;
+    const r = await fetch(base + '/', { signal: AbortSignal.timeout(8000) });
+    const j = await r.json();
+    return typeof j.online === 'number' ? j.online : null;
+  } catch { return null; }
+});
 
 ipcMain.on('win', (_e, action) => {
   if (!win) return;

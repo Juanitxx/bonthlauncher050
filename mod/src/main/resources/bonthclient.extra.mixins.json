@@ -8,7 +8,9 @@
     "HeldItemAnimMixin",
     "FogOldMixin",
     "FogNewMixin",
-    "HotbarScaleMixin"
+    "HotbarScaleMixin",
+    "BobMixin",
+    "HitColorMixin"
   ],
   "injectors": {
     "defaultRequire": 0

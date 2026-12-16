@@ -183,6 +183,7 @@ public final class Pvp {
     public static void tick(Minecraft mc) {
         try { Media.tick(mc); } catch (Throwable t) { }
         try { Ping.tick(mc); } catch (Throwable t) { }
+        try { Servers.status(mc); } catch (Throwable t) { }
         try { invScale(mc); } catch (Throwable t) { }
         if (mc.thePlayer == null) { lastTimePkt = 0; tps = 20; ggAt = 0; }
         else {

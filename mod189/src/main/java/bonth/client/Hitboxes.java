@@ -20,8 +20,9 @@ public final class Hitboxes {
     public static void render(float pt) {
         Minecraft mc = Minecraft.getMinecraft();
         if (!Module.HITBOX.on() || mc.thePlayer == null || mc.theWorld == null) return;
-        int col = Config.pick(Module.HITBOX.num("color"));
-        int r = col >> 16 & 255, g = col >> 8 & 255, b = col & 255;
+        Module hb = Module.HITBOX;
+        boolean items = hb.flag("items"), proj = hb.flag("proj"), tgt = hb.flag("tgt");
+        Entity aimed = mc.objectMouseOver != null ? mc.objectMouseOver.entityHit : null;
         boolean eyes = Module.HITBOX.flag("eyes"), look = Module.HITBOX.flag("look"), self = mc.gameSettings.thirdPersonView != 0;
         double cx = mc.getRenderManager().viewerPosX, cy = mc.getRenderManager().viewerPosY, cz = mc.getRenderManager().viewerPosZ;
         GlStateManager.pushMatrix();
@@ -30,12 +31,19 @@ public final class Hitboxes {
         GlStateManager.disableLighting();
         GlStateManager.disableCull();
         GlStateManager.disableBlend();
-        GL11.glLineWidth(1.0f);
+        GL11.glLineWidth((float) Math.max(1, Math.min(5, hb.num("width"))));
         int n = 0;
         for (Entity e : mc.theWorld.loadedEntityList) {
             if (e == mc.thePlayer && !self) continue;
             if (e.isInvisible() || e.getDistanceSqToEntity(mc.thePlayer) > RANGE * RANGE || ++n > 64) continue;
             double x = e.lastTickPosX + (e.posX - e.lastTickPosX) * pt - cx, y = e.lastTickPosY + (e.posY - e.lastTickPosY) * pt - cy, z = e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * pt - cz;
+            boolean isItem = e instanceof net.minecraft.entity.item.EntityItem, isProj = e instanceof net.minecraft.entity.IProjectile || e instanceof net.minecraft.entity.projectile.EntityFireball;
+            if ((isItem && !items) || (isProj && !proj)) continue;
+            // color por tipo, como el mod de hitbox de Lunar: jugadores, monstruos, animales, items, proyectiles y el resto
+            String key = e instanceof net.minecraft.entity.player.EntityPlayer ? "color" : e instanceof net.minecraft.entity.monster.IMob ? "cmob"
+                : e instanceof net.minecraft.entity.passive.IAnimals ? "canimal" : isItem ? "citem" : isProj ? "cproj" : "cother";
+            int col = Config.pick(hb.num(tgt && e == aimed ? "tcolor" : key));
+            int r = col >> 16 & 255, g = col >> 8 & 255, b = col & 255;
             AxisAlignedBB bb = e.getEntityBoundingBox().offset(-e.posX + x, -e.posY + y, -e.posZ + z);
             RenderGlobal.drawOutlinedBoundingBox(bb, r, g, b, 255);
             if (e instanceof EntityLivingBase) {
@@ -51,6 +59,7 @@ public final class Hitboxes {
                 }
             }
         }
+        GL11.glLineWidth(1.0f);
         GlStateManager.enableTexture2D();
         GlStateManager.enableLighting();
         GlStateManager.enableCull();

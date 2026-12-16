@@ -61,7 +61,7 @@
         try { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0); e.px = cx.getImageData(0, 0, im.width, im.height).data; e.w = im.width; e.h = im.height; } catch {}
         // las miniaturas que se hicieron sin la imagen se rehacen y se cambian en pantalla
         const todo = PENDING.splice(0);
-        for (const t of todo) { cache.delete(t.key); const url = thumb(t.item, t.size); for (const el of document.querySelectorAll('img')) if (el.src === t.url) el.src = url; }
+        for (const t of todo) { cache.delete(t.key); const url = t.fn ? t.fn() : thumb(t.item, t.size); for (const el of document.querySelectorAll('img')) if (el.src === t.url) el.src = url; }
       };
       im.src = (window.CAPE_DATA && window.CAPE_DATA[name]) || ('capes/' + name + '.png');
     }
@@ -105,6 +105,8 @@
     stop() { clearTimeout(this.raf); }
 
     draw(now = performance.now(), fixed) {
+      // noSkin: este muñeco va en blanco aunque la cuenta tenga skin (se elige en la tienda)
+      if (this.noSkin && SK) { const keep = SK; SK = null; try { return this.draw(now, fixed); } finally { SK = keep; } }
       const t = (now - this.t0) / 1000;
       if (this.auto && !this.drag && fixed === undefined) this.yaw += 0.006;
       const { c, g } = this, W = c.width, H = c.height;
@@ -261,6 +263,27 @@
     if (miss) PENDING.push({ key, item, size, url }); else cache.set(key, url);
     return url;
   }
+
+  // Miniatura de tienda de una capa sola, de pie y en diagonal (como las de Lunar), sin el muñeco.
+  function capeThumb(item, size = 220) {
+    const key = 'capeonly:' + item.id + size;
+    if (cache.has(key)) return cache.get(key);
+    const keep = SK; SK = null;
+    try {
+      const cv = document.createElement('canvas'); cv.width = cv.height = size;
+      const v = new Viewer(cv, { auto: false, ss: 1.4, yaw: 3.14 + 0.62, focus: { cy: 16.4, size: 21 }, mannequin: false });
+      v.pitch = 0.08;
+      // la capa se centra en el eje de giro (va detras del cuerpo), asi queda en medio del cuadro
+      const centered = { ...item, cubes: (item.cubes || []).map(q => q.from && q.to ? { ...q, from: [q.from[0], q.from[1], q.from[2] - 3.5], to: [q.to[0], q.to[1], q.to[2] - 3.5] } : q) };
+      v.set({ items: [centered] });
+      v.draw(performance.now(), 0);
+      const url = cv.toDataURL();
+      const miss = (item.cubes || []).some(c => c.img && !capeImg(c.img));
+      if (miss) PENDING.push({ key, item, size, url, fn: () => capeThumb(item, size) }); else cache.set(key, url);
+      return url;
+    } finally { SK = keep; }
+  }
+  window.capeThumb3d = capeThumb;
 
   // Carga la skin de la cuenta; los muñecos (y las miniaturas) pasan a usarla.
   Viewer.setSkin = (dataUrl, slim) => new Promise(done => {

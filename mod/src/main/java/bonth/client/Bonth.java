@@ -17,7 +17,7 @@ public class Bonth implements ClientModInitializer {
     public static final String NAME = "Bonth Client";
     /** Si el menu de Bonth falla al dibujarse, se vuelve al menu de Minecraft en vez de dejar la pantalla en negro. */
     public static volatile boolean titleFailed, splashFailed;
-    public static KeyBinding mediaPlayKey, mediaNextKey, mediaPrevKey, shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey, menuKey, zoomKey, lookKey, stopwatchKey, emoteKey, wpMenuKey, wpAddKey, wpModKey;
+    public static KeyBinding timeUpKey, timeDownKey, mediaPlayKey, mediaNextKey, mediaPrevKey, shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey, menuKey, zoomKey, lookKey, stopwatchKey, emoteKey, wpMenuKey, wpAddKey, wpModKey;
     private boolean sprinting, sneaking, bright, boxes, shiftDown;
     private int lastHurt;
     private float lastHp;
@@ -41,6 +41,8 @@ public class Bonth implements ClientModInitializer {
         mediaPlayKey = KeyBindingHelper.registerKeyBinding(Compat.key("Musica: pausar / seguir", GLFW.GLFW_KEY_UNKNOWN));
         mediaNextKey = KeyBindingHelper.registerKeyBinding(Compat.key("Musica: siguiente", GLFW.GLFW_KEY_UNKNOWN));
         mediaPrevKey = KeyBindingHelper.registerKeyBinding(Compat.key("Musica: anterior", GLFW.GLFW_KEY_UNKNOWN));
+        timeUpKey = KeyBindingHelper.registerKeyBinding(Compat.key("Time Changer: subir la hora", GLFW.GLFW_KEY_RIGHT));
+        timeDownKey = KeyBindingHelper.registerKeyBinding(Compat.key("Time Changer: bajar la hora", GLFW.GLFW_KEY_LEFT));
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> { if (!overlay) { Capturas.addChat(message.getString()); Pvp.onChat(message.getString()); } });
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, ts) -> { Capturas.addChat(message.getString()); Pvp.onChat(message.getString()); });
         Looks.loadMine();
@@ -79,6 +81,8 @@ public class Bonth implements ClientModInitializer {
             case "mplay" -> mediaPlayKey;
             case "mnext" -> mediaNextKey;
             case "mprev" -> mediaPrevKey;
+            case "tinc" -> timeUpKey;
+            case "tdec" -> timeDownKey;
             default -> null;
         };
     }
@@ -127,6 +131,7 @@ public class Bonth implements ClientModInitializer {
         Capturas.tick(mc);
         Notify.tick(mc);
         Pvp.tick(mc);
+        TimeChanger.tick(mc);
         if (mc.player == null) { bright = false; Stats.joinedAt = 0; Stats.combo = 0; FreeLook.stop(mc); return; }
         if (Stats.joinedAt == 0) Stats.joinedAt = System.currentTimeMillis();
         Stats.speed = Math.hypot(mc.player.getX() - lastX, mc.player.getZ() - lastZ) * 20;

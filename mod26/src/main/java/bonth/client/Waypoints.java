@@ -26,12 +26,27 @@ public class Waypoints {
     private static double fx, fy, fz, rx, rz, ux, uy, uz, ex, ey, ez, tv, th;
     private static int W, H;
 
+    /** Balanceo de la camara al caminar en este cuadro (lo guarda BobMixin): se aplica igual que Minecraft para que lo dibujado no flote. */
+    private static org.joml.Matrix4f bob0, bob;
+    private static long bobAt;
+    private static boolean useBob;
+    public static void bobStart(org.joml.Matrix4f m) { bob0 = new org.joml.Matrix4f(m); }
+    public static void bobEnd(org.joml.Matrix4f m) {
+        if (bob0 == null) return;
+        try { bob = new org.joml.Matrix4f(bob0).invert().mul(m); bobAt = System.nanoTime(); } catch (Throwable t) { bob = null; }
+    }
+
     /** Proyecta un punto del mundo; devuelve {x, y, profundidad} o null si queda detras de la camara. */
     private static double[] proj(double x, double y, double z) {
         double dx = x - ex, dy = y - ey, dz = z - ez;
         double d = dx * fx + dy * fy + dz * fz;
+        double X = dx * rx + dz * rz, Y = dx * ux + dy * uy + dz * uz;
+        if (useBob) {
+            org.joml.Vector4f v = bob.transform(new org.joml.Vector4f((float) X, (float) Y, (float) -d, 1f));
+            X = v.x; Y = v.y; d = -v.z;
+        }
         if (d < 0.05) return null;
-        return new double[]{W / 2.0 + ((dx * rx + dz * rz) / d) / th * (W / 2.0), H / 2.0 - ((dx * ux + dy * uy + dz * uz) / d) / tv * (H / 2.0), d};
+        return new double[]{W / 2.0 + (X / d) / th * (W / 2.0), H / 2.0 - (Y / d) / tv * (H / 2.0), d};
     }
 
     /** Punto del segmento a-b que queda justo delante de la camara (para no perder el haz al mirar hacia arriba). */
@@ -54,6 +69,7 @@ public class Waypoints {
         ux = -rz * fy; uy = rz * fx - rx * fz; uz = rx * fy;
         Vec3 eye = Compat.camPos(cam);
         ex = eye.x; ey = eye.y; ez = eye.z;
+        useBob = bob != null && System.nanoTime() - bobAt < 250_000_000L;
         return true;
     }
 

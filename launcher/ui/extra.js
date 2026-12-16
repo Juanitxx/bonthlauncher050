@@ -502,12 +502,18 @@ function createGroup(addTo) {
   d.showModal(); if (name) name.focus();
 }
 // Chat de grupo: muestra quien escribio cada mensaje; arriba, agregar amigos y salir del grupo
+// Boton para volver a la lista de chats (en vez de cerrar todo)
+function chatBack(d) {
+  const b = el('button', { className: 'x chatBack', title: t('chat.back'), innerHTML: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>', onclick: () => { d.close(); openChats(); } });
+  d.querySelector('.xhead').prepend(b);
+}
 function groupChat(id) {
   document.querySelectorAll('.chatDlg').forEach(x => x.close());
   const d = modal('chatDlg', '');
   const g = (social.groups || []).find(x => x.id === id) || { id, name: t('gr.group'), members: [] };
   const who = el('small', { className: 'muted', textContent: t('gr.members', g.members.length) + ' · ' + g.members.join(', ') });
   const title = el('b', { textContent: g.name });
+  chatBack(d);
   d.querySelector('.xhead h2').replaceWith(el('div', { className: 'chatWho' }, el('div', { className: 'grAvatar', textContent: (g.name || 'G').slice(0, 1).toUpperCase() }), el('div', {}, title, who),
     el('button', { className: 'soft small', textContent: '+ ' + t('gr.add'), onclick: () => { d.close(); createGroup(id); } }),
     el('button', { className: 'soft small danger', textContent: t('gr.leave'), onclick: run(async () => { if (!confirm(t('gr.leaveQ', g.name))) return; const r = await api.social('group-leave', { id }); if (r && r.error) throw new Error(grErr(r.error)); toast(t('gr.left', g.name)); d.close(); loadSocial(); }) })));
@@ -561,6 +567,7 @@ function chatWith(name) {
   document.querySelectorAll('.chatDlg').forEach(x => x.close());
   const d = modal('chatDlg', '');
   const f = social.friends.find(x => x.name === name) || { name };
+  chatBack(d);
   d.querySelector('.xhead h2').replaceWith(el('div', { className: 'chatWho' }, headImg(name), el('div', {}, el('b', { textContent: name }), el('small', { className: 'muted', textContent: f.online ? t('fr.on') : t('fr.offline') }))));
   const log = el('div', { className: 'chatLog' }), inp = el('input', { placeholder: t('chat.ph', name), maxLength: 500 });
   let last = '';

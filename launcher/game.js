@@ -103,11 +103,12 @@ async function fabricProfile(root, version) {
 // - ferrite-core: menos memoria                               - immediatelyfast: dibuja HUD, texto y mapas mas rapido
 // - entityculling: no dibuja entidades que no se ven          - moreculling: no dibuja caras de bloques ocultas
 // - modernfix: arranque mas rapido y menos memoria            - dynamic-fps: baja los FPS cuando la ventana no esta enfocada o minimizada
-// - fastquit: salir de un mundo sin esperar al guardado
+// - fastquit: salir de un mundo sin esperar al guardado        - memoryleakfix: arregla fugas de memoria de Minecraft (menos tirones con el tiempo)
+// - starlight (hasta 1.20.1): motor de luz mucho mas rapido, misma luz   - lazydfu (versiones viejas): arranque mas rapido
 // En 26.x el render cambio por completo: solo van los que no tocan el render (los demas pueden tirar el juego).
 const PERF_MODS = version => /^26\./.test(version)
-  ? ['lithium', 'ferrite-core', 'modernfix', 'fastquit']
-  : ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'moreculling', 'modernfix', 'dynamic-fps', 'fastquit', 'badoptimizations'];
+  ? ['lithium', 'ferrite-core', 'modernfix', 'fastquit', 'memoryleakfix']
+  : ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'moreculling', 'modernfix', 'dynamic-fps', 'fastquit', 'badoptimizations', 'memoryleakfix', 'starlight', 'lazydfu'];
 
 function readMeta(dir) {
   try { return JSON.parse(fs.readFileSync(path.join(dir, 'bonth-mods.json'), 'utf8')); } catch { return {}; }

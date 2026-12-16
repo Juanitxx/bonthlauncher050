@@ -14,7 +14,7 @@ public enum Module {
     SPEED("Velocidad", "Bloques por segundo", Category.HUD, new ItemStack(Items.feather), false, true, 5, 77, false, Opt.choice("unit", "Unidad", 0, "b/s", "km/h")),
     CLOCK("Reloj", "Hora de tu PC", Category.HUD, new ItemStack(Items.clock), false, true, 5, 95, false, Opt.toggle("h24", "Formato 24 horas", true)),
     MEMORY("Memoria", "RAM usada", Category.HUD, new ItemStack(Blocks.chest), false, true, 5, 113, false),
-    KEYS("Teclas", "WASD, clics y salto", Category.HUD, new ItemStack(Blocks.lever), true, true, 5, 140, false, Opt.toggle("cps", "CPS en los clics", true)),
+    KEYS("Keystrokes", "WASD, clics y salto", Category.HUD, new ItemStack(Blocks.lever), true, true, 5, 140, false, Opt.toggle("cps", "CPS en los clics", true)),
     ARMOR("Armadura", "Estado de tu armadura", Category.HUD, new ItemStack(Items.diamond_chestplate), true, true, 120, 5, false, Opt.toggle("dur", "Mostrar durabilidad", true)),
     EFFECTS("Efectos", "Pociones activas", Category.HUD, new ItemStack(Items.potionitem), true, true, 150, 5, false),
     COMBO("Combo", "Golpes seguidos sin recibir dano", Category.HUD, new ItemStack(Items.diamond_sword), false, true, 5, 235, false),
@@ -44,12 +44,18 @@ public enum Module {
         Opt.choice("style", "Estilo", 0, Crosshair.STYLES), Opt.slider("size", "Largo", 1, 16, 1, 5), Opt.slider("gap", "Hueco", 0, 10, 1, 2),
         Opt.slider("thick", "Grosor", 1, 4, 1, 1), Opt.color("color", "Color", 7), Opt.toggle("outline", "Contorno negro", false),
         Opt.toggle("dot", "Punto central", false), Opt.slider("alpha", "Opacidad %", 20, 100, 5, 100),
-        Opt.toggle("tgt", "Cambiar color al apuntar a un jugador", true), Opt.color("tcolor", "Color al apuntar a un jugador", 4)),
+        Opt.toggle("tgt", "Cambiar color al apuntar a un jugador", true), Opt.color("tcolor", "Color al apuntar a un jugador", 4),
+        Opt.choice("tstyle", "Mira al apuntar a un jugador", 0, Crosshair.TSTYLES)),
     GUISCALE("GUI Scale", "Tamano de la barra de items y del inventario, aparte del de Minecraft", Category.VISUAL, new ItemStack(Items.item_frame), false, false, 0, 0, true,
         Opt.slider("hotbar", "Tamano de la barra de items", 0.5, 2.0, 0.05, 1.0), Opt.slider("inv", "Escala del inventario (0 = la de Minecraft)", 0, 6, 1, 0)),
     FULLBRIGHT("Fullbright", "Ve todo iluminado", Category.VISUAL, new ItemStack(Blocks.torch), false, false, 0, 0, false),
     HITBOX("Hitbox", "La hitbox de F3+B, del color que elijas", Category.VISUAL, new ItemStack(Blocks.iron_bars), false, false, 0, 0, false,
-        Opt.color("color", "Color", 7), Opt.toggle("eyes", "Linea de los ojos (roja)", true), Opt.toggle("look", "Hacia donde mira (azul)", true)),
+        Opt.color("color", "Color de jugadores", 7), Opt.color("cmob", "Color de monstruos", 2), Opt.color("canimal", "Color de animales", 3),
+        Opt.color("citem", "Color de items", 5), Opt.color("cproj", "Color de proyectiles", 6), Opt.color("cother", "Color del resto", 7),
+        Opt.toggle("tgt", "Cambiar color al apuntarle", true), Opt.color("tcolor", "Color al apuntarle", 0),
+        Opt.toggle("items", "Mostrar en items", true), Opt.toggle("proj", "Mostrar en proyectiles", true),
+        Opt.slider("width", "Grosor de la linea", 1, 5, 0.5, 1.5),
+        Opt.toggle("eyes", "Linea de los ojos (roja)", true), Opt.toggle("look", "Hacia donde mira (azul)", true)),
     FOVMOD("FOV Changer", "Tu FOV exacto: uno normal y otro al correr, con Speed o volando", Category.VISUAL, new ItemStack(Items.ender_eye), false, false, 0, 0, true,
         Opt.slider("fov", "FOV normal", 30, 110, 1, 90), Opt.slider("fsprint", "FOV corriendo", 30, 110, 1, 90),
         Opt.slider("fspeed1", "FOV con Speed I", 30, 110, 1, 95), Opt.slider("fspeed2", "FOV con Speed II o mas", 30, 110, 1, 100),
@@ -68,6 +74,10 @@ public enum Module {
         Opt.toggle("blockhit", "Mover la espada al golpear mientras bloqueas", true), Opt.toggle("use", "Comer, beber y el arco siguen el golpe", true)),
     MOTIONBLUR("Motion Blur", "Estela suave al mover la camara", Category.VISUAL, new ItemStack(Items.feather), false, false, 0, 0, true, Opt.slider("amount", "Fuerza", 1, 9, 1, 5)),
     FOG("Fog Changer", "Quita o baja la niebla", Category.VISUAL, new ItemStack(Items.ghast_tear), false, false, 0, 0, true, Opt.slider("amount", "Niebla % (0 = nada)", 0, 100, 5, 0)),
+    TIMECHANGER("Time Changer", "Pon la hora del dia que quieras (solo la ves tu)", Category.VISUAL, new ItemStack(Items.clock), false, false, 0, 0, true,
+        Opt.slider("time", "Hora (0 = amanecer, 6000 = mediodia, 18000 = medianoche)", 0, 24000, 250, 6000), Opt.toggle("real", "Usar la hora real de tu PC", false),
+        Opt.toggle("pass", "El tiempo sigue pasando", false), Opt.slider("speed", "Velocidad del tiempo", 1, 20, 1, 1),
+        Opt.key("tinc", "Subir la hora"), Opt.key("tdec", "Bajar la hora")),
     WEATHER("Weather Changer", "Fija el clima", Category.VISUAL, new ItemStack(Items.water_bucket), false, false, 0, 0, false, Opt.choice("type", "Clima", 0, "Despejado", "Lluvia", "Tormenta")),
     HURTCAM("No Hurt Cam", "Quita el tambaleo al recibir dano", Category.VISUAL, new ItemStack(Items.redstone), false, false, 0, 0, false),
     NICKHIDER("Nick Hider", "Oculta tu nombre (chat, tab y sobre tu cabeza) y pone el que quieras", Category.VISUAL, new ItemStack(Items.name_tag), false, false, 0, 0, false),
@@ -128,13 +138,12 @@ public enum Module {
         this.label = label; this.description = description; this.category = category; this.icon = icon;
         this.defaultOn = defaultOn; this.hud = hud; this.x = x; this.y = y; this.isNew = isNew;
         if (hud) {
-            Opt[] all = new Opt[extra.length + 5];
+            Opt[] all = new Opt[extra.length + 4];
             all[0] = Opt.slider("scale", "Tamano", 0.5, 4.0, 0.1, 1.0);
             all[1] = Opt.color("color", "Color del texto", 7);
             all[2] = Opt.toggle("bg", "Fondo", true);
-            all[3] = Opt.slider("bgalpha", "Opacidad del fondo %", 0, 100, 5, 56);
-            all[4] = Opt.toggle("accent", "Barra de acento", true);
-            System.arraycopy(extra, 0, all, 5, extra.length);
+            all[3] = Opt.slider("bgalpha", "Opacidad del fondo % (0 = transparente)", 0, 100, 5, 56);
+            System.arraycopy(extra, 0, all, 4, extra.length);
             this.options = all;
         } else this.options = extra;
     }

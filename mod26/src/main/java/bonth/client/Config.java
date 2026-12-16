@@ -23,6 +23,17 @@ public class Config {
     public int accent = 0;
     public boolean background = true;
     public boolean shadow = true;
+    /** Ajustes globales del HUD: esquinas redondas, borde y corchetes [FPS 60]. */
+    public boolean rounded = true, border = false, brackets = false;
+    /** Rendimiento: limitar los FPS cuando el juego no esta en primer plano. */
+    public boolean limitUnfocused = true;
+    public int unfocusedFps = 30;
+    /** Velocidad de la rueda del raton en los menus de Bonth (100 = normal). */
+    public int scrollSpeed = 100;
+    /** Menus de Bonth algo transparentes. */
+    public boolean uiTransparent = true;
+    /** Valores que "Aplicar a todos" copia a los mods del HUD. */
+    public int hudAlpha = 56, hudColor = 7;
     public boolean music = true;
     /** Ver los accesorios (cosmeticos) propios y los de otros jugadores. */
     public boolean ownAcc = true, othersAcc = true;

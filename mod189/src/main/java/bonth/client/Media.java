@@ -19,7 +19,7 @@ public final class Media {
     private static String title = "", artist = "";
     private static double pos, dur;
     private static boolean playing;
-    private static long at, fileTime;
+    private static long at, fileTime, pngTime = -1;
     private static int art = -1, tick;
     private static ResourceLocation cover;
 
@@ -30,6 +30,12 @@ public final class Media {
         while (BonthMod.mediaNextKey != null && BonthMod.mediaNextKey.isPressed()) send("next");
         while (BonthMod.mediaPrevKey != null && BonthMod.mediaPrevKey.isPressed()) send("prev");
         if (!Module.MEDIA.on() || ++tick % 10 != 0) return;
+        // la portada a veces llega un poco despues que la cancion: si cambia el archivo (o aun no hay), se vuelve a cargar
+        try {
+            File png = new File(dir(), "bonth-media.png");
+            long pm = png.exists() ? png.lastModified() : 0;
+            if (pm != pngTime) { pngTime = pm; loadCover(mc); }
+        } catch (Throwable ignored) { }
         try {
             File f = new File(dir(), "bonth-media.json");
             if (!f.exists()) { title = ""; return; }
@@ -42,7 +48,7 @@ public final class Media {
             playing = o.has("playing") && o.get("playing").getAsBoolean();
             at = o.has("at") ? o.get("at").getAsLong() : System.currentTimeMillis();
             int a = o.has("art") ? o.get("art").getAsInt() : 0;
-            if (a != art) { art = a; loadCover(mc); }
+            if (a != art) { art = a; pngTime = -1; }
         } catch (Throwable t) { }
     }
 
@@ -73,7 +79,7 @@ public final class Media {
         if (dur > 0) now = Math.min(now, dur);
         boolean showCover = m.flag("cover"), buttons = m.flag("buttons");
         int w = 200, h = 52, tx = showCover ? 54 : 8, tw = w - tx - 8;
-        if (bg) Draw.round(0, 0, w, h, 8, ((int) Math.round(m.num("bgalpha") * 2.55) << 24) | 0x101018);
+        if (bg) Hud.panel(m, w, h, 8);
         if (showCover) {
             Draw.round(4, 4, 44, 44, 6, 0xFF20232F);
             if (cover != null) Draw.image(cover, 4, 4, 44, 44);

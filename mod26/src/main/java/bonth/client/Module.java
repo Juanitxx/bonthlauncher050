@@ -12,7 +12,7 @@ public enum Module {
     SPEED("Velocidad", "Bloques por segundo", Category.HUD, Items.FEATHER, false, true, 5, 77, false, Opt.choice("unit", "Unidad", 0, "b/s", "km/h")),
     CLOCK("Reloj", "Hora de tu PC", Category.HUD, Items.CLOCK, false, true, 5, 95, false, Opt.toggle("h24", "Formato 24 horas", true)),
     MEMORY("Memoria", "RAM usada", Category.HUD, Items.CHEST, false, true, 5, 113, false),
-    KEYS("Teclas", "WASD, clics y salto", Category.HUD, Items.LEVER, true, true, 5, 140, false, Opt.toggle("cps", "CPS en los clics", true)),
+    KEYS("Keystrokes", "WASD, clics y salto", Category.HUD, Items.LEVER, true, true, 5, 140, false, Opt.toggle("cps", "CPS en los clics", true)),
     ARMOR("Armadura", "Estado de tu armadura", Category.HUD, Items.DIAMOND_CHESTPLATE, true, true, 120, 5, false, Opt.toggle("dur", "Mostrar durabilidad", true)),
     EFFECTS("Efectos", "Pociones activas", Category.HUD, Items.POTION, true, true, 150, 5, false),
     COMBO("Combo", "Golpes seguidos sin recibir dano", Category.HUD, Items.DIAMOND_SWORD, false, true, 5, 235, false),
@@ -43,10 +43,15 @@ public enum Module {
         Opt.choice("style", "Estilo", 0, Crosshair.STYLES), Opt.slider("size", "Largo", 1, 16, 1, 5), Opt.slider("gap", "Hueco", 0, 10, 1, 2),
         Opt.slider("thick", "Grosor", 1, 4, 1, 1), Opt.color("color", "Color", 7), Opt.toggle("outline", "Contorno negro", false),
         Opt.toggle("dot", "Punto central", false), Opt.slider("alpha", "Opacidad %", 20, 100, 5, 100),
-        Opt.toggle("tgt", "Cambiar color al apuntar a un jugador", true), Opt.color("tcolor", "Color al apuntar a un jugador", 4)),
+        Opt.toggle("tgt", "Cambiar color al apuntar a un jugador", true), Opt.color("tcolor", "Color al apuntar a un jugador", 4),
+        Opt.choice("tstyle", "Mira al apuntar a un jugador", 0, Crosshair.TSTYLES)),
     GUISCALE("GUI Scale", "Tamano de la barra de items y del inventario, aparte del de Minecraft", Category.VISUAL, Items.ITEM_FRAME, false, false, 0, 0, true,
         Opt.slider("hotbar", "Tamano de la barra de items", 0.5, 2.0, 0.05, 1.0), Opt.slider("inv", "Escala del inventario (0 = la de Minecraft)", 0, 6, 1, 0)),
+    MOTIONBLUR("Motion Blur", "Estela suave al mover la camara", Category.VISUAL, Items.FEATHER, false, false, 0, 0, true, Opt.slider("amount", "Fuerza", 1, 9, 1, 5)),
     FOG("Fog Changer", "Quita o baja la niebla", Category.VISUAL, Items.COBWEB, false, false, 0, 0, true, Opt.slider("amount", "Niebla % (0 = nada)", 0, 100, 5, 0)),
+    HITCOLOR("Hit Color", "El color de los jugadores y mobs al recibir un golpe (se aplica al abrir el juego)", Category.VISUAL, Items.REDSTONE, false, false, 0, 0, true,
+        Opt.color("color", "Color", 0), Opt.slider("alpha", "Intensidad %", 10, 100, 5, 70)),
+    ITEMSIZE("Item Size", "Tamano del item en tu mano (primera persona)", Category.VISUAL, Items.GOLDEN_SWORD, false, false, 0, 0, true, Opt.slider("size", "Tamano", 0.3, 2.0, 0.1, 1.0)),
     ANIM17("Animaciones 1.7", "Como en la 1.7: el item no baja despues de golpear y puedes golpear mientras usas un item (blockhit)", Category.VISUAL, Items.FISHING_ROD, false, false, 0, 0, true,
         Opt.toggle("nocool", "El item no baja al golpear", true), Opt.toggle("blockhit", "Golpear mientras usas un item", true)),
     FULLBRIGHT("Fullbright", "Ve todo iluminado", Category.VISUAL, Items.TORCH, false, false, 0, 0, false),
@@ -64,6 +69,10 @@ public enum Module {
     TNTTIMER("TNT Timer", "Segundos que le quedan a la TNT encendida", Category.VISUAL, Items.TNT, false, false, 0, 0, true),
     BLOCKOVERLAY("Block Overlay", "Contorno del bloque que miras, con o sin relleno", Category.VISUAL, Items.GLASS, false, false, 0, 0, true,
         Opt.color("color", "Color", 0), Opt.toggle("fill", "Relleno", false), Opt.slider("alpha", "Opacidad del relleno %", 5, 100, 5, 25), Opt.slider("width", "Grosor", 1, 4, 1, 2)),
+    TIMECHANGER("Time Changer", "Pon la hora del dia que quieras (solo la ves tu)", Category.VISUAL, Items.CLOCK, false, false, 0, 0, true,
+        Opt.slider("time", "Hora (0 = amanecer, 6000 = mediodia, 18000 = medianoche)", 0, 24000, 250, 6000), Opt.toggle("real", "Usar la hora real de tu PC", false),
+        Opt.toggle("pass", "El tiempo sigue pasando", false), Opt.slider("speed", "Velocidad del tiempo", 1, 20, 1, 1),
+        Opt.key("tinc", "Subir la hora"), Opt.key("tdec", "Bajar la hora")),
     WEATHER("Weather Changer", "Fija el clima", Category.VISUAL, Items.WATER_BUCKET, false, false, 0, 0, true, Opt.choice("type", "Clima", 0, "Despejado", "Lluvia", "Tormenta")),
     HURTCAM("No Hurt Cam", "Quita el tambaleo al recibir dano", Category.VISUAL, Compat.item("RED_DYE", "REDSTONE"), false, false, 0, 0, true),
     NICKHIDER("Nick Hider", "Oculta tu nombre (chat, tab y sobre tu cabeza) y pone el que quieras", Category.VISUAL, Items.NAME_TAG, false, false, 0, 0, true),
@@ -125,13 +134,12 @@ public enum Module {
         this.label = label; this.description = description; this.category = category; this.icon = icon;
         this.defaultOn = defaultOn; this.hud = hud; this.x = x; this.y = y; this.isNew = isNew;
         if (hud) {
-            Opt[] all = new Opt[extra.length + 5];
+            Opt[] all = new Opt[extra.length + 4];
             all[0] = Opt.slider("scale", "Tamano", 0.5, 4.0, 0.1, 1.0);
             all[1] = Opt.color("color", "Color del texto", 7);
             all[2] = Opt.toggle("bg", "Fondo", true);
-            all[3] = Opt.slider("bgalpha", "Opacidad del fondo %", 0, 100, 5, 56);
-            all[4] = Opt.toggle("accent", "Barra de acento", true);
-            System.arraycopy(extra, 0, all, 5, extra.length);
+            all[3] = Opt.slider("bgalpha", "Opacidad del fondo % (0 = transparente)", 0, 100, 5, 56);
+            System.arraycopy(extra, 0, all, 4, extra.length);
             this.options = all;
         } else this.options = extra;
     }

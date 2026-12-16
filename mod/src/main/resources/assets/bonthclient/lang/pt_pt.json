@@ -15,5 +15,7 @@
  "key.category.bonthclient.keys": "Bonth Client",
  "Musica: pausar / seguir": "Música: pausar / continuar",
  "Musica: siguiente": "Música: próxima",
- "Musica: anterior": "Música: anterior"
+ "Musica: anterior": "Música: anterior",
+ "Time Changer: subir la hora": "Time Changer: avançar a hora",
+ "Time Changer: bajar la hora": "Time Changer: voltar a hora"
 }

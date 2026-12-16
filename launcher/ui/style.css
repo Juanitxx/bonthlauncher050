@@ -53,6 +53,10 @@ h2{font-size:24px}h3{font-size:17px}h4{font-size:13px;color:var(--m);font-weight
 /* launchpad */
 .cols{display:flex;gap:20px;align-items:flex-start;min-height:100%}.colMain{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}.colSide{width:320px;flex:none}
 .greet{font-size:20px;font-weight:600}
+.greetRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.greetRow .greet{margin:0}
+.onlineCount{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:14px;color:#e8eaf2}
+.onlineCount i{width:9px;height:9px;border-radius:50%;background:#2fd072;box-shadow:0 0 8px #2fd072aa}
 .hero{height:290px;border-radius:22px;border:1px solid var(--line);padding:30px;display:flex;flex-direction:column;justify-content:space-between;
   position:relative;overflow:hidden;
   background:radial-gradient(circle at 85% 8%,rgba(255,236,170,.55),rgba(255,236,170,0) 18%),radial-gradient(circle at 85% 10%,rgba(214,48,64,.35),transparent 55%),
@@ -575,3 +579,47 @@ textarea{font:inherit;color:var(--t);background:rgba(8,9,13,.8);border:1px solid
 .msgFrom{font-style:normal;font-size:11px;font-weight:700;color:#8ec5ff}
 
 .webCode{font:800 28px/1 ui-monospace,Consolas,monospace;letter-spacing:6px;text-align:center;padding:14px;border-radius:12px;background:rgba(255,255,255,.06);margin:6px 0 10px}
+
+.chatBack{display:grid;place-items:center;flex:0 0 auto}
+.chatWho{flex:1}
+/* ---- Tienda: pagina de cada cosmetico (como Lunar) ---- */
+.shopDlg{width:min(1060px,94vw);max-height:92vh}
+.shopDlg .detailX{position:absolute;top:12px;right:12px;z-index:3}
+.shopDetail{grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);min-height:520px}
+.shopStage{position:relative;overflow:hidden;background:#1b1d26;border-right:1px solid var(--line)}
+.shopStage .stageBg{position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 55% at 50% 45%,rgba(255,255,255,.07),transparent 70%),repeating-radial-gradient(circle at 50% 48%,transparent 0 46px,rgba(255,255,255,.035) 46px 58px)}
+.shopStage canvas{position:relative;max-width:100%}
+.skinPick{position:absolute;top:14px;left:14px;z-index:2;background:#0e1016;color:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-weight:600}
+.dragHint{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:var(--m);font-size:12px}
+.shopInfo{padding:28px 26px 22px;gap:10px;overflow:auto;max-height:92vh}
+.shopInfo h2{font-size:30px;line-height:1.1}
+.shopInfo .tags{gap:8px;flex-wrap:wrap}
+.offTag{font-size:12px;font-weight:700;color:#ff8f9b;background:rgba(255,80,100,.14);border:1px solid rgba(255,80,100,.35);border-radius:999px;padding:3px 9px}
+.priceLine{display:flex;align-items:center;gap:7px;font-size:22px;font-weight:800}
+.priceLine s{color:#ff6b7d;font-weight:700}
+.priceLine .coin{width:22px;height:22px}
+.priceLine .coinAmt{color:#ffcf3f}
+.priceLine.owned,.priceLine.free{color:#2fd072}
+.released{font-size:14px}
+.shopInfo .desc{color:#c3c7d6;line-height:1.5;font-size:14px;margin:2px 0}
+.buyBox .row{gap:10px}
+.plusPromo{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:14px;background:linear-gradient(160deg,rgba(155,92,255,.16),transparent 60%),#141620;display:flex;flex-direction:column;gap:10px}
+.promoHead{display:flex;align-items:center;gap:8px;font-size:16px}
+.plusPromo p{font-size:12.5px;margin:0}
+.promoView{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.promoStrip{display:flex;gap:10px;width:max-content;animation:promoScroll 22s linear infinite}
+.plusPromo:hover .promoStrip{animation-play-state:paused}
+@keyframes promoScroll{to{transform:translateX(calc(-50% - 5px))}}
+.promoPerk{width:86px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.promoPerk .ic{width:56px;height:56px;border-radius:12px;display:grid;place-items:center;background:#22253a;font-size:24px}
+.promoPerk small{font-size:11px;color:#d6d9e6}
+.promoBtn{background:rgba(155,92,255,.25);border:1px solid rgba(155,92,255,.45);color:#e7d8ff;border-radius:10px;padding:10px;font-weight:700;cursor:pointer}
+.promoBtn:hover{background:rgba(155,92,255,.38)}
+/* capas en la tienda: cuadro claro con la capa sola, de pie y en diagonal */
+.lightSq{width:150px;height:150px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(160deg,#f2f2f4,#cfd0d6)}
+.lightSq.big{width:260px;height:260px;border-radius:16px}
+.lightSq .art.capeArt{width:136px;height:136px;filter:drop-shadow(8px 12px 8px rgba(0,0,0,.28))}
+.lightSq.big .art.capeArt{width:240px;height:240px}
+.shopCard .artBox{height:176px}
+@media (max-width:900px){.shopDetail{grid-template-columns:1fr}.shopStage{border-right:0;border-bottom:1px solid var(--line)}}
+.priceRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.usdTxt{font-weight:700;font-size:13px;color:#dfe2ee}

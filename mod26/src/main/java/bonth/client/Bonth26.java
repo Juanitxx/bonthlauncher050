@@ -56,6 +56,8 @@ public class Bonth26 implements ClientModInitializer {
         Bonth.mediaPlayKey = reg("Musica: pausar / seguir", InputConstants.UNKNOWN.getValue());
         Bonth.mediaNextKey = reg("Musica: siguiente", InputConstants.UNKNOWN.getValue());
         Bonth.mediaPrevKey = reg("Musica: anterior", InputConstants.UNKNOWN.getValue());
+        Bonth.timeUpKey = reg("Time Changer: subir la hora", org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT);
+        Bonth.timeDownKey = reg("Time Changer: bajar la hora", org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT);
         System.err.println("[Bonth] Mod 26.x started");
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
@@ -108,6 +110,7 @@ public class Bonth26 implements ClientModInitializer {
         try { Capturas26.tick(mc); } catch (Throwable t) { }
         try { Notify.tick(mc); } catch (Throwable t) { }
         try { Pvp.tick(mc); } catch (Throwable t) { }
+        try { TimeChanger.tick(mc); } catch (Throwable t) { }
         if (mc.level != null && ++layerTick % 100 == 1) CosmeticsLayer.attach(mc);
         Fx.tick(mc); // ya llama a Emotes.tick
         Extras26.tick(mc);

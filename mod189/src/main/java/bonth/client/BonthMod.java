@@ -32,7 +32,7 @@ import org.lwjgl.input.Keyboard;
 /** Bonth Client para Minecraft 1.8.9 (Forge). */
 @Mod(modid = "bonthclient", name = "Bonth Client", version = "0.2.0", clientSideOnly = true, acceptedMinecraftVersions = "[1.8.9]")
 public class BonthMod {
-    public static KeyBinding mediaPlayKey, mediaNextKey, mediaPrevKey, menuKey, zoomKey, emoteKey, stopwatchKey, lookKey, wpMenuKey, wpAddKey, wpModKey, shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey;
+    public static KeyBinding timeUpKey, timeDownKey, mediaPlayKey, mediaNextKey, mediaPrevKey, menuKey, zoomKey, emoteKey, stopwatchKey, lookKey, wpMenuKey, wpAddKey, wpModKey, shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey;
 
     private static boolean readySaid;
     private boolean shiftDown, sprinting, sneaking, boxes, bright, zooming;
@@ -55,6 +55,8 @@ public class BonthMod {
         if ("mplay".equals(id)) return mediaPlayKey;
         if ("mnext".equals(id)) return mediaNextKey;
         if ("mprev".equals(id)) return mediaPrevKey;
+        if ("tinc".equals(id)) return timeUpKey;
+        if ("tdec".equals(id)) return timeDownKey;
         return null;
     }
 
@@ -82,7 +84,9 @@ public class BonthMod {
         mediaPlayKey = new KeyBinding("Bonth: musica pausar / seguir", Keyboard.KEY_NONE, "Bonth Client");
         mediaNextKey = new KeyBinding("Bonth: musica siguiente", Keyboard.KEY_NONE, "Bonth Client");
         mediaPrevKey = new KeyBinding("Bonth: musica anterior", Keyboard.KEY_NONE, "Bonth Client");
-        for (KeyBinding k : new KeyBinding[]{lookKey, wpMenuKey, wpAddKey, wpModKey, shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey, mediaPlayKey, mediaNextKey, mediaPrevKey}) ClientRegistry.registerKeyBinding(k);
+        timeUpKey = new KeyBinding("Bonth: Time Changer subir la hora", Keyboard.KEY_RIGHT, "Bonth Client");
+        timeDownKey = new KeyBinding("Bonth: Time Changer bajar la hora", Keyboard.KEY_LEFT, "Bonth Client");
+        for (KeyBinding k : new KeyBinding[]{lookKey, wpMenuKey, wpAddKey, wpModKey, shotOpenKey, shotCopyKey, shotDelKey, chatCopyKey, mediaPlayKey, mediaNextKey, mediaPrevKey, timeUpKey, timeDownKey}) ClientRegistry.registerKeyBinding(k);
         RenderingRegistry.registerEntityRenderingHandler(EntityItem.class, new IRenderFactory<EntityItem>() {
             @Override public Render<? super EntityItem> createRenderFor(RenderManager rm) { return new ItemPhysics(rm); }
         });
@@ -154,6 +158,7 @@ public class BonthMod {
         if (mc.theWorld != null && mc.theWorld.getTotalWorldTime() % 20 == 0) BonthPlayerRenderer.ensure(mc.getRenderManager());
         Notify.tick(mc);
         try { Pvp.tick(mc); } catch (Throwable t) { }
+        try { TimeChanger.tick(mc); } catch (Throwable t) { }
         MenuMusic.tick(mc);
         try { Cloud.tick(mc); } catch (Throwable t) { }
         Fx.tick(mc);
@@ -217,6 +222,8 @@ public class BonthMod {
         CosmeticsRender.frame++;
         Minecraft mc = Minecraft.getMinecraft();
         if (Module.HURTCAM.on() && mc.thePlayer != null) mc.thePlayer.hurtTime = 0;
+        try { TimeChanger.apply(mc); } catch (Throwable t) { }
+        if (mc.theWorld != null) FrameLimit.frame();
     }
 
     // ---------------- HUD ----------------

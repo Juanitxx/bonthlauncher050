@@ -19,7 +19,7 @@ public final class Media {
     private static String title = "", artist = "";
     private static double pos, dur;
     private static boolean playing;
-    private static long at, fileTime;
+    private static long at, fileTime, pngTime = -1;
     private static int art = -1, tick;
     private static Identifier cover, oldCover;
     private static int coverN;
@@ -31,6 +31,12 @@ public final class Media {
         while (Bonth.mediaNextKey != null && Bonth.mediaNextKey.consumeClick()) send("next");
         while (Bonth.mediaPrevKey != null && Bonth.mediaPrevKey.consumeClick()) send("prev");
         if (!Module.MEDIA.on() || ++tick % 10 != 0) return;
+        // la portada a veces llega un poco despues que la cancion: si cambia el archivo (o aun no hay), se vuelve a cargar
+        try {
+            Path png = dir().resolve("bonth-media.png");
+            long pm = Files.exists(png) ? Files.getLastModifiedTime(png).toMillis() : 0;
+            if (pm != pngTime) { pngTime = pm; loadCover(mc); }
+        } catch (Throwable ignored) { }
         try {
             Path f = dir().resolve("bonth-media.json");
             if (!Files.exists(f)) { title = ""; return; }
@@ -43,7 +49,7 @@ public final class Media {
             playing = o.has("playing") && o.get("playing").getAsBoolean();
             at = o.has("at") ? o.get("at").getAsLong() : System.currentTimeMillis();
             int a = o.has("art") ? o.get("art").getAsInt() : 0;
-            if (a != art) { art = a; loadCover(mc); }
+            if (a != art) { art = a; pngTime = -1; }
         } catch (Throwable t) { }
     }
 
@@ -79,7 +85,7 @@ public final class Media {
         if (dur > 0) now = Math.min(now, dur);
         boolean showCover = m.flag("cover"), buttons = m.flag("buttons");
         int w = 200, h = 52, tx = showCover ? 54 : 8, tw = w - tx - 8;
-        if (bg) Draw.round(c, 0, 0, w, h, 8, ((int) Math.round(m.num("bgalpha") * 2.55) << 24) | 0x101018);
+        if (bg) Hud.panel(c, m, w, h, 8);
         if (showCover) {
             Draw.round(c, 4, 4, 44, 44, 6, 0xFF20232F);
             if (cover != null) Compat.tex(c, cover, 4, 4, 44, 44, 0f, 0f, 1, 1, 1, 1);

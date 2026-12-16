@@ -58,7 +58,7 @@ public class ModMenuScreen extends BScreen {
         if (client.level == null) Draw.background(c, width, height); else c.fill(0, 0, width, height, 0x66000000);
         Compat.push(c, ox, oy, sc);
 
-        Draw.round(c, 0, 0, PW, PH, 10, 0xE40E1016);
+        Draw.round(c, 0, 0, PW, PH, 10, Config.data.uiTransparent ? 0xE40E1016 : 0xFF0E1016);
         Draw.logo(c, 14, 11, 22);
         Draw.scaledText(c, "BONTH CLIENT", 42, 18, 1.0f, -1);
         for (int i = 0; i < TABS.length; i++) {
@@ -396,29 +396,76 @@ public class ModMenuScreen extends BScreen {
         pbtn(c, mx, my, right() - 140, y + 3, 140, 18, Draw.trim(value, 130), waiting == key ? Draw.alpha(Config.color(), 0xE0) : 0xFF262B42, () -> waiting = key);
     }
 
-    // ---------- Ajustes ----------
+    // ---------- Ajustes (como Lunar: General, Rendimiento y Controles) ----------
     private int settingsHeight;
+    private static int sub = 0;
+    private static final String[] SUBS = {"GENERAL", "RENDIMIENTO", "CONTROLES"};
+
+    /** Fila de un ajuste global del HUD con un boton para copiarlo a todos los mods del HUD. */
+    private void applyAll(GuiGraphicsExtractor c, int mx, int my, int y, String key, double value, int ctrlLeft) {
+        pbtn(c, mx, my, ctrlLeft - 128, y + 3, 120, 18, "APLICAR A TODOS", 0xFF262B42, () -> {
+            for (Module m : Module.values()) if (m.hud) m.state().opts.put(key, value);
+            say("Aplicado a todos los mods del HUD");
+        });
+    }
+
     private void settings(GuiGraphicsExtractor c, int mx, int my) {
         Config d = Config.data;
-        rTop = 54; rBottom = PH - 12;
+        int x = CX;
+        for (int i = 0; i < SUBS.length; i++) {
+            final int si = i;
+            int w = Draw.width(Tr.t(SUBS[i])) + 22;
+            pbtn(c, mx, my, x, 56, w, 20, SUBS[i], sub == i ? Draw.alpha(Config.color(), 0xE0) : 0xFF252B42, () -> { sub = si; scroll = 0; });
+            x += w + 5;
+        }
+        rTop = 84; rBottom = PH - 12;
         int y = rTop - scroll;
         scissor(c, CX, rTop, CX + CW + 4, rBottom);
-        y = section(c, "APARIENCIA", y);
-        if (vis(y)) colorRow(c, mx, my, "Color principal", y, d.accent, i -> d.accent = i); y += ROW;
-        if (vis(y)) toggleRow(c, mx, my, "Fondo en el HUD", y, d.background, v -> d.background = v); y += ROW;
-        if (vis(y)) toggleRow(c, mx, my, "Sombra del texto", y, d.shadow, v -> d.shadow = v); y += ROW;
-        y = section(c, "SONIDO", y);
-        if (vis(y)) toggleRow(c, mx, my, "Musica del menu", y, d.music, v -> { d.music = v; if (!v) MenuMusic.stop(); }); y += ROW;
-        if (vis(y)) sliderRow(c, mx, my, "Volumen de la musica", y, d.musicVolume, 0, 1, 0.05, v -> { d.musicVolume = (float) v; MenuMusic.applyVolume(); }); y += ROW;
-        if (vis(y)) toggleRow(c, mx, my, "Sonido de los emotes", y, d.emoteSound, v -> { d.emoteSound = v; if (!v) EmoteSound.stopAll(); }); y += ROW;
-        if (vis(y)) sliderRow(c, mx, my, "Volumen de los emotes", y, d.emoteVolume, 0, 1, 0.05, v -> d.emoteVolume = (float) v); y += ROW;
-        y = section(c, "SOCIAL", y);
-        if (vis(y)) toggleRow(c, mx, my, "Ver mis accesorios", y, d.ownAcc, v -> d.ownAcc = v); y += ROW;
-        if (vis(y)) toggleRow(c, mx, my, "Ver accesorios de otros jugadores", y, d.othersAcc, v -> d.othersAcc = v); y += ROW;
-        if (vis(y)) toggleRow(c, mx, my, "Notificaciones de mensajes", y, d.msgNotify, v -> d.msgNotify = v); y += ROW;
-        y = section(c, "TECLAS", y);
-        if (vis(y)) keyRow(c, mx, my, "Abrir este menu", y, Bonth.menuKey); y += ROW;
-        if (vis(y)) keyRow(c, mx, my, "Rueda de emotes", y, Bonth.emoteKey); y += ROW;
+        if (sub == 0) {
+            y = section(c, "APARIENCIA", y);
+            if (vis(y)) colorRow(c, mx, my, "Color principal", y, d.accent, i -> d.accent = i); y += ROW;
+            if (vis(y)) toggleRow(c, mx, my, "Menus transparentes", y, d.uiTransparent, v -> d.uiTransparent = v); y += ROW;
+            if (vis(y)) sliderRow(c, mx, my, "Velocidad de la rueda del raton", y, d.scrollSpeed, 25, 300, 5, v -> d.scrollSpeed = (int) v); y += ROW;
+            y = section(c, "HUD (TODOS LOS MODS)", y);
+            if (vis(y)) { toggleRow(c, mx, my, "Mostrar fondo", y, d.background, v -> d.background = v); applyAll(c, mx, my, y, "bg", d.background ? 1 : 0, right() - 46); } y += ROW;
+            if (vis(y)) sliderRow(c, mx, my, "Opacidad del fondo % (0 = transparente)", y, d.hudAlpha, 0, 100, 5, v -> d.hudAlpha = (int) v); y += ROW;
+            if (vis(y)) { rowBase(c, mx, my, "Usar esa opacidad en todos", y); applyAll(c, mx, my, y, "bgalpha", d.hudAlpha, right() + 8); } y += ROW;
+            if (vis(y)) { colorRow(c, mx, my, "Color del texto", y, d.hudColor, i -> d.hudColor = i); applyAll(c, mx, my, y, "color", d.hudColor, right() - 104); } y += ROW;
+            if (vis(y)) toggleRow(c, mx, my, "Corchetes  [FPS 60]", y, d.brackets, v -> d.brackets = v); y += ROW;
+            if (vis(y)) toggleRow(c, mx, my, "Borde", y, d.border, v -> d.border = v); y += ROW;
+            if (vis(y)) toggleRow(c, mx, my, "Esquinas redondas", y, d.rounded, v -> d.rounded = v); y += ROW;
+            if (vis(y)) toggleRow(c, mx, my, "Sombra del texto", y, d.shadow, v -> d.shadow = v); y += ROW;
+            y = section(c, "EMOTES", y);
+            if (vis(y)) toggleRow(c, mx, my, "Sonido de los emotes", y, d.emoteSound, v -> { d.emoteSound = v; if (!v) EmoteSound.stopAll(); }); y += ROW;
+            if (vis(y)) sliderRow(c, mx, my, "Volumen de los emotes", y, d.emoteVolume, 0, 1, 0.05, v -> d.emoteVolume = (float) v); y += ROW;
+            y = section(c, "SONIDO", y);
+            if (vis(y)) toggleRow(c, mx, my, "Musica del menu", y, d.music, v -> { d.music = v; if (!v) MenuMusic.stop(); }); y += ROW;
+            if (vis(y)) sliderRow(c, mx, my, "Volumen de la musica", y, d.musicVolume, 0, 1, 0.05, v -> { d.musicVolume = (float) v; MenuMusic.applyVolume(); }); y += ROW;
+            y = section(c, "SOCIAL", y);
+            if (vis(y)) toggleRow(c, mx, my, "Ver mis accesorios", y, d.ownAcc, v -> d.ownAcc = v); y += ROW;
+            if (vis(y)) toggleRow(c, mx, my, "Ver accesorios de otros jugadores", y, d.othersAcc, v -> d.othersAcc = v); y += ROW;
+            if (vis(y)) toggleRow(c, mx, my, "Notificaciones de mensajes", y, d.msgNotify, v -> d.msgNotify = v); y += ROW;
+        } else if (sub == 1) {
+            y = section(c, "RENDIMIENTO", y);
+            if (vis(y)) toggleRow(c, mx, my, "Limitar FPS con el juego en segundo plano", y, d.limitUnfocused, v -> d.limitUnfocused = v); y += ROW;
+            if (vis(y)) sliderRow(c, mx, my, "FPS maximos en segundo plano", y, d.unfocusedFps, 5, 120, 5, v -> d.unfocusedFps = (int) v); y += ROW;
+        } else {
+            y = section(c, "BONTH", y);
+            if (vis(y)) keyRow(c, mx, my, "Abrir este menu", y, Bonth.menuKey); y += ROW;
+            if (vis(y)) keyRow(c, mx, my, "Rueda de emotes", y, Bonth.emoteKey); y += ROW;
+            for (Module m : Module.values()) {
+                if (!m.usable()) continue;
+                boolean header = false;
+                for (Module.Opt o : m.options) {
+                    if (o.kind != Module.Kind.KEY) continue;
+                    KeyMapping kb = Bonth.binding(o.key);
+                    if (kb == null) continue;
+                    if (!header) { y = section(c, Tr.t(m.label).toUpperCase(java.util.Locale.ROOT), y); header = true; }
+                    if (vis(y)) keyRow(c, mx, my, o.label, y, kb);
+                    y += ROW;
+                }
+            }
+        }
         c.disableScissor();
         settingsHeight = y + scroll - rTop + 8;
         scrollBar(c, settingsHeight);
@@ -460,7 +507,7 @@ public class ModMenuScreen extends BScreen {
     }
 
     public boolean bScroll(double mx, double my, double horizontal, double vertical) {
-        scroll = Math.max(0, scroll - (int) (vertical * 20));
+        scroll = Math.max(0, scroll - (int) (vertical * 20 * Config.data.scrollSpeed / 100.0));
         return true;
     }
 

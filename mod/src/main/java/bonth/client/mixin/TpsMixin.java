@@ -16,4 +16,10 @@ public class TpsMixin {
         // el metodo corre dos veces (hilo de red y luego el principal): solo se cuenta en el principal
         if (MinecraftClient.getInstance().isOnThread()) bonth.client.Pvp.onTimePacket();
     }
+
+    /** Time Changer: el servidor acaba de poner su hora; se vuelve a poner la elegida enseguida (sin parpadeo). */
+    @Inject(method = "onWorldTimeUpdate", at = @At("TAIL"), require = 0)
+    private void bonth$time(WorldTimeUpdateS2CPacket packet, CallbackInfo ci) {
+        if (MinecraftClient.getInstance().isOnThread()) bonth.client.TimeChanger.apply(MinecraftClient.getInstance());
+    }
 }
