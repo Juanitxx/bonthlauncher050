@@ -75,9 +75,7 @@
   "capa-gato-lunar": 300,
   "capa-angel-sakura": 300,
   "capa-tarde-sakura": 300,
-  "capa-anime-girl": 300,
-  "capa-egirl-carry": 300,
-  "capa-katana-carmesi": 300
+  "capa-egirl-carry": 0
  },
  "emotes": {},
  "bundles": [
@@ -105,10 +103,8 @@
   }
  ],
  "featured": [
-  "capa-katana-carmesi",
   "capa-angel-sakura",
   "capa-rosa",
-  "capa-anime-girl",
   "capa-calavera"
  ],
  "sections": [
@@ -118,10 +114,8 @@
    "name_en": "Latest",
    "name_pt": "Novidades",
    "ids": [
-    "capa-katana-carmesi",
     "capa-angel-sakura",
     "capa-tarde-sakura",
-    "capa-anime-girl",
     "capa-egirl-carry",
     "capa-rosa",
     "capa-espada-serpiente",

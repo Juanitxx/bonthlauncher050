@@ -697,8 +697,6 @@ for (const it of ITEMS) if (it.slot === 'cape') for (const q of it.cubes || []) 
     'capa-luna-carmesi', 'capa-angel-celestial', 'capa-angel-caido', 'capa-latido', 'capa-corona-real']);
   const keep = ITEMS.filter(i => !GONE.has(i.id) && i.slot !== 'aura' && !i.id.startsWith('mascota-') && !i.id.startsWith('aura-'));
   ITEMS.length = 0; ITEMS.push(...keep);
-  // La Capa Katana Carmesi ya no es secreta: sale en la tienda.
-  const k = ITEMS.find(i => i.id === 'capa-katana-carmesi'); if (k) { k.tier = 'premium'; delete k.secret; k.excl = true; }
 }
 // Bandana 俺様 (Bonth+): bandana blanca LISA y curva por los 4 lados (vista desde arriba cada lado se abomba hacia afuera
 // y el borde baja un poco en el centro de cada lado), mas baja delante y mas alta atras. Delante 俺様 en negro, una rama de cerezo rosa en cada lado y atras un sello rojo con 自我 ("ego") y dos cintas
