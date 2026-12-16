@@ -696,7 +696,7 @@ function startUpdater() {
 ipcMain.on('installUpdate', () => { if (updater && updReady) installNow(); });
 // Una sola ventana del launcher (evita que se abran dos si el instalador y el plan B lo reabren a la vez).
 const gotLock = app.requestSingleInstanceLock();
-// Enlaces bonthclient://login?code=XXXX desde la web (bonthclient.live): "Iniciar sesion con el Launcher".
+// Enlaces bonthclient://login?code=XXXX desde la web (bonthclient.site): "Iniciar sesion con el Launcher".
 try { if (process.defaultApp) app.setAsDefaultProtocolClient('bonthclient', process.execPath, [path.resolve(process.argv[1] || '.')]); else app.setAsDefaultProtocolClient('bonthclient'); } catch {}
 let pendingWebLogin = null, uiReady = false;
 function webLink(argv) {

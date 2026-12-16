@@ -214,7 +214,7 @@ function lookOf(k) {
 
 // ---------- http ----------
 const readBody = req => new Promise((ok, bad) => { let raw = ''; req.on('data', d => { raw += d; if (raw.length > 1500000) { bad(new Error('grande')); req.destroy(); } }); req.on('end', () => ok(raw)); req.on('error', bad); });
-// Sesiones de la web (bonthclient.live): duran 30 dias y se guardan (solo el hash del token) para que no se pierdan cuando Render reinicia.
+// Sesiones de la web (bonthclient.site): duran 30 dias y se guardan (solo el hash del token) para que no se pierdan cuando Render reinicia.
 const WEB_TTL = 30 * 864e5;
 const hashTok = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 function webSession(token) {
@@ -232,7 +232,7 @@ const authed = req => {
 // Inicio de sesion en la web con el launcher: la web pide un codigo, el launcher lo confirma con su sesion y la web recoge su token.
 const webLogins = new Map(); // codigo -> { at, token?, name? }
 // Web: solo estos sitios pueden llamar al servidor desde el navegador (CORS)
-const ORIGINS = /^https:\/\/((www\.)?bonthclient\.live|([a-z0-9-]+\.)?bonthclient[a-z0-9-]*\.(pages\.dev|netlify\.app))$|^https:\/\/juanitxx\.github\.io$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const ORIGINS = /^https:\/\/((www\.)?bonthclient\.(site|live)|([a-z0-9-]+\.)?bonthclient[a-z0-9-]*\.(pages\.dev|netlify\.app))$|^https:\/\/juanitxx\.github\.io$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 function limited(name) { const k = key(name), now = Date.now(); let r = rate.get(k); if (!r || now - r.at > 60000) r = { n: 0, at: now }; r.n++; rate.set(k, r); return r.n > 90; }
 
 http.createServer(async (req, res) => {

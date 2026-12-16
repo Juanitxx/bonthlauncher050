@@ -439,7 +439,7 @@ function addFriend() {
   d.append(el('p', { className: 'muted', textContent: t('fr.addHelp') }), inp, el('div', { className: 'row end' }, el('button', { className: 'soft', textContent: t('cancel'), onclick: () => d.close() }), el('button', { className: 'primary', textContent: t('fr.send'), onclick: send })));
   d.showModal(); inp.focus();
 }
-// =================== Iniciar sesion en la web (bonthclient.live) con el launcher ===================
+// =================== Iniciar sesion en la web (bonthclient.site) con el launcher ===================
 function webLoginAsk(code) {
   if (!code) return;
   document.querySelectorAll('.webLoginDlg').forEach(x => x.close());
