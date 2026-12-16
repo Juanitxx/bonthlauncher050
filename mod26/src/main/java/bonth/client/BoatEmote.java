@@ -206,7 +206,6 @@ public final class BoatEmote {
         m.rightLeg.z -= (float) (1.0 * sit); m.leftLeg.z -= (float) (1.0 * sit);
         if (p == Minecraft.getInstance().player && !handNow && firstPerson()) hide(m); // primera persona: solo bote y piernas
     }
-    }
 
     // ---------------------------------------------------------------- el bote (modelo de Minecraft con su textura)
     /** Donde dibujar: el mismo hueco que los cosmeticos (CosmeticsRender), con la textura del bote. */

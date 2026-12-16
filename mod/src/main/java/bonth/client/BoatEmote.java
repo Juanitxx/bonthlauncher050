@@ -227,7 +227,6 @@ public final class BoatEmote {
         // primera persona: solo bote y piernas (la camara esta en la cabeza); la mano de primera persona no
         if (p == MinecraftClient.getInstance().player && !handNow && firstPerson()) hide(m);
     }
-    }
 
     // ---------------------------------------------------------------- el bote (modelo de Minecraft con su textura)
     /** Donde dibujar: el mismo hueco que los cosmeticos (CosmeticsRender), con la textura del bote. */
