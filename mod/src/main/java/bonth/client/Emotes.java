@@ -109,6 +109,7 @@ public class Emotes {
     /** Se llama justo despues de que Minecraft coloque el modelo del jugador. */
     public static void apply(AbstractClientPlayerEntity p, PlayerEntityModel m) {
         BoatEmote.unhide(m); // el bote en primera persona esconde partes: vuelven a verse en cada cuadro
+        if (BoatEmote.handNow) return; // la mano de primera persona: tal cual la pone Minecraft
         FreeLook.headFix(p, m);
         Active a = of(p);
         if (a == null) return;

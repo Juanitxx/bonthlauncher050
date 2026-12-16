@@ -106,32 +106,53 @@ public final class BoatEmote {
     /** Despues de cada tick: el bote (y el cuerpo) miran hacia donde miras, para conducir con el raton. */
     public static void postTick(MinecraftClient mc) {
         if (!Emotes.boatLocal() || mc.player == null) return;
-        mc.player.bodyYaw = mc.player.getYaw();
+        mc.player.bodyYaw = mc.player.getYaw(); mc.player.headYaw = mc.player.getYaw();
         if (mc.player.isSprinting()) mc.player.setSprinting(false);
     }
 
     // ---------------------------------------------------------------- primera persona
     /** Mi bote en primera persona: Minecraft dibuja mi cuerpo (BoatCameraMixin) pero sin cabeza, torso ni brazos;
      *  asi al mirar hacia abajo se ven el bote, los remos y las piernas sentadas. */
+    /** Cada cuadro: el cuerpo (y el bote) siguen al raton aunque no haya tick todavia. */
+    static void frameYaw() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        try { if (mc.player != null && Emotes.boatLocal()) { mc.player.bodyYaw = mc.player.getYaw(); mc.player.headYaw = mc.player.getYaw(); } } catch (Throwable ignored) { }
+    }
+
     public static boolean firstPerson() {
         MinecraftClient mc = MinecraftClient.getInstance();
         try { return Emotes.boatLocal() && mc.player != null && mc.options.getPerspective().isFirstPerson(); }
         catch (Throwable t) { return false; }
     }
-    private static boolean hidden;
-    /** Cuadro actual (lo sube el HUD) y en que cuadro se escondio el cuerpo: la segunda pose del mismo cuadro es la de
-     *  las manos en primera persona (en algunas versiones Minecraft la pide aparte) y esa no se esconde. */
-    static int frame;
-    private static int hidFrame = -1;
-    private static long hidAt;
-    /** Se esta dibujando mi cuerpo en primera persona con el bote: casco, item en la mano y capa no se dibujan (BoatFeatureMixin). */
+    /** Modelo al que le escondi partes (null = ninguno) y como estaban: se devuelven tal cual, sea cual sea el modelo que se pose despues
+     *  (los jugadores con brazos delgados usan otro modelo; antes eso dejaba mi cabeza escondida para siempre). */
+    private static PlayerEntityModel hidModel;
+    private static final boolean[] WAS = new boolean[8];
+    /** Minecraft esta dibujando la mano de primera persona (BoatHandMixin): esa no se esconde ni se mueve. */
+    public static boolean handNow;
+    /** Se esta dibujando mi cuerpo en primera persona con el bote: casco, item en la mano y capa no se dibujan (Boat*Mixin). */
     public static boolean fpNow;
 
-    /** Antes de cada pose: si escondi partes del cuerpo en primera persona, vuelven a verse. */
-    static void unhide(PlayerEntityModel m) {
-        if (!hidden) return;
-        hidden = false;
-        m.head.visible = true; m.body.visible = true; m.rightArm.visible = true; m.leftArm.visible = true;
+    private static ModelPart[] parts(PlayerEntityModel m) {
+        return new ModelPart[]{m.head, m.hat, m.body, m.jacket, m.rightArm, m.leftArm, m.rightSleeve, m.leftSleeve};
+    }
+
+    /** Si escondi partes del cuerpo en primera persona, vuelven a verse (antes de cada pose y antes de la mano). */
+    public static void unhide(PlayerEntityModel any) {
+        PlayerEntityModel m = hidModel;
+        if (m == null) return;
+        hidModel = null;
+        ModelPart[] ps = parts(m);
+        for (int i = 0; i < ps.length; i++) ps[i].visible = WAS[i];
+    }
+
+    private static void hide(PlayerEntityModel m) {
+        if (hidModel != null && hidModel != m) unhide(null);
+        ModelPart[] ps = parts(m);
+        if (hidModel == null) for (int i = 0; i < ps.length; i++) WAS[i] = ps[i].visible;
+        hidModel = m;
+        for (ModelPart pt : ps) pt.visible = false;
+        fpNow = true;
     }
 
     // ---------------------------------------------------------------- estado visual por jugador
@@ -203,13 +224,9 @@ public final class BoatEmote {
         Compat.shift(m.rightArm, dy, 0f); Compat.shift(m.leftArm, dy, 0f);
         // sentado, las piernas salen de la cadera hacia delante (como en el bote de Minecraft)
         Compat.shift(m.rightLeg, dy, (float) -sit); Compat.shift(m.leftLeg, dy, (float) -sit);
-        long nowNs = System.nanoTime();
-        if (p == MinecraftClient.getInstance().player && firstPerson() && (frame != hidFrame || nowNs - hidAt > 30_000_000L)) { // primera persona: solo bote y piernas (la camara esta en la cabeza)
-            hidFrame = frame; hidAt = nowNs;
-            hidden = true; fpNow = true;
-            m.head.visible = false; m.hat.visible = false; m.body.visible = false; m.jacket.visible = false;
-            m.rightArm.visible = false; m.leftArm.visible = false; m.rightSleeve.visible = false; m.leftSleeve.visible = false;
-        }
+        // primera persona: solo bote y piernas (la camara esta en la cabeza); la mano de primera persona no
+        if (p == MinecraftClient.getInstance().player && !handNow && firstPerson()) hide(m);
+    }
     }
 
     // ---------------------------------------------------------------- el bote (modelo de Minecraft con su textura)

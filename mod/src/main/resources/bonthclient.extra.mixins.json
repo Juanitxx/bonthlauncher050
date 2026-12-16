@@ -8,6 +8,7 @@
     "OptionsSaveMixin",
     "BoatStepMixin",
     "BoatCameraMixin",
+    "BoatHandMixin",
     "BoatArmorMixin",
     "BoatHeldMixin",
     "BoatHeadMixin",

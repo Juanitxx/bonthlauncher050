@@ -92,7 +92,7 @@ public final class BoatEmote {
     /** Despues de cada tick: el bote (y el cuerpo) miran hacia donde miras, para conducir con el raton. */
     public static void postTick(Minecraft mc) {
         if (!Emotes.boatLocal() || mc.player == null) return;
-        mc.player.yBodyRot = mc.player.getYRot();
+        mc.player.yBodyRot = mc.player.getYRot(); mc.player.yHeadRot = mc.player.getYRot();
         if (mc.player.isSprinting()) mc.player.setSprinting(false);
     }
 
@@ -102,16 +102,37 @@ public final class BoatEmote {
         try { Minecraft mc = Minecraft.getInstance(); Object c; return Emotes.boatLocal() && mc.player != null && (c = camera(mc)) != null && "FIRST_PERSON".equals(c.toString()); }
         catch (Throwable t) { return false; }
     }
-    private static boolean hidden;
-    static int frame;
-    private static int hidFrame = -1;
-    private static long hidAt;
+    /** Modelo al que le escondi partes y como estaban: se devuelven tal cual aunque se pose otro modelo (brazos delgados). */
+    private static PlayerModel hidModel;
+    private static final boolean[] WAS = new boolean[8];
+    /** Minecraft dibuja la mano de primera persona (BoatHandMixin): no se esconde ni se mueve. */
+    public static boolean handNow;
     public static boolean fpNow;
 
-    static void unhide(PlayerModel m) {
-        if (!hidden) return;
-        hidden = false;
-        m.head.visible = true; m.body.visible = true; m.rightArm.visible = true; m.leftArm.visible = true;
+    private static net.minecraft.client.model.geom.ModelPart[] parts(PlayerModel m) {
+        return new net.minecraft.client.model.geom.ModelPart[]{m.head, m.hat, m.body, m.jacket, m.rightArm, m.leftArm, m.rightSleeve, m.leftSleeve};
+    }
+
+    public static void unhide(PlayerModel any) {
+        PlayerModel m = hidModel;
+        if (m == null) return;
+        hidModel = null;
+        var ps = parts(m);
+        for (int i = 0; i < ps.length; i++) ps[i].visible = WAS[i];
+    }
+
+    private static void hide(PlayerModel m) {
+        if (hidModel != null && hidModel != m) unhide(null);
+        var ps = parts(m);
+        if (hidModel == null) for (int i = 0; i < ps.length; i++) WAS[i] = ps[i].visible;
+        hidModel = m;
+        for (var pt : ps) pt.visible = false;
+        fpNow = true;
+    }
+
+    /** Cada cuadro: el cuerpo (y el bote) siguen al raton aunque no haya tick todavia. */
+    static void frameYaw() {
+        try { Minecraft mc = Minecraft.getInstance(); if (mc.player != null && Emotes.boatLocal()) { mc.player.yBodyRot = mc.player.getYRot(); mc.player.yHeadRot = mc.player.getYRot(); } } catch (Throwable ignored) { }
     }
 
     // ---------------------------------------------------------------- estado visual por jugador
@@ -183,13 +204,8 @@ public final class BoatEmote {
         m.rightLeg.y += dy; m.leftLeg.y += dy;
         // sentado, las piernas salen de la cadera hacia delante (como en el bote de Minecraft)
         m.rightLeg.z -= (float) (1.0 * sit); m.leftLeg.z -= (float) (1.0 * sit);
-        long nowNs = System.nanoTime();
-        if (p == Minecraft.getInstance().player && firstPerson() && (frame != hidFrame || nowNs - hidAt > 30_000_000L)) { // primera persona: solo bote y piernas
-            hidFrame = frame; hidAt = nowNs;
-            hidden = true; fpNow = true;
-            m.head.visible = false; m.hat.visible = false; m.body.visible = false; m.jacket.visible = false;
-            m.rightArm.visible = false; m.leftArm.visible = false; m.rightSleeve.visible = false; m.leftSleeve.visible = false;
-        }
+        if (p == Minecraft.getInstance().player && !handNow && firstPerson()) hide(m); // primera persona: solo bote y piernas
+    }
     }
 
     // ---------------------------------------------------------------- el bote (modelo de Minecraft con su textura)

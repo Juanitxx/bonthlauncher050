@@ -10,6 +10,7 @@
     "OptionsSaveMixin",
     "BoatStepMixin",
     "BoatCameraMixin",
+    "BoatHandMixin",
     "BoatFeatureMixin",
     "ChatLimitMixin",
     "HeldItemAnimMixin",

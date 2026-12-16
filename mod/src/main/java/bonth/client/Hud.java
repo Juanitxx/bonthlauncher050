@@ -35,7 +35,7 @@ public class Hud {
     }
 
     public static void render(DrawContext c) {
-        BoatEmote.frame++; // un cuadro mas (para el bote en primera persona)
+        BoatEmote.frameYaw(); // el bote mira hacia donde miras, tambien entre ticks
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null) return;
         try { MotionBlur.frame(mc); } catch (Throwable t) { }
