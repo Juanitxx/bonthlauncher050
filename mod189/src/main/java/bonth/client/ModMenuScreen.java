@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.DoubleConsumer;
 
 /** Menu de mods (desde Shift derecho): perfiles, filtros, tarjetas con opciones y ajustes. Igual que en las otras versiones. */
 public class ModMenuScreen extends BScreen {

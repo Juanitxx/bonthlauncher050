@@ -32,13 +32,13 @@ public class WaypointScreen extends PanelScreen {
         boolean on = Module.WAYPOINTS.on();
         button(mx, my, PW - 200, 34, 160, 18, on ? "MOSTRAR EN EL MUNDO: SI" : "MOSTRAR EN EL MUNDO: NO", on ? 0xFF2BAA5E : 0xFFC0394D, () -> Module.WAYPOINTS.state().enabled = !Module.WAYPOINTS.state().enabled);
         // Waypoints por dimension (como en Lunar): Todos / Overworld / Nether / End, con cuantos hay en cada una
-        int dx = 12;
+        int chipX = 12;
         for (int d = 0; d < DIMS.length; d++) {
             final int fd = d;
             String lab = Tr.t(DIMS[d]) + " (" + countDim(d) + ")";
             int bw = Draw.width(lab) + 16;
-            button(mx, my, dx, 58, bw, 18, lab, dimFilter == d ? Draw.alpha(Config.color(), 0xE0) : 0xFF23273A, () -> { dimFilter = fd; scroll = 0; });
-            dx += bw + 5;
+            button(mx, my, chipX, 58, bw, 18, lab, dimFilter == d ? Draw.alpha(Config.color(), 0xE0) : 0xFF23273A, () -> { dimFilter = fd; scroll = 0; });
+            chipX += bw + 5;
         }
         int top = 84, rowH = 26, content = shownCount() * rowH;
         scroll = contentClamp(content, BOTTOM - top);

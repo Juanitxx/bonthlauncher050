@@ -74,12 +74,26 @@ public final class Pvp {
     private static void blockhit(Minecraft mc) {
         if (!Module.ANIM17.on() || !Module.ANIM17.flag("blockhit") || Bonth26.screen(mc) != null) return;
         if (!mc.player.isUsingItem() || !R26.down(R26.field(mc.options, "keyAttack"))) return;
-        if (!mc.player.swinging || mc.player.swingTime >= 3 || mc.player.swingTime < 0) {
-            mc.player.swingTime = -1;
-            mc.player.swinging = true;
-            mc.player.swingingArm = net.minecraft.world.InteractionHand.MAIN_HAND;
+        // los campos del brazo no son publicos en 26.x: se cambian por reflexion (si no existen, no pasa nada)
+        Object sw = getF(mc.player, "swinging"), st = getF(mc.player, "swingTime");
+        int time = st instanceof Integer ? (Integer) st : 0;
+        if (!Boolean.TRUE.equals(sw) || time >= 3 || time < 0) {
+            setF(mc.player, "swingTime", -1);
+            setF(mc.player, "swinging", true);
+            setF(mc.player, "swingingArm", net.minecraft.world.InteractionHand.MAIN_HAND);
         }
     }
+
+    private static java.lang.reflect.Field findF(Object o, String name) {
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) {
+            try { java.lang.reflect.Field f = c.getDeclaredField(name); f.setAccessible(true); return f; } catch (Throwable ignored) { }
+        }
+        return null;
+    }
+    private static Object getF(Object o, String name) { try { java.lang.reflect.Field f = findF(o, name); return f == null ? null : f.get(o); } catch (Throwable t) { return null; } }
+    private static void setF(Object o, String name, Object v) { try { java.lang.reflect.Field f = findF(o, name); if (f != null) f.set(o, v); } catch (Throwable ignored) { } }
+    /** Recalcula el tamano de la GUI (el nombre del metodo cambia entre versiones). */
+    private static void resize(Minecraft mc) { if (!R26.invoke(mc, "resizeDisplay")) R26.invoke(mc, "resizeGui"); }
 
     // ---------- Fog Changer ----------
     public static float fogDistance(float d) {
@@ -98,12 +112,12 @@ public final class Pvp {
         if (inv && want > 0 && !invScaled) {
             Integer mine = mc.options.guiScale().get();
             mc.options.guiScale().set(want);
-            mc.resizeDisplay();
+            resize(mc);
             mc.options.guiScale().set(mine);
             invScaled = true;
         } else if (invScaled && (!inv || want <= 0)) {
             invScaled = false;
-            mc.resizeDisplay();
+            resize(mc);
         }
     }
 
