@@ -17,7 +17,7 @@ const PARTS = Object.keys(PIVOT);
 const customEmotes = [];
 const KEEP_EMOTES = new Set(['tiritar', 'campanas', 'jojojo', 'regalo', 'muneco', 'villancico', 'patinaje', 'trineo', 'sesenta-siete', 'scooba', 'twerk', 'jamal']); // el resto se quito del catalogo (tambien si aun esta en el servidor)
 // Los emotes viejos se quitaron del cliente entero (dic 2026). Solo quedan los nuevos de esta lista (el resto sigue fuera).
-const ACTIVE_EMOTES = new Set(['bote', 'jamal']); // jamal = Brazil Dance (300 monedas en la tienda)
+const ACTIVE_EMOTES = new Set(['bote', 'jamal', 'scooba']); // jamal = Brazil Dance, scooba = Scuba (300 monedas cada uno en la tienda)
 const allEmotes = () => EMOTES.filter(e => ACTIVE_EMOTES.has(e.id));
 function setCustomEmotes(list) { customEmotes.length = 0; customEmotes.push(...list); }
 
@@ -571,7 +571,7 @@ end)
 `);
   if (list.length) {
     const data = list.map(e => {
-      const parts = Object.entries(e.parts).map(([k, v]) => `${k}={${v.map(track).join(',')}}`).join(',');
+      const parts = Object.entries(e.parts).filter(([k]) => PARTS.includes(k)).map(([k, v]) => `${k}={${v.map(track).join(',')}}`).join(',');
       return `  {name="${e.name}",item="${e.item}",dur=${e.dur},loop=${e.loop},parts={${parts}}}`;
     }).join(',\n');
     out.push(`local EMOTES = {\n${data}\n}

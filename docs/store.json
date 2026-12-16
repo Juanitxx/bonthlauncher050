@@ -79,7 +79,8 @@
   "capa-egirl-carry": 0
  },
  "emotes": {
-  "jamal": 300
+  "jamal": 300,
+  "scooba": 300
  },
  "bundles": [
   {
@@ -118,6 +119,7 @@
    "name_pt": "Novidades",
    "ids": [
     "jamal",
+    "scooba",
     "capa-midnight-dreams",
     "capa-angel-sakura",
     "capa-tarde-sakura",

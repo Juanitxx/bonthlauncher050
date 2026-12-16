@@ -7,12 +7,25 @@
   const B = (part, f, t, color) => ({ part, from: f, to: t, color });
   // Muneco para las vistas previas de cosmeticos y emotes: todo blanco (como un maniqui), asi se ve bien cualquier cosmetico.
   const W1 = '#f4f4f7', W2 = '#e9eaef', W3 = '#dedfe6';
+  // Codos y rodillas: brazos y piernas van en dos mitades; la de abajo (seg 1) gira en el codo / la rodilla
+  // con las pistas RightForearm / LeftForearm / RightShin / LeftShin del emote.
+  const JOINT = { RightArm: [6, 18, 0, 'RightForearm'], LeftArm: [-6, 18, 0, 'LeftForearm'], RightLeg: [2, 6, 0, 'RightShin'], LeftLeg: [-2, 6, 0, 'LeftShin'] };
+  const halves = b => {
+    const j = JOINT[b.part]; if (!j) return [b];
+    const lo = Math.min(b.from[1], b.to[1]), hi = Math.max(b.from[1], b.to[1]);
+    if (!(lo < j[1] - 0.01 && hi > j[1] + 0.01)) return [{ ...b, seg: (lo + hi) / 2 < j[1] ? 1 : 0 }];
+    const cut = j[1] + (b.over ? 0 : 0);
+    // la mitad de abajo sube 1 px dentro de la de arriba (un poco mas fina): al doblar no se abre hueco en el codo / la rodilla
+    const o = b.over ? 0 : 1, x0 = Math.min(b.from[0], b.to[0]) + 0.03, x1 = Math.max(b.from[0], b.to[0]) - 0.03, z0 = Math.min(b.from[2], b.to[2]) + 0.03, z1 = Math.max(b.from[2], b.to[2]) - 0.03;
+    return [{ ...b, from: [b.from[0], cut, b.from[2]], to: [b.to[0], hi, b.to[2]], seg: 0, half: 'up' }, { ...b, from: [x0, lo, z0], to: [x1, Math.min(hi, cut + o), z1], seg: 1, half: 'lo' }];
+  };
+  const polySeg = b => { const j = JOINT[b.part]; return j && (b.poly[1] + b.poly[4] + b.poly[7] + b.poly[10]) / 4 < j[1] ? 1 : 0; };
   const MAN = [
     B('Head', [-4, 24, -4], [4, 32, 4], W1),
     B('Body', [-4, 12, -2], [4, 24, 2], W2),
     B('RightArm', [4, 12, -2], [8, 24, 2], W1), B('LeftArm', [-8, 12, -2], [-4, 24, 2], W1),
     B('RightLeg', [0, 0, -2], [4, 12, 2], W3), B('LeftLeg', [-4, 0, -2], [0, 12, 2], W3)
-  ];
+  ].flatMap(halves);
   // Muneco con la skin de la cuenta (UV estandar de 64x64; las skins viejas de 64x32 usan el brazo/pierna derechos en ambos lados).
   let SK = null;
   // Skin slim: el brazo mide 3 px, asi que lo que va en el brazo se acerca 1 px por fuera (igual que en el juego).
@@ -36,10 +49,11 @@
     ];
     if (!legacy) out.push(mk('Body', [-4, 12, -2, 4, 24, 2], T(16, 32, 8, 12, 4), 0.25), mk('RightArm', [4, 12, -2, 4 + aw, 24, 2], T(40, 32, aw, 12, 4), 0.25),
       mk('LeftArm', [-4 - aw, 12, -2, -4, 24, 2], T(48, 48, aw, 12, 4), 0.25), mk('RightLeg', [0, 0, -2, 4, 12, 2], T(0, 32, 4, 12, 4), 0.25), mk('LeftLeg', [-4, 0, -2, 0, 12, 2], T(0, 48, 4, 12, 4), 0.25));
-    return out;
+    return out.flatMap(halves);
   }
   // Rectangulo de textura de cada cara (mismo orden que FACES: frente, atras, -x, +x, arriba, abajo).
-  const texRect = (t, fi) => [[t.u + t.d, t.v + t.d, t.w, t.h], [t.u + 2 * t.d + t.w, t.v + t.d, t.w, t.h], [t.u + t.d + t.w, t.v + t.d, t.d, t.h], [t.u, t.v + t.d, t.d, t.h], [t.u + t.d, t.v, t.w, t.d], [t.u + t.d + t.w, t.v, t.w, t.d]][fi];
+  const texRect = (t, fi, half) => { const r = texRect0(t, fi); if (!half || fi > 3) return r; const h = r[3] / 2; return [r[0], r[1] + (half === 'lo' ? h : 0), r[2], h]; };
+  const texRect0 = (t, fi) => [[t.u + t.d, t.v + t.d, t.w, t.h], [t.u + 2 * t.d + t.w, t.v + t.d, t.w, t.h], [t.u + t.d + t.w, t.v + t.d, t.d, t.h], [t.u, t.v + t.d, t.d, t.h], [t.u + t.d, t.v, t.w, t.d], [t.u + t.d + t.w, t.v, t.w, t.d]][fi];
   const FACES = [
     { n: [0, 0, -1], v: b => [[b[0], b[1], b[2]], [b[3], b[1], b[2]], [b[3], b[4], b[2]], [b[0], b[4], b[2]]] },
     { n: [0, 0, 1], v: b => [[b[3], b[1], b[5]], [b[0], b[1], b[5]], [b[0], b[4], b[5]], [b[3], b[4], b[5]]] },
@@ -126,14 +140,15 @@
       const { c, g } = this, W = c.width, H = c.height;
       g.clearRect(0, 0, W, H);
       const pose = emotePose(this.emote, t) || {};
-      const boxes = [...(this.mannequin ? (SK ? SK.man : MAN).filter(b => !this.headOnly || b.part === 'Head') : []), ...this.items.flatMap(i => (i.cubes || []).map(q => i.slot === 'cape' ? { ...slimFit(q), cl: 1 } : slimFit(q)))];
+      const boxes = [...(this.mannequin ? (SK ? SK.man : MAN).filter(b => !this.headOnly || b.part === 'Head') : []), ...this.items.flatMap(i => (i.cubes || []).flatMap(q => i.slot === 'cape' ? [{ ...slimFit(q), cl: 1 }] : (q.poly ? [q] : halves(slimFit(q)))))];
       const k = H / this.focus.size, cam = 90, faces = [];
       // Las capas cuelgan inclinadas hacia atras desde los hombros (mas separadas abajo), con un vaiven suave; en un emote se levantan mas.
       const capeA = (9 + (this.emote ? 7 : 0) + 1.6 * Math.sin(t * 1.7)) * D2R, cs = Math.cos(capeA), sn = Math.sin(capeA);
       const capeRot = v => { const dy = v[1] - 24, dz = v[2] - 2; return [v[0], 24 + dy * cs + dz * sn, 2 + dz * cs - dy * sn]; };
-      const place = (v, part, cl) => {
+      const place = (v, part, cl, seg) => {
         if (cl) v = capeRot(v);
         const p = pose[part];
+        if (seg && JOINT[part]) { const j = JOINT[part], q = pose[j[3]]; if (q) { v = [v[0] - j[0], v[1] - j[1], v[2] - j[2]]; v = rz(ry(rx(v, -q[0] * D2R), -q[1] * D2R), q[2] * D2R); v = [v[0] + j[0], v[1] + j[1], v[2] + j[2]]; } }
         if (p) { const pv = PIV[part]; v = [v[0] - pv[0], v[1] - pv[1], v[2] - pv[2]]; v = rz(ry(rx(v, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); v = [v[0] + pv[0], v[1] + pv[1], v[2] + pv[2]]; }
         return v;
       };
@@ -141,13 +156,13 @@
       const wA = (9 + 7 * Math.sin(t * 2.3)) * D2R;
       const wing = (v, sd) => { const a = sd * wA, dx = v[0] - sd, dz = v[2] - 2.2; return [sd + dx * Math.cos(a) - dz * Math.sin(a), v[1], 2.2 + dx * Math.sin(a) + dz * Math.cos(a)]; };
       const view = (v) => { v = [v[0], v[1] - this.focus.cy, v[2]]; return rx(ry(v, this.yaw), this.pitch); };
-      const viewN = (n, part) => { const p = pose[part]; if (p) n = rz(ry(rx(n, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); return rx(ry(n, this.yaw), this.pitch); };
+      const viewN = (n, part, seg) => { const p = pose[part]; if (seg && JOINT[part]) { const q = pose[JOINT[part][3]]; if (q) n = rz(ry(rx(n, -q[0] * D2R), -q[1] * D2R), q[2] * D2R); } if (p) n = rz(ry(rx(n, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); return rx(ry(n, this.yaw), this.pitch); };
       for (const b of boxes) {
         if (b.poly) { // malla lisa: cuadrilatero con degradado de color por vertice
           if (b.an > 1 && b.af !== Math.floor(now / (b.ad || 125)) % b.an) continue; // animada: solo el cuadro actual
           const ang = (b.spin || 0) * (now / 1000) * D2R, bobY = (b.bob || b.b || 0) * Math.sin(now / 1000 * 2.618);
           const sd = b.wing ? (b.poly[0] + b.poly[3] + b.poly[6] + b.poly[9] >= 0 ? 1 : -1) : 0;
-          const q = [0, 1, 2, 3].map(i => { let v = [b.poly[i * 3], b.poly[i * 3 + 1], b.poly[i * 3 + 2]]; if (sd) v = wing(v, sd); if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part, b.cl)); });
+          const q = [0, 1, 2, 3].map(i => { let v = [b.poly[i * 3], b.poly[i * 3 + 1], b.poly[i * 3 + 2]]; if (sd) v = wing(v, sd); if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part, b.cl, polySeg(b))); });
           const e1 = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]], e2 = [q[3][0] - q[0][0], q[3][1] - q[0][1], q[3][2] - q[0][2]];
           faces.push({ vs: q, z: (q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4, late: 0, light: 1, rect: null, grad: b.pc.map(hex), fill: null, e1, e2, cl: b.cl });
           continue;
@@ -162,13 +177,13 @@
         for (let fi = 0; fi < 6; fi++) {
           if (b.m && (b.m & (1 << [0, 1, 2, 3, 5, 4][fi]))) continue; // cara tapada por otra caja (modelos detallados)
           const f = FACES[fi];
-          const vs = f.v(bb).map(v => { if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part, b.cl)); });
-          const n = viewN(ang ? ry(f.n, ang) : f.n, b.part);
+          const vs = f.v(bb).map(v => { if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part, b.cl, b.seg)); });
+          const n = viewN(ang ? ry(f.n, ang) : f.n, b.part, b.seg);
           const cx = (vs[0][0] + vs[2][0]) / 2, cy = (vs[0][1] + vs[2][1]) / 2, cz = (vs[0][2] + vs[2][2]) / 2;
           if (n[0] * (0 - cx) + n[1] * (0 - cy) + n[2] * (-cam - cz) <= 0) continue; // cara que mira hacia otro lado
           const light = 0.5 + 0.5 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
           const ci = b.img && fi === 1 ? capeImg(b.img) : null;
-          faces.push({ vs, z: cz - late * 0.45 - (b.over ? 0.6 : 0), late, light, ci, cf: ci ? Math.floor(now / ci.ms) % ci.n : 0, rect: b.tex && SK ? texRect(b.tex, fi) : null, fill: `rgb(${col.map(x => Math.round(x * light)).join(',')})` });
+          faces.push({ vs, z: cz - late * 0.45 - (b.over ? 0.6 : 0), late, light, ci, cf: ci ? Math.floor(now / ci.ms) % ci.n : 0, rect: b.tex && SK ? texRect(b.tex, fi, b.half) : null, fill: `rgb(${col.map(x => Math.round(x * light)).join(',')})` });
         }
       }
       // ---- Dibujo con buffer de profundidad: cada pixel muestra lo que de verdad esta mas cerca, asi que las texturas
