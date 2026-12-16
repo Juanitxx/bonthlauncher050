@@ -482,7 +482,7 @@ public class Tr {
         {"VER", "VIEW", "VER"},
         {"EDITAR", "EDIT", "EDITAR"},
         {"GUARDAR", "SAVE", "SALVAR"},
-        {"Tu saturacion pintada en dorado sobre los muslos de la comida", "Your saturation painted gold over the food drumsticks", "Sua saturação pintada de dourado sobre as coxas da comida"},
+        {"Tu saturacion como una linea dorada en el borde de los muslos de la comida", "Your saturation as a gold line around the food drumsticks", "Sua saturação como uma linha dourada na borda das coxas da comida"},
         {"Tu FOV exacto: uno normal y otro al correr, con Speed o volando", "Your exact FOV: one normal and others for sprinting, Speed or flying", "Seu FOV exato: um normal e outros ao correr, com Velocidade ou voando"},
         {"FOV normal", "Normal FOV", "FOV normal"},
         {"FOV corriendo", "Sprinting FOV", "FOV correndo"},

@@ -6,6 +6,8 @@
     "HitboxColorMixin",
     "HitboxColorMixin2",
     "GammaMixin",
+    "GammaOptMixin",
+    "OptionsSaveMixin",
     "ChatLimitMixin",
     "HeldItemAnimMixin",
     "FogMixin",

@@ -702,7 +702,9 @@ for (const it of ITEMS) if (it.slot === 'cape') for (const q of it.cubes || []) 
 // y el borde baja un poco en el centro de cada lado), mas baja delante y mas alta atras. Delante 俺様 en negro, una rama de cerezo rosa en cada lado y atras un sello rojo con 自我 ("ego") y dos cintas
 // largas que cuelgan y se mecen (como la de Lunar). Todo con cuadrilateros lisos; el texto y el cerezo son pixeles.
 {
-  const A = require('./bandana-art.json'), H = 1.95, AA = 4.62, NE = 5, SLOPE = 0.2, Y0 = 29.45;
+  // AA/NE: la esquina redonda tiene que quedar FUERA de la segunda capa de la skin (cubo de 9x9, esquina en 4.5,4.5),
+  // si no, las esquinas de la capa de la skin atraviesan la bandana. DZ: cuanto se movio la parte de atras.
+  const A = require('./bandana-art.json'), H = 1.95, AA = 4.9, NE = 12, SLOPE = 0.2, Y0 = 29.45, DZ = AA - 4.62;
   const INK = '#0b0b10', WHITE = '#fafafc';
   const r3 = n => Math.round(n * 1000) / 1000;
   const cubes = [], C = (from, to, color, extra = {}) => cubes.push({ part: 'Head', from: from.map(r3), to: to.map(r3), color, ...extra });
@@ -773,7 +775,7 @@ for (const it of ITEMS) if (it.slot === 'cape') for (const q of it.cubes || []) 
   }
   // ---- dos cintas largas que salen de abajo del sello, cuelgan por la nuca y la espalda y se mecen (4 cuadros) ----
   const TOP = yAt(0, AA) + 0.05, BOT = 19.4, STEPS = 9, w = 1.05;
-  const tailZ = y => y > 24 ? 4.25 + Math.max(0, y - 29) * 0.08 : Math.max(2.45, 4.25 - (24 - y) * 0.42);
+  const tailZ = y => y > 24 ? 4.25 + DZ + Math.max(0, y - 29) * 0.08 : Math.max(2.45, 4.25 + DZ - (24 - y) * 0.42);
   for (let fr = 0; fr < 4; fr++) {
     const ext = { af: fr, an: 4, ad: 220 }, ph = fr * Math.PI / 2;
     for (const sd of [-1, 1]) {
@@ -794,7 +796,7 @@ for (const it of ITEMS) if (it.slot === 'cape') for (const q of it.cubes || []) 
     }
   }
   // nudo chiquito donde salen las cintas
-  Q2([[-0.55, TOP + 0.1, 4.32], [0.55, TOP + 0.1, 4.32], [0.5, TOP - 0.5, 4.4], [-0.5, TOP - 0.5, 4.4]], [shade(0.95), shade(0.9), shade(0.85), shade(0.9)]);
+  Q2([[-0.55, TOP + 0.1, 4.32 + DZ], [0.55, TOP + 0.1, 4.32 + DZ], [0.5, TOP - 0.5, 4.4 + DZ], [-0.5, TOP - 0.5, 4.4 + DZ]], [shade(0.95), shade(0.9), shade(0.85), shade(0.9)]);
   ITEMS.push({ id: 'bandana-oresama', slot: 'hat', name: 'Bandana 俺様', cubes, tier: 'premium', excl: true, plus: true,
     tr: { en: { name: 'Bandana 俺様' }, pt: { name: 'Bandana 俺様' } } });
 }

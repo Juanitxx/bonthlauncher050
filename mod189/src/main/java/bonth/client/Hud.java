@@ -312,21 +312,32 @@ public final class Hud {
         return new int[]{w, rows.size() * rowH - 3};
     }
 
-    /** Muslos dorados en la fila de arriba de la comida, como en las otras versiones. */
+    // saturacion: una linea dorada por el borde de cada muslo de la comida (forma del muslo de 9x9)
+    private static final String[] DRUM = {"..##.....", ".#gg#....", "#gggg#...", "#ggggg#..", ".#gggg#..", "..#ggg#..", "...###b##", "......#b#", "......##."};
+    private static final boolean[][] EDGE = drumEdge();
+    // el borde negro del muslo de Minecraft (carne arriba a la izquierda, hueso abajo a la derecha): ahi va la linea dorada
+    private static boolean[][] drumEdge() {
+        boolean[][] e = new boolean[9][9];
+        for (int y = 0; y < 9; y++) for (int x = 0; x < 9; x++) e[y][x] = DRUM[y].charAt(x) == '#';
+        return e;
+    }
+
     private static void saturationBar(Minecraft mc, ScaledResolution sr) {
         if (mc.playerController == null || !mc.playerController.shouldDrawHUD()) return;
         float sat = mc.thePlayer.getFoodStats().getSaturationLevel();
         if (sat <= 0) return;
         int left = sr.getScaledWidth() / 2 + 82, y = sr.getScaledHeight() - 39; // encima de los muslos de la comida
-        GlStateManager.enableBlend();
-        GlStateManager.color(1f, 0.85f, 0.25f, 1f);
-        mc.getTextureManager().bindTexture(Gui.icons);
-        Gui g = new Gui();
         for (int i = 0; i < 10; i++) {
-            float v = sat - i * 2;
-            if (v <= 0) break;
+            float have = sat - i * 2;
+            if (have <= 0) break;
+            int col = (have >= 2 ? 0xFF000000 : 0x90000000) | 0xFFD21F; // media saturacion: la linea mas tenue
             int x = left - i * 8;
-            g.drawTexturedModalRect(x, y, v >= 2 ? 52 : 61, 27, 9, 9);
+            for (int ry = 0; ry < 9; ry++) for (int rx = 0; rx < 9; ) {
+                if (!EDGE[ry][rx]) { rx++; continue; }
+                int e = rx; while (e < 9 && EDGE[ry][e]) e++;
+                Gui.drawRect(x + rx, y + ry, x + e, y + ry + 1, col);
+                rx = e;
+            }
         }
         GlStateManager.color(1f, 1f, 1f, 1f);
     }

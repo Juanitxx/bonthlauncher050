@@ -140,6 +140,7 @@ public class Bonth26 implements ClientModInitializer {
         if (Module.SNEAK.on()) { R26.call(R26.field(mc.options, "keyShift"), "setDown", true); sneaking = true; }
         else if (sneaking) { R26.call(R26.field(mc.options, "keyShift"), "setDown", false); sneaking = false; }
 
+        Bright.on = Module.FULLBRIGHT.on();
         if (Module.FULLBRIGHT.on()) {
             if (!mc.player.hasEffect(MobEffects.NIGHT_VISION)) {
                 mc.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, -1, 0, false, false, false));

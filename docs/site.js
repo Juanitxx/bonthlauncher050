@@ -31,7 +31,17 @@
     st1: ['El Launcher se abre', 'The Launcher opens', 'O Launcher abre'], st2: ['Confírmalo ahí', 'Confirm there', 'Confirme lá'], st3: ['Listo', 'Done', 'Pronto'],
     notOpen: ['¿No se abrió? En el launcher ve a Ajustes → General → "Iniciar sesión en bonthclient.live" y escribe este código:', "Didn't open? In the launcher go to Settings → General → \"Sign in to bonthclient.live\" and type this code:", 'Não abriu? No launcher vá em Ajustes → Geral → "Entrar no bonthclient.live" e digite este código:'],
     openAgain: ['Abrir el launcher otra vez', 'Open the launcher again', 'Abrir o launcher de novo'], cancel: ['Cancelar', 'Cancel', 'Cancelar'],
-    expired: ['El código venció. Vuelve a intentarlo.', 'The code expired. Try again.', 'O código expirou. Tente de novo.'],
+    expired: ['El código venció, te generamos uno nuevo.', 'The code expired, here is a new one.', 'O código expirou, geramos um novo.'],
+    cTitle: ['Vincula con tu <span>código</span>', 'Link with your <span>code</span>', 'Vincule com seu <span>código</span>'],
+    cSub: ['Escribe este código en el launcher para entrar a la web con tu cuenta.', 'Type this code in the launcher to sign in to the website with your account.', 'Digite este código no launcher para entrar no site com sua conta.'],
+    cWake: ['Generando tu código… (si el servidor estaba dormido puede tardar unos segundos)', 'Generating your code… (if the server was asleep it may take a few seconds)', 'Gerando seu código… (se o servidor estava dormindo pode levar alguns segundos)'],
+    c1: ['Abre <b>Bonth Client</b> e inicia sesión con tu cuenta de Microsoft.', 'Open <b>Bonth Client</b> and sign in with your Microsoft account.', 'Abra o <b>Bonth Client</b> e entre com sua conta Microsoft.'],
+    c2: ['Ve a <b>Ajustes → General → Iniciar sesión en bonthclient.live</b>.', 'Go to <b>Settings → General → Sign in to bonthclient.live</b>.', 'Vá em <b>Ajustes → Geral → Entrar no bonthclient.live</b>.'],
+    c3: ['Escribe el código, dale a <b>Vincular</b> y confirma.', 'Type the code, click <b>Link</b> and confirm.', 'Digite o código, clique em <b>Vincular</b> e confirme.'],
+    cWait: ['Esperando a que lo confirmes en el launcher…', 'Waiting for you to confirm in the launcher…', 'Esperando você confirmar no launcher…'],
+    copy: ['Copiar', 'Copy', 'Copiar'], copied: ['Código copiado', 'Code copied', 'Código copiado'],
+    openL: ['Abrir el launcher', 'Open the launcher', 'Abrir o launcher'], newCode: ['Nuevo código', 'New code', 'Novo código'],
+    expiresIn: ['Vence en {0}', 'Expires in {0}', 'Expira em {0}'],
     welcomeBack: ['¡Hola, {0}!', 'Hi, {0}!', 'Olá, {0}!'], offline: ['No se pudo conectar con el servidor. Inténtalo en un momento.', "Couldn't reach the server. Try again in a moment.", 'Não foi possível conectar ao servidor. Tente daqui a pouco.'],
     wTitle: ['Importante: el aviso azul de Windows', 'Important: the blue Windows warning', 'Importante: o aviso azul do Windows'],
     wSS: ['Windows protegió su PC', 'Windows protected your PC', 'O Windows protegeu o computador'],
@@ -144,21 +154,31 @@
         el('p', { className: 'note', textContent: '🔒 ' + t('lNote') }), bottom());
     }
     async function start() {
-      let code;
-      try { code = (await api('/web/login/start', {}, false)).code; } catch { toast(t('offline')); return; }
+      done = false; clearTimeout(poll);
+      left.replaceChildren(el('img', { className: 'logo', src: 'logo.png', alt: '' }), html('h2', { className: 'px' }, t('cTitle')), el('p', { className: 'muted', textContent: t('cWake') }), el('div', { className: 'bar' }));
+      let code, until;
+      try { const j = await api('/web/login/start', {}, false); code = j.code; until = Date.now() + (j.expires || 300000); } catch { if (!done) { toast(t('offline')); first(); } return; }
+      if (done) return;
       const open = () => { location.href = 'bonthclient://login?code=' + code; };
-      left.replaceChildren(el('img', { className: 'logo', src: 'logo.png', alt: '' }), html('h2', { className: 'px' }, t('wait')), el('p', { className: 'muted', textContent: t('waitSub') }), el('div', { className: 'bar' }),
-        el('div', { className: 'lsteps' }, el('div', { className: 'done' }, el('i', { textContent: '✓' }), t('st1')), el('div', { className: 'now' }, el('i', { textContent: '2' }), t('st2')), el('div', {}, el('i', { textContent: '3' }), t('st3'))),
-        el('p', { className: 'note', textContent: t('notOpen') }), el('div', { className: 'code', textContent: code }),
-        el('div', { className: 'row' }, el('button', { className: 'btn soft', textContent: t('openAgain'), onclick: open }), el('button', { className: 'btn soft', textContent: t('cancel'), onclick: () => { done = true; clearTimeout(poll); first(); setTimeout(() => { done = false; }, 0); } })), bottom());
-      open();
+      const left5 = el('small', { className: 'muted' });
+      const copy = el('button', { className: 'btn soft', textContent: t('copy'), onclick: () => { try { navigator.clipboard.writeText(code); toast(t('copied')); } catch {} } });
+      const step = (n, txt) => el('div', {}, el('i', { textContent: n }), html('span', {}, txt));
+      left.replaceChildren(el('img', { className: 'logo', src: 'logo.png', alt: '' }), html('h2', { className: 'px' }, t('cTitle')), el('p', { className: 'muted', textContent: t('cSub') }),
+        el('div', { className: 'codeRow' }, el('div', { className: 'code', textContent: code }), copy), left5,
+        el('div', { className: 'lsteps' }, step('1', t('c1')), step('2', t('c2')), step('3', t('c3'))),
+        el('div', { className: 'waitLn' }, el('div', { className: 'bar' }), el('small', { className: 'muted', textContent: t('cWait') })),
+        el('div', { className: 'row' }, el('button', { className: 'btn soft', textContent: t('openL'), onclick: open }), el('button', { className: 'btn soft', textContent: t('newCode'), onclick: start }), el('button', { className: 'btn soft', textContent: t('cancel'), onclick: () => { done = true; clearTimeout(poll); first(); } })), bottom());
+      const clock = () => { const ms = Math.max(0, until - Date.now()), s = Math.ceil(ms / 1000); left5.textContent = t('expiresIn', Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); };
+      clock();
       const tick = async () => {
         if (done) return;
+        clock();
+        if (Date.now() > until) { toast(t('expired')); start(); return; }
         try {
           const r = await api('/web/login/poll', { code }, false);
-          if (r.status === 'ok') { setToken(r.token); mePromise = null; await loadMe(true); m.close(); toast(t('welcomeBack', r.name)); if (after) after(); return; }
-        } catch (e) { if (e.status === 404) { toast(t('expired')); first(); return; } }
-        poll = setTimeout(tick, 2000);
+          if (r.status === 'ok') { done = true; setToken(r.token); mePromise = null; await loadMe(true); m.close(); toast(t('welcomeBack', r.name)); if (after) after(); return; }
+        } catch (e) { if (e.status === 404) { if (!done) { toast(t('expired')); start(); } return; } }
+        if (!done) poll = setTimeout(tick, 2000);
       };
       poll = setTimeout(tick, 1500);
     }

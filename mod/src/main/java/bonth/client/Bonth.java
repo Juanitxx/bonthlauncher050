@@ -150,6 +150,7 @@ public class Bonth implements ClientModInitializer {
         if (Module.SNEAK.on()) { mc.options.sneakKey.setPressed(true); sneaking = true; }
         else if (sneaking) { mc.options.sneakKey.setPressed(false); sneaking = false; }
 
+        Bright.on = Module.FULLBRIGHT.on();
         if (Module.FULLBRIGHT.on()) {
             if (!mc.player.hasStatusEffect(StatusEffects.NIGHT_VISION)) {
                 mc.player.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, StatusEffectInstance.INFINITE, 0, false, false, false));

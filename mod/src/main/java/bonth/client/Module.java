@@ -18,7 +18,7 @@ public enum Module {
     COMBO("Combo", "Golpes seguidos sin recibir dano", Category.HUD, Items.DIAMOND_SWORD, false, true, 5, 235, false),
     REACH("Alcance", "Distancia de tu ultimo golpe", Category.HUD, Items.BOW, false, true, 5, 253, false),
     PVPINFO("PvP Info", "Combo, CPS y alcance juntos", Category.HUD, Items.IRON_SWORD, false, true, 5, 271, true),
-    SATURATION("Saturacion", "Tu saturacion pintada en dorado sobre los muslos de la comida", Category.HUD, Items.COOKED_BEEF, false, true, 5, 289, true, Opt.toggle("text", "Mostrar tambien el numero", false)),
+    SATURATION("Saturacion", "Tu saturacion como una linea dorada en el borde de los muslos de la comida", Category.HUD, Items.COOKED_BEEF, false, true, 5, 289, true, Opt.toggle("text", "Mostrar tambien el numero", false)),
     ITEMCOUNT("Contador de items", "Cuantos llevas del item en mano", Category.HUD, Items.HOPPER, false, true, 5, 307, false),
     DAYCOUNTER("Dias", "Dia actual del mundo", Category.HUD, Items.SUNFLOWER, false, true, 5, 325, false),
     BIOME("Bioma", "Bioma donde estas", Category.HUD, Items.OAK_SAPLING, false, true, 5, 343, true),

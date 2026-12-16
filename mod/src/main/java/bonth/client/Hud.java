@@ -356,8 +356,15 @@ public class Hud {
         return new int[]{w, rows.size() * rowH - 2};
     }
 
-    // ---------------------------------------------------------------- saturacion como muslo dorado sobre la barra de comida
-    private static final String[] DRUM = {"......##.", "....##gg#", "...#gggg#", "..#ggggg#", ".#gghggg#", ".#ggggg#.", "#b#ggg#..", "bbb#g#...", ".b#####.."};
+    // ---------------------------------------------------------------- saturacion: una linea dorada por el borde de cada muslo de la comida
+    private static final String[] DRUM = {"..##.....", ".#gg#....", "#gggg#...", "#ggggg#..", ".#gggg#..", "..#ggg#..", "...###b##", "......#b#", "......##."};
+    private static final boolean[][] EDGE = drumEdge();
+    // el borde negro del muslo de Minecraft (carne arriba a la izquierda, hueso abajo a la derecha): ahi va la linea dorada
+    private static boolean[][] drumEdge() {
+        boolean[][] e = new boolean[9][9];
+        for (int y = 0; y < 9; y++) for (int x = 0; x < 9; x++) e[y][x] = DRUM[y].charAt(x) == '#';
+        return e;
+    }
 
     private static void saturationBar(DrawContext c, MinecraftClient mc) {
         ClientPlayerEntity p = mc.player;
@@ -369,16 +376,13 @@ public class Hud {
         for (int i = 0; i < 10; i++) {
             float have = sat - i * 2;
             if (have <= 0) break;
-            int a = have >= 2 ? 0xFF : 0x80;
+            int col = Draw.alpha(0xFFD21F, have >= 2 ? 0xFF : 0x90); // media saturacion: la linea mas tenue
             int x = left - i * 8;
-            for (int ry = 0; ry < 9; ry++) {
-                String row = DRUM[ry];
-                for (int rx = 0; rx < 9; ) {
-                    char ch = row.charAt(rx);
-                    int e = rx; while (e < 9 && row.charAt(e) == ch) e++;
-                    if (ch != '.') c.fill(x + rx, y + ry, x + e, y + ry + 1, Draw.alpha(ch == '#' ? 0x5A3B00 : ch == 'g' ? 0xFFC82E : ch == 'h' ? 0xFFF3A8 : 0xF2E8CF, a));
-                    rx = e;
-                }
+            for (int ry = 0; ry < 9; ry++) for (int rx = 0; rx < 9; ) {
+                if (!EDGE[ry][rx]) { rx++; continue; }
+                int e = rx; while (e < 9 && EDGE[ry][e]) e++;
+                c.fill(x + rx, y + ry, x + e, y + ry + 1, col);
+                rx = e;
             }
         }
     }
