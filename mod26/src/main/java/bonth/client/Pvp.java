@@ -282,9 +282,8 @@ public final class Pvp {
 
     private static double fbScale(Minecraft mc, GuiGraphicsExtractor c) {
         try {
-            int[] w = new int[1], h = new int[1];
-            org.lwjgl.glfw.GLFW.glfwGetFramebufferSize(R26.window(mc), w, h);
-            if (w[0] > 0) return w[0] / (double) Math.max(1, c.guiWidth());
+            int[] fb = R26.framebuffer(mc);
+            if (fb[0] > 0) return fb[0] / (double) Math.max(1, c.guiWidth());
         } catch (Throwable t) { }
         return 1;
     }

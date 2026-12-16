@@ -56,8 +56,8 @@ public class Bonth26 implements ClientModInitializer {
         Bonth.mediaPlayKey = reg("Musica: pausar / seguir", InputConstants.UNKNOWN.getValue());
         Bonth.mediaNextKey = reg("Musica: siguiente", InputConstants.UNKNOWN.getValue());
         Bonth.mediaPrevKey = reg("Musica: anterior", InputConstants.UNKNOWN.getValue());
-        Bonth.timeUpKey = reg("Time Changer: subir la hora", org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT);
-        Bonth.timeDownKey = reg("Time Changer: bajar la hora", org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT);
+        Bonth.timeUpKey = reg("Time Changer: subir la hora", 262); // flecha derecha
+        Bonth.timeDownKey = reg("Time Changer: bajar la hora", 263); // flecha izquierda
         System.err.println("[Bonth] Mod 26.x started");
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {

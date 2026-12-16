@@ -187,6 +187,16 @@ final class R26 {
     }
 
     /** Puntero de la ventana de GLFW (handle() en versiones nuevas, getWindow() en otras). */
+    /** Tamano real (en pixeles) de la imagen del juego: {ancho, alto}. Sin GLFW (en 26.x no esta para compilar). */
+    static int[] framebuffer(Object mc) {
+        Object w = call(mc, "getWindow");
+        for (String[] n : new String[][]{{"getWidth", "getHeight"}, {"getFramebufferWidth", "getFramebufferHeight"}}) {
+            Object a = call(w, n[0]), b = call(w, n[1]);
+            if (a instanceof Number x && b instanceof Number y && x.intValue() > 0) return new int[]{x.intValue(), y.intValue()};
+        }
+        return new int[]{0, 0};
+    }
+
     static long window(Object mc) {
         Object w = call(mc, "getWindow");
         for (String n : new String[]{"handle", "getWindow"}) { Object h = call(w, n); if (h instanceof Long l) return l; }

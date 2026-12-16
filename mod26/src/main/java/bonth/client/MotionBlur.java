@@ -25,9 +25,8 @@ public final class MotionBlur {
         public static void frame(Minecraft mc) {
         if (broken) return;
         if (!Module.MOTIONBLUR.on() || mc.level == null) { has = false; return; }
-        int[] fw = new int[1], fh = new int[1];
-        org.lwjgl.glfw.GLFW.glfwGetFramebufferSize(R26.window(mc), fw, fh);
-        int W = fw[0], H = fh[0];
+        int[] fb = R26.framebuffer(mc);
+        int W = fb[0], H = fb[1];
         if (W <= 0 || H <= 0) return;
         float a = (float) Math.min(0.9, Math.max(1, Math.min(9, Module.MOTIONBLUR.num("amount"))) * 0.1);
         int[] st = save();

@@ -435,7 +435,6 @@ public class ModMenuScreen extends BScreen {
             if (vis(y)) keyRow(mx, my, "Abrir este menu", y, BonthMod.menuKey); y += ROW;
             if (vis(y)) keyRow(mx, my, "Rueda de emotes", y, BonthMod.emoteKey); y += ROW;
             for (Module m : Module.values()) {
-                if (!m.usable()) continue;
                 boolean header = false;
                 for (Module.Opt o : m.options) {
                     if (o.kind != Module.Kind.KEY) continue;
