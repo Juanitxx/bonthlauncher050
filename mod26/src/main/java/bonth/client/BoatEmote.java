@@ -86,7 +86,7 @@ public final class BoatEmote {
         if (!Emotes.boatLocal()) { if (grabbed) onStop(mc); return; }
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null) { Emotes.stop(); return; }
-        boolean ui = mc.screen != null; // con el chat abierto las letras no cuentan
+        boolean ui = Bonth26.screen(mc) != null; // con el chat abierto las letras no cuentan
         KeyMapping up = key(mc, "keyUp"), dn = key(mc, "keyDown");
         boolean fw = !ui && down(up), bk = !ui && down(dn);
         boolean cancel = !ui && (down(key(mc, "keyLeft")) || down(key(mc, "keyRight")) || down(key(mc, "keyJump")));

@@ -138,6 +138,8 @@ public class Compat {
     public static String packId(ResourcePackProfile p) { return p.getId(); }
     public static void stackOverlay(DrawContext c, TextRenderer tr, ItemStack s, int x, int y) { c.drawStackOverlay(tr, s, x, y); }
     public static void copy(ModelPart dst, ModelPart src) { dst.copyTransform(src); }
+    /** Mueve el pivote de una parte (emote del bote: el jugador baja para quedar sentado). */
+    public static void shift(ModelPart p, float dy, float dz) { p.originY += dy; p.originZ += dz; }
     public static void applyTransform(ModelPart p, MatrixStack m) { p.applyTransform(m); }
 
     /** Registra una imagen (la skin) como textura para poder dibujarla en los menus. */

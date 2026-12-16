@@ -187,11 +187,11 @@ public final class BoatEmote {
         // salto: sube y baja; al caer queda mas abajo (sentado dentro del bote) con un rebote chiquito
         double y = SEAT * sit - 9 * Math.sin(Math.PI * clamp01((t - 1.15) / 0.45)) + 0.9 * Math.sin(Math.PI * clamp01((t - 1.6) / 0.22));
         float dy = (float) y;
-        m.head.pivotY += dy; m.body.pivotY += dy;
-        m.rightArm.pivotY += dy; m.leftArm.pivotY += dy;
-        m.rightLeg.pivotY += dy; m.leftLeg.pivotY += dy;
+        // (el nombre del pivote cambia entre versiones: pivotY / originY, lo resuelve Compat)
+        Compat.shift(m.head, dy, 0f); Compat.shift(m.body, dy, 0f);
+        Compat.shift(m.rightArm, dy, 0f); Compat.shift(m.leftArm, dy, 0f);
         // sentado, las piernas salen de la cadera hacia delante (como en el bote de Minecraft)
-        m.rightLeg.pivotZ -= (float) (1.0 * sit); m.leftLeg.pivotZ -= (float) (1.0 * sit);
+        Compat.shift(m.rightLeg, dy, (float) -sit); Compat.shift(m.leftLeg, dy, (float) -sit);
     }
 
     // ---------------------------------------------------------------- el bote (modelo de Minecraft con su textura)
