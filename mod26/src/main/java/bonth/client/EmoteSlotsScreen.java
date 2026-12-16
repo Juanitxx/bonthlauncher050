@@ -27,6 +27,8 @@ public class EmoteSlotsScreen extends PanelScreen {
     private final List<int[]> cardRects = new ArrayList<>();
     private final List<String> cardIds = new ArrayList<>();
 
+    @Override protected float maxScale() { return 1.35f; }
+
     public EmoteSlotsScreen(Screen parent) { super("Emotes", "EMOTES", parent); }
 
     private List<Closet.Emo> list() {

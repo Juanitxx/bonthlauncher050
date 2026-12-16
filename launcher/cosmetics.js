@@ -621,7 +621,7 @@ function lookData(equipped, extra, emoteIds, slim) {
     if (item.particle && item.particle.split('+').every(x => PARTICLES.includes(x))) particle = item.particle;
     if (slot === 'cape') cape = true;
     for (const q of item.cubes || []) if (PARTS.includes(q.part)) {
-      if (q.poly) { cubes.push({ p: q.part, v: q.poly, c: q.pc.map(hexOf), ...(slot === 'cape' ? { k: 1 } : q.wing ? { k: 2 } : {}), ...(q.b ? { b: q.b } : {}), ...(q.s ? { s: q.s } : {}) }); continue; }
+      if (q.poly) { cubes.push({ p: q.part, v: q.poly, c: q.pc.map(hexOf), ...(slot === 'cape' ? { k: 1 } : q.wing ? { k: 2 } : {}), ...(q.b ? { b: q.b } : {}), ...(q.s ? { s: q.s } : {}), ...(q.an ? { a: q.af, n: q.an, ...(q.ad ? { d: q.ad } : {}) } : {}) }); continue; }
       const f = q.from.map(r2), t = q.to.map(r2);
       // Skin slim: el brazo mide 3 px en vez de 4, asi que lo que va en el brazo se acerca 1 px por el lado de afuera.
       if (slim && q.part === 'RightArm') t[0] = Math.max(f[0] + 0.4, t[0] - 1);
@@ -699,6 +699,106 @@ for (const it of ITEMS) if (it.slot === 'cape') for (const q of it.cubes || []) 
   ITEMS.length = 0; ITEMS.push(...keep);
   // La Capa Katana Carmesi ya no es secreta: sale en la tienda.
   const k = ITEMS.find(i => i.id === 'capa-katana-carmesi'); if (k) { k.tier = 'premium'; delete k.secret; k.excl = true; }
+}
+// Bandana 俺様 (Bonth+): bandana blanca LISA y curva por los 4 lados (vista desde arriba cada lado se abomba hacia afuera
+// y el borde baja un poco en el centro de cada lado), mas baja delante y mas alta atras. Delante 俺様 en negro, una rama de cerezo rosa en cada lado y atras un sello rojo con 自我 ("ego") y dos cintas
+// largas que cuelgan y se mecen (como la de Lunar). Todo con cuadrilateros lisos; el texto y el cerezo son pixeles.
+{
+  const A = require('./bandana-art.json'), H = 1.95, AA = 4.62, NE = 5, SLOPE = 0.2, Y0 = 29.45;
+  const INK = '#0b0b10', WHITE = '#fafafc';
+  const r3 = n => Math.round(n * 1000) / 1000;
+  const cubes = [], C = (from, to, color, extra = {}) => cubes.push({ part: 'Head', from: from.map(r3), to: to.map(r3), color, ...extra });
+  const shade = (k, hex = 0xfafafc) => '#' + [16, 8, 0].map(sh => Math.min(255, Math.round(((hex >> sh) & 255) * k)).toString(16).padStart(2, '0')).join('');
+  const Q2 = (P, c, extra = {}) => { cubes.push({ part: 'Head', poly: P.flat().map(r3), pc: c, ...extra }); cubes.push({ part: 'Head', poly: [P[3], P[2], P[1], P[0]].flat().map(r3), pc: [c[3], c[2], c[1], c[0]], ...extra }); };
+  // superelipse |x|^n + |z|^n = a^n: lados abombados y esquinas redondas
+  const sp = (t, a) => { const c = Math.cos(t), s2 = Math.sin(t); return [a * Math.sign(c) * Math.abs(c) ** (2 / NE), a * Math.sign(s2) * Math.abs(s2) ** (2 / NE)]; };
+  const sideX = z => (AA ** NE - Math.min(AA ** NE, Math.abs(z) ** NE)) ** (1 / NE), frontZ = x => -sideX(x);
+  // altura del borde de abajo: sube hacia atras y delante baja un poco en el centro (curva)
+  // cada lado (delante, atras, izquierda y derecha) baja un poco en su centro: la tela hace curva en los 4 lados
+  const yAt = (x, z) => { const u = Math.abs(z) >= Math.abs(x) ? x / AA : z / AA; return Y0 + SLOPE * Math.min(1, Math.max(0, (z + AA) / (2 * AA))) - 0.32 * (1 - u * u); };
+  const SEG = 72, ring = a => Array.from({ length: SEG }, (_, i) => sp(-Math.PI / 2 + 2 * Math.PI * i / SEG, a));
+  const out = ring(AA), inn = ring(AA - 0.6);
+  for (let i = 0; i < SEG; i++) {
+    const p = out[i], q = out[(i + 1) % SEG], pi = inn[i], qi = inn[(i + 1) % SEG];
+    const yp = yAt(p[0], p[1]), yq = yAt(q[0], q[1]);
+    // luz: delante mas clara; de arriba a abajo un degradado suave para que se vea redonda
+    const lp = 0.93 + 0.07 * Math.max(0, -p[1] / AA), lq = 0.93 + 0.07 * Math.max(0, -q[1] / AA);
+    Q2([[p[0], yp + H, p[1]], [q[0], yq + H, q[1]], [q[0], yq, q[1]], [p[0], yp, p[1]]], [shade(lp * 1.02), shade(lq * 1.02), shade(lq * 0.86), shade(lp * 0.86)]);
+    Q2([[pi[0], yp + H - 0.04, pi[1]], [qi[0], yq + H - 0.04, qi[1]], [q[0], yq + H, q[1]], [p[0], yp + H, p[1]]], [shade(0.9), shade(0.9), shade(1), shade(1)]);
+    Q2([[p[0], yp, p[1]], [q[0], yq, q[1]], [qi[0], yq + 0.04, qi[1]], [pi[0], yp + 0.04, pi[1]]], [shade(0.78), shade(0.78), shade(0.7), shade(0.7)]);
+  }
+  // ---- pixeles (texto y cerezo): tramos juntados en cajas finas pegadas a la tela curva ----
+  const rects = (mask, y0 = 0, y1 = mask.length, dx = 0, ch = '1') => {
+    const W = mask[0].length, res = [], open = new Map();
+    for (let y = y0; y <= y1; y++) {
+      const row = new Set();
+      if (y < y1) { let x = 0; while (x < W) { if (mask[y][x] === ch) { const s0 = x; while (x < W && mask[y][x] === ch) x++; row.add(s0 + ',' + x); } else x++; } }
+      for (const [k, top] of open) if (!row.has(k)) { const [p0, p1] = k.split(',').map(Number); res.push([p0 + dx, top, p1 + dx, y]); open.delete(k); }
+      for (const k of row) if (!open.has(k)) open.set(k, y);
+    }
+    return res;
+  };
+  // los tramos largos se parten para seguir la curva de la tela
+  const split = (r, max) => { const o = []; for (let u = r[0]; u < r[2]; u += max) o.push([u, r[1], Math.min(r[2], u + max), r[3]]); return o; };
+  const big = A.big, BW = big[0].length, BH = big.length, P = 0.066;
+  const front = ([x0, y0, x1, y1], color, d, extra) => {
+    for (const [a0, b0, a1, b1] of split([x0, y0, x1, y1], 3)) {
+      const xa = BW * P / 2 - a1 * P, xb = BW * P / 2 - a0 * P, xm = (xa + xb) / 2, z = frontZ(xm), fy = yAt(xm, z) + H / 2 + BH * P / 2;
+      C([xa, fy - b1 * P, z - d - 0.01], [xb, fy - b0 * P, z - d], color, { thin: 1, ...extra });
+    }
+  };
+  const T = rects(big);
+  for (const r of T) front(r, INK, 0.06);
+  const sak = A.sakura, KW = sak[0].length, KH = sak.length, KL = 6.2, Q = KL / KW, KZ0 = -KL / 2, KS = (H - 0.45) / KH;
+  const COL = { b: '#5a3228', p: '#ff96c3', l: '#ffcde2', c: '#eb508c' };
+  for (const sx of [1, -1]) for (const ch of Object.keys(COL)) for (const r of rects(sak, 0, KH, 0, ch)) for (const [u0, v0, u1, v1] of split(r, 2)) {
+    const zA = KZ0 + u0 * Q, zB = KZ0 + u1 * Q, zm = (zA + zB) / 2, x = sx * (sideX(zm) + 0.03), top = yAt(x, zm) + H - 0.22;
+    C([Math.min(x, x + sx * 0.01), top - v1 * KS, zA], [Math.max(x, x + sx * 0.01), top - v0 * KS, zB], COL[ch], { thin: 1 });
+  }
+  // ---- atras, en el centro: sello rojo (como un hanko) con 自我 ("ego"); marco rojo con esquinas redondas y tinta gastada ----
+  {
+    const ego = A.ego, EP = 0.068, SRED = '#c8102e', cy = yAt(0, AA) + H / 2;
+    const GW = ego[0][0].length + ego[1][0].length + 2, GH = ego[0].length, SW2 = (GW * EP) / 2 + 0.22, SH2 = (GH * EP) / 2 + 0.2;
+    // pieza fina pegada a la parte de atras (curva): x de izquierda a derecha vista desde atras
+    const back = (xa, xb, ya, yb, color, d) => { for (let x = xa; x < xb - 1e-6; x += 0.25) { const x2 = Math.min(xb, x + 0.25), z = sideX((x + x2) / 2); C([x, ya, z + d], [x2, yb, z + d + 0.01], color, { thin: 1 }); } };
+    const T2 = 0.12, CR = 0.16; // grosor del marco y recorte de las esquinas
+    back(-SW2 + CR, SW2 - CR, cy + SH2 - T2, cy + SH2, SRED, 0.03); back(-SW2 + CR, SW2 - CR, cy - SH2, cy - SH2 + T2, SRED, 0.03);
+    back(-SW2, -SW2 + T2, cy - SH2 + CR, cy + SH2 - CR, SRED, 0.03); back(SW2 - T2, SW2, cy - SH2 + CR, cy + SH2 - CR, SRED, 0.03);
+    for (const [sx2, sy2] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const x = sx2 > 0 ? SW2 - CR - 0.02 : -SW2 + T2 - 0.02, y = sy2 > 0 ? cy + SH2 - CR - 0.02 : cy - SH2 + T2 - 0.02; back(x, x + 0.18, y, y + 0.18, SRED, 0.03); }
+    // tinta gastada: unos huecos blancos en el marco
+    for (const [x, y] of [[-0.6, cy + SH2 - 0.1], [0.45, cy - SH2 + 0.02], [-SW2 + 0.02, cy + 0.15], [SW2 - 0.1, cy - 0.3]]) back(x, x + 0.09, y, y + 0.08, WHITE, 0.045);
+    let gx = -(GW * EP) / 2;
+    for (const g of ego) {
+      for (const [u0, v0, u1, v1] of rects(g)) back(gx + u0 * EP, gx + u1 * EP, cy + (GH * EP) / 2 - v1 * EP, cy + (GH * EP) / 2 - v0 * EP, SRED, 0.04);
+      gx += (g[0].length + 2) * EP;
+    }
+  }
+  // ---- dos cintas largas que salen de abajo del sello, cuelgan por la nuca y la espalda y se mecen (4 cuadros) ----
+  const TOP = yAt(0, AA) + 0.05, BOT = 19.4, STEPS = 9, w = 1.05;
+  const tailZ = y => y > 24 ? 4.25 + Math.max(0, y - 29) * 0.08 : Math.max(2.45, 4.25 - (24 - y) * 0.42);
+  for (let fr = 0; fr < 4; fr++) {
+    const ext = { af: fr, an: 4, ad: 220 }, ph = fr * Math.PI / 2;
+    for (const sd of [-1, 1]) {
+      // vaiven: cuanto mas abajo, mas se mueve (la punta se balancea), cada cinta un poco desfasada
+      const tx = y => { const t = (TOP - y) / (TOP - BOT); return sd * (0.62 + 0.18 * t) + 0.55 * t * t * Math.sin(ph + (sd > 0 ? 0.7 : 0)); };
+      const tz = y => { const t = (TOP - y) / (TOP - BOT); return tailZ(y) + 0.25 * t * t * Math.cos(ph + (sd > 0 ? 0.7 : 0)); };
+      for (let k = 0; k < STEPS; k++) {
+        const y0 = TOP - (TOP - BOT) * k / STEPS, y1 = TOP - (TOP - BOT) * (k + 1) / STEPS, x0 = tx(y0), x1 = tx(y1), z0 = tz(y0), z1 = tz(y1);
+        const c0 = 0.98 - 0.08 * Math.abs(Math.sin(k * 1.1)), c1 = 0.98 - 0.08 * Math.abs(Math.sin((k + 1) * 1.1));
+        Q2([[x0 - w / 2, y0, z0], [x0 + w / 2, y0, z0], [x1 + w / 2, y1, z1], [x1 - w / 2, y1, z1]], [shade(c0), shade(c0 * 0.93), shade(c1 * 0.93), shade(c1)], ext);
+        Q2([[x0 - w / 2, y0, z0], [x1 - w / 2, y1, z1], [x1 - w / 2, y1, z1 - 0.12], [x0 - w / 2, y0, z0 - 0.12]], [shade(0.8), shade(0.8), shade(0.74), shade(0.74)], ext);
+        Q2([[x0 + w / 2, y0, z0 - 0.12], [x1 + w / 2, y1, z1 - 0.12], [x1 + w / 2, y1, z1], [x0 + w / 2, y0, z0]], [shade(0.74), shade(0.74), shade(0.8), shade(0.8)], ext);
+      }
+      const xe = tx(BOT), ze = tz(BOT), c = 0.9;
+      Q2([[xe - w / 2, BOT, ze], [xe, BOT + 0.45, ze], [xe, BOT + 0.45, ze], [xe - w / 2, BOT - 0.55, ze - 0.06]], [shade(c), shade(c), shade(c), shade(c * 0.9)], ext);
+      Q2([[xe, BOT + 0.45, ze], [xe + w / 2, BOT, ze], [xe + w / 2, BOT - 0.55, ze - 0.06], [xe, BOT + 0.45, ze]], [shade(c * 0.95), shade(c * 0.95), shade(c * 0.85), shade(c * 0.95)], ext);
+      Q2([[xe - w / 2, BOT, ze], [xe + w / 2, BOT, ze], [xe + w / 2, BOT, ze], [xe, BOT + 0.45, ze]], [shade(c), shade(c), shade(c), shade(c)], ext);
+    }
+  }
+  // nudo chiquito donde salen las cintas
+  Q2([[-0.55, TOP + 0.1, 4.32], [0.55, TOP + 0.1, 4.32], [0.5, TOP - 0.5, 4.4], [-0.5, TOP - 0.5, 4.4]], [shade(0.95), shade(0.9), shade(0.85), shade(0.9)]);
+  ITEMS.push({ id: 'bandana-oresama', slot: 'hat', name: 'Bandana 俺様', cubes, tier: 'premium', excl: true, plus: true,
+    tr: { en: { name: 'Bandana 俺様' }, pt: { name: 'Bandana 俺様' } } });
 }
 for (const it of ITEMS) it.cat = require('./more').catOf(it);
 // Nombres traducidos (en / pt) para la tienda y el armario.

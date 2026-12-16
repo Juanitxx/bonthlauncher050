@@ -2,6 +2,8 @@
  "_ayuda": "Precios de la tienda en Bonth Coins (BC). 100 BC = $0.99, y cada cosmetico vale 300 BC (= $2.99). Cambialos aqui y sube a GitHub: el servidor se actualiza solo.",
  "_expira": "Promociones con fecha de fin (hora UTC; 06:00Z = 12 am de Guatemala). Al pasar la fecha el pack, la seccion o el destacado dejan de salir; los cosmeticos siguen en la tienda normal.",
  "expira": {},
+ "_lanzado": "Fecha de lanzamiento que se ve en la tienda (id -> AAAA-MM-DD). Si un cosmetico no esta aqui, se usa el dia en que aparecio por primera vez en la tienda.",
+ "lanzado": {},
  "currency": "Bonth Coins",
  "buyLink": "https://discord.gg/TMe2AQu2M7",
  "packs": [
@@ -172,7 +174,7 @@
   "price": "$2.99",
   "period": "mes",
   "available": false,
-  "exclusive": [],
+  "exclusive": ["bandana-oresama"],
   "biweekly": []
  }
 }

@@ -572,6 +572,7 @@ public class Tr {
         {"Grosor de la linea", "Line width", "Espessura da linha"}, {"Mostrar en items", "Show on items", "Mostrar em itens"}, {"Mostrar en proyectiles", "Show on projectiles", "Mostrar em projeteis"},
         {"El color de los jugadores y mobs al recibir un golpe (se aplica al abrir el juego)", "The color of players and mobs when they get hit (applies when the game starts)", "A cor dos jogadores e mobs ao levar um golpe (vale ao abrir o jogo)"},
         {"Hora del dia", "Time of day", "Hora do dia"},
+        {"Disponible con Bonth+", "Available with Bonth+", "Disponivel com Bonth+"},
     };
     private static final String[][] PREFIX = {
         {"Mirando: ", "Facing: ", "Olhando: "}, {"Dia ", "Day ", "Dia "}, {"Combo ", "Combo ", "Combo "}, {"Overworld ", "Overworld ", "Overworld "}, {"Pitch", "Pitch", "Pitch"}, {"Alcance ", "Reach ", "Alcance "},

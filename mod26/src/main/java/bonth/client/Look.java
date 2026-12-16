@@ -92,6 +92,13 @@ public class Look {
         } catch (Exception e) { return null; }
     }
 
+    /** Cuadro de animacion (a) de cuantos (n), cada uno dura d ms (en pasos de 25 ms): para cajas y para poligonos. */
+    private static int anim(JsonObject c) {
+        if (!c.has("n") || !c.has("a")) return 0;
+        return (Math.max(0, Math.min(63, (int) num(c.get("a"), 63f))) << 8) | (Math.max(0, Math.min(63, (int) num(c.get("n"), 63f))) << 14)
+            | (Math.max(1, Math.min(255, (int) ((c.has("d") ? num(c.get("d"), 6000f) : 125f) / 25f))) << 20);
+    }
+
     private static float num(JsonElement e, float lim) {
         float v = e != null && e.isJsonPrimitive() ? e.getAsFloat() : 0f;
         if (Float.isNaN(v) || Float.isInfinite(v)) return 0f;
@@ -134,7 +141,7 @@ public class Look {
                         }
                         l.byPart.computeIfAbsent(part, k -> new ArrayList<>()).add(new Cube(mnx, mny, mnz, mxx, mxy, mxz, cols[0],
                             c.has("s") ? Math.max(-720f, Math.min(720f, num(c.get("s"), 720f))) : 0f, c.has("b") ? Math.max(0f, Math.min(4f, num(c.get("b"), 4f))) : 0f,
-                            c.has("k") ? Math.max(0, Math.min(2, (int) num(c.get("k"), 2f))) : 0, pv, cols));
+                            (c.has("k") ? Math.max(0, Math.min(2, (int) num(c.get("k"), 2f))) : 0) | anim(c), pv, cols));
                         l.cubeCount++;
                         continue;
                     }

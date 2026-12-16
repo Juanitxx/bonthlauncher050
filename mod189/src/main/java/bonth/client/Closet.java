@@ -14,7 +14,7 @@ import java.util.Map;
 public final class Closet {
     public static final class Slot { public final String id, name; Slot(String id, String name) { this.id = id; this.name = name; } }
     public static final class Cat { public final String id, name, slot; Cat(String id, String name, String slot) { this.id = id; this.name = name; this.slot = slot; } }
-    public static final class Item { public final String id, slot, name, cat; public final boolean locked; Item(String id, String slot, String name, String cat, boolean locked) { this.id = id; this.slot = slot; this.name = name; this.cat = cat; this.locked = locked; } }
+    public static final class Item { public final String id, slot, name, cat; public final boolean locked, plus; Item(String id, String slot, String name, String cat, boolean locked, boolean plus) { this.id = id; this.slot = slot; this.name = name; this.cat = cat; this.locked = locked; this.plus = plus; } }
     public static final class Emo { public final String id, name, cat; public final Look.Emote anim; public final boolean locked; Emo(String id, String name, Look.Emote anim, String cat, boolean locked) { this.id = id; this.name = name; this.anim = anim; this.cat = cat; this.locked = locked; } }
 
     public static final List<Slot> SLOTS = new ArrayList<Slot>();
@@ -43,7 +43,7 @@ public final class Closet {
             if (o.has("slots")) for (JsonElement e : o.getAsJsonArray("slots")) { JsonObject x = e.getAsJsonObject(); SLOTS.add(new Slot(s(x, "id", ""), s(x, "name", ""))); }
             if (o.has("cats")) for (JsonElement e : o.getAsJsonArray("cats")) { JsonObject x = e.getAsJsonObject(); CATS.add(new Cat(s(x, "id", ""), s(x, "name", ""), s(x, "slot", ""))); }
             if (o.has("emoteCats")) for (JsonElement e : o.getAsJsonArray("emoteCats")) { JsonObject x = e.getAsJsonObject(); EMOTE_CATS.add(new Cat(s(x, "id", ""), s(x, "name", ""), "")); }
-            if (o.has("items")) for (JsonElement e : o.getAsJsonArray("items")) { JsonObject x = e.getAsJsonObject(); String slot = s(x, "slot", ""); ITEMS.add(new Item(s(x, "id", ""), slot, s(x, "name", ""), s(x, "cat", slot), x.has("locked") && x.get("locked").getAsBoolean())); }
+            if (o.has("items")) for (JsonElement e : o.getAsJsonArray("items")) { JsonObject x = e.getAsJsonObject(); String slot = s(x, "slot", ""); ITEMS.add(new Item(s(x, "id", ""), slot, s(x, "name", ""), s(x, "cat", slot), x.has("locked") && x.get("locked").getAsBoolean(), x.has("plus") && x.get("plus").getAsBoolean())); }
             if (o.has("emotes")) for (JsonElement e : o.getAsJsonArray("emotes")) { JsonObject x = e.getAsJsonObject(); EMOTES.add(new Emo(s(x, "id", ""), s(x, "name", ""), Look.parseEmote(x), s(x, "cat", "gratis"), x.has("locked") && x.get("locked").getAsBoolean())); }
             if (o.has("equipped")) for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("equipped").entrySet()) EQUIPPED.put(e.getKey(), e.getValue().getAsString());
             Arrays.fill(SLOTS8, "");

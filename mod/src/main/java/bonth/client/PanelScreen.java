@@ -7,6 +7,8 @@ import net.minecraft.client.gui.screen.Screen;
 public abstract class PanelScreen extends BScreen {
     protected static final int PW = 540, PH = 300;
     protected float sc = 1f, ox, oy;
+    /** Cuanto puede crecer el cuadro si la pantalla es grande (1 = tamano normal). */
+    protected float maxScale() { return 1f; }
     protected int mx, my, scroll;
     protected final Screen parent;
     private final String heading;
@@ -16,7 +18,7 @@ public abstract class PanelScreen extends BScreen {
     /** Empieza el cuadro: calcula la escala, dibuja el fondo y la cabecera. Termina con end(). */
     protected void begin(DrawContext c, int mxs, int mys) {
         hits.clear();
-        sc = Math.min(1f, Math.min((width - 8) / (float) PW, (height - 8) / (float) PH));
+        sc = Math.min(maxScale(), Math.min((width - 8) / (float) PW, (height - 8) / (float) PH));
         ox = (width - PW * sc) / 2f; oy = (height - PH * sc) / 2f;
         mx = (int) ((mxs - ox) / sc); my = (int) ((mys - oy) / sc);
         if (client.world == null) Draw.background(c, width, height); else c.fill(0, 0, width, height, 0x66000000);

@@ -20,6 +20,8 @@ public class CosmeticsScreen extends PanelScreen {
     private double spin = 0, lastX;
     private boolean dragView;
 
+    @Override protected float maxScale() { return 1.35f; }
+
     public CosmeticsScreen(Screen parent) { super("Cosmeticos", "COSMETICOS", parent); }
 
     @Override
@@ -54,6 +56,7 @@ public class CosmeticsScreen extends PanelScreen {
         int gTop = TOP + 24, rows = (list.size() + COLS - 1) / COLS, content = rows * (CARD_H + 6);
         scroll = contentClamp(content, BOTTOM - gTop);
         scissor(c, GX, gTop, GX + GW, BOTTOM);
+        String tip = null;
         for (int i = 0; i < list.size(); i++) {
             Closet.Item it = list.get(i);
             int cx = GX + (i % COLS) * (CARD_W + 6), cy = gTop + (i / COLS) * (CARD_H + 6) - scroll;
@@ -62,24 +65,29 @@ public class CosmeticsScreen extends PanelScreen {
             boolean hover = Draw.in(mx, my, cx, Math.max(cy, gTop), CARD_W, CARD_H) && my < BOTTOM && my >= gTop;
             Draw.round(c, cx, cy, CARD_W, CARD_H, 8, on ? 0xFF1F2B44 : hover ? 0xFF262B3F : 0xFF1A1E2D);
             if (on) Draw.border(c, cx, cy, CARD_W, CARD_H, accent);
-            Draw.round(c, cx + 5, cy + 5, CARD_W - 10, 62, 6, 0xFF11131C);
-            if (!Skins.drawThumb(c, it.id(), cx + 7, cy + 7, CARD_W - 14, 58)) Draw.center(c, it.name().isEmpty() ? "?" : it.name().substring(0, 1).toUpperCase(), cx + CARD_W / 2, cy + 32, 0xFF55596E);
+            Draw.round(c, cx + 5, cy + 5, CARD_W - 10, 76, 6, 0xFF11131C);
+            if (!Skins.drawThumb(c, it.id(), cx + 7, cy + 7, CARD_W - 14, 72)) Draw.center(c, it.name().isEmpty() ? "?" : it.name().substring(0, 1).toUpperCase(), cx + CARD_W / 2, cy + 38, 0xFF55596E);
             if (it.locked()) { // candado: se desbloquea con un codigo (Configuracion del launcher > Codigos)
-                c.fill(cx + 5, cy + 5, cx + CARD_W - 5, cy + 67, 0x99000000);
-                Draw.round(c, cx + CARD_W / 2 - 7, cy + 30, 14, 11, 3, 0xFFE0B84A);
-                Draw.border(c, cx + CARD_W / 2 - 4, cy + 24, 8, 8, 0xFFE0B84A);
+                c.fill(cx + 5, cy + 5, cx + CARD_W - 5, cy + 81, 0x99000000);
+                Draw.round(c, cx + CARD_W / 2 - 7, cy + 37, 14, 11, 3, 0xFFE0B84A);
+                Draw.border(c, cx + CARD_W / 2 - 4, cy + 31, 8, 8, 0xFFE0B84A);
             }
             if (on) { // marca de equipado
                 Draw.round(c, cx + CARD_W - 19, cy + 8, 12, 12, 6, 0xFF2BAA5E);
                 Draw.line(c, cx + CARD_W - 16, cy + 14, cx + CARD_W - 14, cy + 16, 1, -1);
                 Draw.line(c, cx + CARD_W - 14, cy + 16, cx + CARD_W - 10, cy + 11, 1, -1);
             }
-            nameLines(c, it.name(), cx + CARD_W / 2, cy + 71, CARD_W - 8, on ? -1 : 0xFFD6D9E8);
+            oneLine(c, it.name(), cx + CARD_W / 2, cy + 85, CARD_W - 8, on ? -1 : 0xFFD6D9E8);
+            if (it.plus()) { // icono de Bonth+ abajo a la derecha de la vista previa
+                plusBadge(c, cx + CARD_W - 21, cy + 65);
+                if (Draw.in(mx, my, cx + CARD_W - 21, cy + 65, 14, 14) && my >= gTop && my < BOTTOM) tip = Tr.t("Disponible con Bonth+");
+            }
             final String slot = it.slot(), id = it.id();
             final boolean lk = it.locked();
             clipHit(cx, cy, CARD_W, CARD_H, gTop, BOTTOM, () -> { if (lk) say("Exclusivo: reclama un codigo en el launcher."); else Closet.equip(slot, on ? "" : id); });
         }
         c.disableScissor();
+        if (tip != null) { int tw = Draw.width(tip) + 12; Draw.round(c, mx + 8, my - 16, tw, 14, 4, 0xF0241C38); Draw.border(c, mx + 8, my - 16, tw, 14, 0xFF7E58C8); Draw.textShadow(c, tip, mx + 14, my - 13, 0xFFE9DDFF); }
         if (list.isEmpty()) Draw.textShadow(c, "Nada por aqui todavia.", GX + 4, gTop + 6, 0xFF8A8FA3);
         scrollBar(c, GX + GW + 1, gTop, BOTTOM, content);
 
@@ -135,6 +143,22 @@ public class CosmeticsScreen extends PanelScreen {
         String cnt = String.valueOf(n);
         Draw.textShadow(c, cnt, LX + LW - 6 - Draw.width(cnt), y + 4, on ? 0xFFD8DBEA : 0xFF5E6379);
         hits.add(new Hit(LX, y, LW, 15, () -> { cat = id; scroll = 0; }));
+    }
+
+    /** Nombre en una sola linea y un poco mas chico, para que se vea mas el cosmetico. */
+    private void oneLine(GuiGraphicsExtractor c, String raw, int cx, int y, int maxW, int color) {
+        float f = 0.85f;
+        String s = Draw.trim(Tr.t(raw), (int) (maxW / f));
+        int w = (int) (Draw.width(s) * f);
+        Draw.scaledText(c, s, cx - w / 2, y, f, color);
+    }
+
+    /** Icono redondo de Bonth+ (la B con un + morado). */
+    private void plusBadge(GuiGraphicsExtractor c, int x, int y) {
+        Draw.round(c, x, y, 14, 14, 7, 0xFF2A1F45);
+        Draw.border(c, x, y, 14, 14, 0xFF7E58C8);
+        Draw.logo(c, x + 2, y + 3, 9);
+        Draw.textShadow(c, "+", x + 8, y, 0xFFC9A2FF);
     }
 
     /** Nombre en hasta dos lineas centradas (parte por espacios). */

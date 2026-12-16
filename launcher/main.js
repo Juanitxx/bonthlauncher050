@@ -208,7 +208,9 @@ const grantsReady = (ms = 4000) => {
 async function writeCloset(dir, settings) {
   try {
     const lang = (settings && settings.lang) || 'es', TN = require('./names-node');
-    const items = (await closet()).items.filter(i => !lockedItem(i, settings)).map(i => ({ id: i.id, slot: i.slot, name: TN(i.name, lang, i.tr), cat: i.cat || cosmetics.catOf(i), locked: lockedItem(i, settings) }));
+    // cosmeticos de Bonth+ (marcados en el catalogo o en store.json plus.exclusive): el juego les pone el icono de Bonth+
+    const plusIds = new Set(((storeCache && storeCache.data && storeCache.data.plus) || {}).exclusive || []);
+    const items = (await closet()).items.filter(i => !lockedItem(i, settings)).map(i => ({ id: i.id, slot: i.slot, name: TN(i.name, lang, i.tr), cat: i.cat || cosmetics.catOf(i), locked: lockedItem(i, settings), ...(i.plus || plusIds.has(i.id) ? { plus: true } : {}) }));
     const cats = cosmetics.CATS.map(c => ({ id: c.id, name: TN(c.name, lang), slot: c.slot }));
     const emotes = (await emoteList()).filter(e => !lockedEmote(e, settings)).map(e => ({ id: e.id, name: TN(e.name, lang, e.tr), cat: e.cat || 'gratis', locked: lockedEmote(e, settings), dur: e.dur, loop: !!e.loop, parts: e.parts }));
     const emoteCats = cosmetics.EMOTE_CATS.map(c => ({ id: c.id, name: TN(c.name, lang) }));

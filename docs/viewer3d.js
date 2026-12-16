@@ -130,6 +130,7 @@
       const viewN = (n, part) => { const p = pose[part]; if (p) n = rz(ry(rx(n, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); return rx(ry(n, this.yaw), this.pitch); };
       for (const b of boxes) {
         if (b.poly) { // malla lisa: cuadrilatero con degradado de color por vertice
+          if (b.an > 1 && b.af !== Math.floor(now / (b.ad || 125)) % b.an) continue; // animada: solo el cuadro actual
           const ang = (b.spin || 0) * (now / 1000) * D2R, bobY = (b.bob || b.b || 0) * Math.sin(now / 1000 * 2.618);
           const sd = b.wing ? (b.poly[0] + b.poly[3] + b.poly[6] + b.poly[9] >= 0 ? 1 : -1) : 0;
           const q = [0, 1, 2, 3].map(i => { let v = [b.poly[i * 3], b.poly[i * 3 + 1], b.poly[i * 3 + 2]]; if (sd) v = wing(v, sd); if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part, b.cl)); });

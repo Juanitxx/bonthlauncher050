@@ -15,7 +15,7 @@ import java.util.Map;
 /** Lo que tiene tu cuenta: cosmeticos y emotes disponibles (bonth-closet.json, lo escribe Bonth Client). Equipar desde el juego se pide al launcher. */
 public class Closet {
     public record Slot(String id, String name) {}
-    public record Item(String id, String slot, String name, String cat, boolean locked) {}
+    public record Item(String id, String slot, String name, String cat, boolean locked, boolean plus) {}
     public record Cat(String id, String name, String slot) {}
     public static final List<Cat> CATS = new ArrayList<>();
     public record Emo(String id, String name, Look.Emote anim, String cat, boolean locked) {}
@@ -46,7 +46,7 @@ public class Closet {
             for (JsonElement e : o.getAsJsonArray("slots")) { JsonObject s = e.getAsJsonObject(); SLOTS.add(new Slot(s.get("id").getAsString(), s.get("name").getAsString())); }
             if (o.has("cats")) for (JsonElement e : o.getAsJsonArray("cats")) { JsonObject s = e.getAsJsonObject(); CATS.add(new Cat(s.get("id").getAsString(), s.get("name").getAsString(), s.get("slot").getAsString())); }
             if (o.has("emoteCats")) for (JsonElement e : o.getAsJsonArray("emoteCats")) { JsonObject s = e.getAsJsonObject(); EMOTE_CATS.add(new Cat(s.get("id").getAsString(), s.get("name").getAsString(), "")); }
-            for (JsonElement e : o.getAsJsonArray("items")) { JsonObject s = e.getAsJsonObject(); ITEMS.add(new Item(s.get("id").getAsString(), s.get("slot").getAsString(), s.get("name").getAsString(), s.has("cat") ? s.get("cat").getAsString() : s.get("slot").getAsString(), s.has("locked") && s.get("locked").getAsBoolean())); }
+            for (JsonElement e : o.getAsJsonArray("items")) { JsonObject s = e.getAsJsonObject(); ITEMS.add(new Item(s.get("id").getAsString(), s.get("slot").getAsString(), s.get("name").getAsString(), s.has("cat") ? s.get("cat").getAsString() : s.get("slot").getAsString(), s.has("locked") && s.get("locked").getAsBoolean(), s.has("plus") && s.get("plus").getAsBoolean())); }
             for (JsonElement e : o.getAsJsonArray("emotes")) { JsonObject s = e.getAsJsonObject(); EMOTES.add(new Emo(s.get("id").getAsString(), s.get("name").getAsString(), Look.parseEmote(s), s.has("cat") ? s.get("cat").getAsString() : "gratis", s.has("locked") && s.get("locked").getAsBoolean())); }
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("equipped").entrySet()) EQUIPPED.put(e.getKey(), e.getValue().getAsString());
             for (JsonElement e : o.getAsJsonArray("wheel")) WHEEL.add(e.getAsString());

@@ -18,6 +18,8 @@ public abstract class BScreen extends GuiScreen {
     protected long messageUntil;
     /** Panel escalado: tamano logico, escala y esquina en pantalla. */
     protected float sc = 1f, ox, oy;
+    /** Cuanto puede crecer el cuadro si la pantalla es grande (1 = tamano normal). */
+    protected float maxScale() { return 1f; }
 
     protected void say(String m) { message = m; messageUntil = System.currentTimeMillis() + 4000; }
 
@@ -35,7 +37,7 @@ public abstract class BScreen extends GuiScreen {
 
     /** Empieza un panel de pw x ph centrado y escalado para que quepa. */
     protected void beginPanel(int pw, int ph) {
-        sc = Math.min(1f, Math.min((width - 8) / (float) pw, (height - 8) / (float) ph));
+        sc = Math.min(maxScale(), Math.min((width - 8) / (float) pw, (height - 8) / (float) ph));
         ox = (width - pw * sc) / 2f; oy = (height - ph * sc) / 2f;
         GlStateManager.pushMatrix();
         GlStateManager.translate(ox, oy, 0);
