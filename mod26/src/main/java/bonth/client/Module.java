@@ -70,7 +70,7 @@ public enum Module {
     BLOCKOVERLAY("Block Overlay", "Contorno del bloque que miras, con o sin relleno", Category.VISUAL, Items.GLASS, false, false, 0, 0, true,
         Opt.color("color", "Color", 0), Opt.toggle("fill", "Relleno", false), Opt.slider("alpha", "Opacidad del relleno %", 5, 100, 5, 25), Opt.slider("width", "Grosor", 1, 4, 1, 2)),
     TIMECHANGER("Time Changer", "Pon la hora del dia que quieras (solo la ves tu)", Category.VISUAL, Items.CLOCK, false, false, 0, 0, true,
-        Opt.slider("time", "Hora (0 = amanecer, 6000 = mediodia, 18000 = medianoche)", 0, 24000, 250, 6000), Opt.toggle("real", "Usar la hora real de tu PC", false),
+        Opt.slider("time", "Hora del dia", 0, 24000, 250, 6000), Opt.toggle("real", "Usar la hora real de tu PC", false),
         Opt.toggle("pass", "El tiempo sigue pasando", false), Opt.slider("speed", "Velocidad del tiempo", 1, 20, 1, 1),
         Opt.key("tinc", "Subir la hora"), Opt.key("tdec", "Bajar la hora")),
     WEATHER("Weather Changer", "Fija el clima", Category.VISUAL, Items.WATER_BUCKET, false, false, 0, 0, true, Opt.choice("type", "Clima", 0, "Despejado", "Lluvia", "Tormenta")),

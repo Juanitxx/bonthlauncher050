@@ -75,7 +75,7 @@ public enum Module {
     MOTIONBLUR("Motion Blur", "Estela suave al mover la camara", Category.VISUAL, new ItemStack(Items.feather), false, false, 0, 0, true, Opt.slider("amount", "Fuerza", 1, 9, 1, 5)),
     FOG("Fog Changer", "Quita o baja la niebla", Category.VISUAL, new ItemStack(Items.ghast_tear), false, false, 0, 0, true, Opt.slider("amount", "Niebla % (0 = nada)", 0, 100, 5, 0)),
     TIMECHANGER("Time Changer", "Pon la hora del dia que quieras (solo la ves tu)", Category.VISUAL, new ItemStack(Items.clock), false, false, 0, 0, true,
-        Opt.slider("time", "Hora (0 = amanecer, 6000 = mediodia, 18000 = medianoche)", 0, 24000, 250, 6000), Opt.toggle("real", "Usar la hora real de tu PC", false),
+        Opt.slider("time", "Hora del dia", 0, 24000, 250, 6000), Opt.toggle("real", "Usar la hora real de tu PC", false),
         Opt.toggle("pass", "El tiempo sigue pasando", false), Opt.slider("speed", "Velocidad del tiempo", 1, 20, 1, 1),
         Opt.key("tinc", "Subir la hora"), Opt.key("tdec", "Bajar la hora")),
     WEATHER("Weather Changer", "Fija el clima", Category.VISUAL, new ItemStack(Items.water_bucket), false, false, 0, 0, false, Opt.choice("type", "Clima", 0, "Despejado", "Lluvia", "Tormenta")),

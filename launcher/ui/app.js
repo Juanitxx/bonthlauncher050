@@ -697,11 +697,15 @@ const PLUS_PERKS = [['🏷️', 'plus.p.icon'], ['💰', 'plus.p.discount'], ['�
 // Tarjeta de Bonth+ con las recompensas pasando solas (abajo a la derecha de cada cosmetico)
 function plusPromo(onLearn) {
   const strip = el('div', { className: 'promoStrip' }, ...[...PLUS_PERKS, ...PLUS_PERKS].map(([ic, k]) => el('div', { className: 'promoPerk' }, el('span', { className: 'ic', textContent: ic }), el('small', { textContent: t(k.replace('plus.p.', 'plus.s.')) }))));
-  return el('div', { className: 'plusPromo' },
-    el('div', { className: 'promoHead' }, plusIcon(12, 22), el('b', {}, t('plus.introTitle') + ' ', 'Bonth', el('span', { className: 'plusTxt', textContent: '+' }))),
-    el('p', { className: 'muted', textContent: t('plus.introSub') }),
-    el('div', { className: 'promoView' }, strip),
-    el('button', { className: 'promoBtn', onclick: onLearn }, '➜ ', t('plus.learn')));
+  // icono redondo abajo a la derecha; al pasar el raton (o pulsarlo) se abre la tarjeta
+  const fab = el('div', { className: 'plusFab', onclick: e => { if (!e.target.closest('.promoBtn')) fab.classList.toggle('open'); } },
+    el('div', { className: 'plusPromo' },
+      el('div', { className: 'promoHead' }, plusIcon(12, 22), el('b', {}, t('plus.introTitle') + ' ', 'Bonth', el('span', { className: 'plusTxt', textContent: '+' }))),
+      el('p', { className: 'muted', textContent: t('plus.introSub') }),
+      el('div', { className: 'promoView' }, strip),
+      el('button', { className: 'promoBtn', onclick: onLearn }, '➜ ', t('plus.learn'))),
+    el('button', { className: 'plusFabBtn', title: 'Bonth+' }, plusIcon(12, 30)));
+  return fab;
 }
 const KIND_DESC = { cape: 'shop.d.cape', hat: 'shop.d.hat', face: 'shop.d.hat', back: 'shop.d.back' };
 function openShopItem(en) {
@@ -740,9 +744,8 @@ function openShopItem(en) {
   });
   setBtn();
   info.append(el('div', { className: 'buyBox' }, have ? null : bal, el('div', { className: 'row' }, btn, el('button', { className: 'soft', textContent: t('cancel'), onclick: () => d.close() }))));
-  if (!s.plus) info.append(plusPromo(() => { d.close(); openPlus(); }));
   const stage = el('div', { className: 'shopStage' }, el('div', { className: 'stageBg' }), pick, cv, el('small', { className: 'dragHint', textContent: t('shop.drag') }));
-  d.replaceChildren(el('button', { className: 'x detailX', textContent: '✕', onclick: () => d.close() }), el('div', { className: 'shopDetail' }, stage, info));
+  d.replaceChildren(el('button', { className: 'x detailX', textContent: '✕', onclick: () => d.close() }), el('div', { className: 'shopDetail' }, stage, info), s.plus ? null : plusPromo(() => { d.close(); openPlus(); }));
   d.showModal();
   if (shopViewer) shopViewer.stop && shopViewer.stop();
   const items = en.kind === 'i' ? [en.it] : en.kind === 'b' ? Object.values(Object.fromEntries(en.items.map(i => [i.slot, i]))) : [];

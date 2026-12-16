@@ -566,6 +566,7 @@ public class Tr {
         {"Color de items", "Items color", "Cor dos itens"}, {"Color de proyectiles", "Projectiles color", "Cor dos projeteis"}, {"Color del resto", "Other entities color", "Cor do resto"},
         {"Color al apuntarle", "Color when you aim at it", "Cor ao mirar nele"}, {"Cambiar color al apuntarle", "Change color when you aim at it", "Mudar a cor ao mirar nele"},
         {"Grosor de la linea", "Line width", "Espessura da linha"}, {"Mostrar en items", "Show on items", "Mostrar em itens"}, {"Mostrar en proyectiles", "Show on projectiles", "Mostrar em projeteis"},
+        {"Hora del dia", "Time of day", "Hora do dia"},
     };
     private static final String[][] PREFIX = {
         {"Mirando: ", "Facing: ", "Olhando: "}, {"Dia ", "Day ", "Dia "}, {"Combo ", "Combo ", "Combo "}, {"Overworld ", "Overworld ", "Overworld "}, {"Pitch", "Pitch", "Pitch"}, {"Alcance ", "Reach ", "Alcance "},

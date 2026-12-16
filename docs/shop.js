@@ -90,7 +90,14 @@
 
   function open(o) {
     const cv = el('canvas', { width: 480, height: 640 }), side = el('div', { className: 'side' });
-    const m = modal(el('div', { className: 'box', style: 'position:relative' }, el('button', { className: 'x', textContent: '✕', onclick: () => m.close() }), el('div', { className: 'stage' }, cv), side));
+    // Bonth+: un icono redondo abajo a la derecha; al pasar el raton (o tocarlo) se abre la tarjeta con las recompensas pasando
+    const perks = (T.perks[['es', 'en', 'pt'].indexOf(I18N.lang)] || T.perks[0]);
+    const fab = Site.me && Site.me.plus ? null : el('div', { className: 'plusFab', onclick: e => { if (!e.target.closest('a')) fab.classList.toggle('open'); } },
+      el('div', { className: 'plusCard' }, el('b', { textContent: tt('plusTitle') }), el('p', { className: 'hint', textContent: tt('plusSub') }),
+        el('div', { className: 'promoView' }, el('div', { className: 'promoStrip' }, [...perks, ...perks].map(p => el('span', { className: 'promoPerk', textContent: p })))),
+        el('a', { className: 'btn main', href: 'plus.html', textContent: '➜ ' + tt('learn') })),
+      el('button', { className: 'plusBtn', title: 'Bonth+' }, el('img', { src: 'logo.png', alt: '' }), el('i', { textContent: '+' })));
+    const m = modal(el('div', { className: 'box', style: 'position:relative' }, el('button', { className: 'x', textContent: '✕', onclick: () => m.close() }), el('div', { className: 'stage' }, cv), side, fab));
     const v = liveViewer(cv, o); m.addEventListener('closed', () => v.stop());
     const paint = () => {
       const me = Site.me, have = owned(o), pay = payPrice(o.price);
@@ -104,10 +111,6 @@
         catch (er) { toast(tt('err', er.message)); e.target.disabled = false; }
       } });
       const rel = ST.released && ST.released[o.id];
-      const perks = (T.perks[['es', 'en', 'pt'].indexOf(I18N.lang)] || T.perks[0]);
-      const promo = me && me.plus ? null : el('div', { className: 'plusPromo' }, el('b', { textContent: tt('plusTitle') }), el('p', { className: 'hint', textContent: tt('plusSub') }),
-        el('div', { className: 'promoView' }, el('div', { className: 'promoStrip' }, [...perks, ...perks].map(p => el('span', { className: 'promoPerk', textContent: p })))),
-        el('a', { className: 'btn soft', href: 'plus.html', textContent: '➜ ' + tt('learn') }));
       side.replaceChildren(...[
         el('span', { className: 'tag', textContent: o.kind === 'b' ? tt('bundle') : t(SLOT[o.x.slot] || ['']) }), el('h3', { textContent: nameOf(o) }),
         o.price > 0 && !have ? el('div', { className: 'usdLine' }, el('b', { textContent: usd(pay) }), ' ' + tt('or') + ' ', priceEl(o.price, o.worth, true)) : priceEl(o.price, o.worth, true),
@@ -116,7 +119,7 @@
         pay < o.price ? el('span', { className: 'hint', textContent: tt('plusPrice') }) : o.kind === 'b' && o.worth > o.price ? el('span', { className: 'hint', textContent: tt('save') + ' ' + fmt(o.worth - o.price) + ' Bonth Coins' }) : null,
         o.kind === 'b' ? el('div', {}, el('div', { className: 'hint', textContent: tt('incl') }), el('div', { className: 'inc' }, o.items.map(x => el('div', {}, thumbOf(x, 120), TN(x.name, x.tr))))) : null,
         me ? el('div', { className: 'balance' }, coinSvg(), tt('have') + ' ' + fmt(me.coins)) : null,
-        action, el('span', { className: 'hint', textContent: '↻ ' + tt('drag') }), promo].filter(Boolean));
+        action, el('span', { className: 'hint', textContent: '↻ ' + tt('drag') })].filter(Boolean));
     };
     paint();
   }

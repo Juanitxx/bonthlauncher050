@@ -264,6 +264,7 @@ footer.foot .legal{margin-top:28px;font-size:12px}
   footer.foot .cols{grid-template-columns:1fr 1fr}
   .top .dlTop{display:none}
 }
+@media (max-width:760px){.modal .box{grid-template-columns:1fr}}
 @media (max-width:600px){.features{grid-template-columns:1fr}.grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.lang{display:none}}
 
 /* ---------- paquetes de monedas ---------- */
@@ -283,8 +284,19 @@ footer.foot a.brand{display:flex;padding:0}
 .lightSq{width:78%;aspect-ratio:1;border-radius:12px;display:grid;place-items:center;background:linear-gradient(160deg,#f2f2f4,#cfd0d6);margin:auto}
 .lightSq img{width:92%;height:92%;object-fit:contain;filter:drop-shadow(8px 12px 8px rgba(0,0,0,.28))}
 .usdLine{display:flex;align-items:center;gap:8px;font-size:20px;flex-wrap:wrap}
-.plusPromo{border:1px solid rgba(155,92,255,.35);border-radius:14px;padding:12px;background:linear-gradient(160deg,rgba(155,92,255,.16),transparent 60%);display:flex;flex-direction:column;gap:8px;margin-top:6px}
-.plusPromo p{margin:0}
+/* detalle de la tienda: mas ancho y sin desbordarse */
+.modal .box{width:min(1080px,100%);grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.box .side{min-width:0;padding-bottom:84px}
+/* Bonth+: icono redondo abajo a la derecha que se abre con las recompensas */
+.plusFab{position:absolute;right:18px;bottom:18px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.plusBtn{width:54px;height:54px;border-radius:50%;border:1px solid rgba(155,92,255,.55);background:radial-gradient(circle at 35% 30%,#3a2660,#1a1328);box-shadow:0 8px 24px -6px rgba(155,92,255,.6);display:grid;place-items:center;position:relative;cursor:pointer;transition:transform .15s}
+.plusBtn:hover{transform:scale(1.06)}
+.plusBtn img{width:28px;height:28px}
+.plusBtn i{position:absolute;top:6px;right:7px;font-style:normal;font-weight:900;font-size:17px;color:#b98cff;text-shadow:0 0 6px rgba(155,92,255,.8)}
+.plusCard{width:300px;max-width:calc(100vw - 60px);border:1px solid rgba(155,92,255,.4);border-radius:16px;padding:14px;background:linear-gradient(160deg,rgba(155,92,255,.22),transparent 60%),#15121f;box-shadow:0 18px 40px -12px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:9px;opacity:0;transform:translateY(8px) scale(.97);transform-origin:bottom right;pointer-events:none;transition:.18s}
+.plusFab:hover .plusCard,.plusFab.open .plusCard{opacity:1;transform:none;pointer-events:auto}
+.plusCard p{margin:0}
+.plusCard .btn{text-align:center}
 .promoView{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 .promoStrip{display:flex;gap:8px;width:max-content;animation:promoScroll 20s linear infinite}
 .promoPerk{white-space:nowrap;padding:7px 11px;border-radius:10px;background:rgba(255,255,255,.07);font-size:12.5px}

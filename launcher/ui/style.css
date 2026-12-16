@@ -603,7 +603,12 @@ textarea{font:inherit;color:var(--t);background:rgba(8,9,13,.8);border:1px solid
 .released{font-size:14px}
 .shopInfo .desc{color:#c3c7d6;line-height:1.5;font-size:14px;margin:2px 0}
 .buyBox .row{gap:10px}
-.plusPromo{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:14px;background:linear-gradient(160deg,rgba(155,92,255,.16),transparent 60%),#141620;display:flex;flex-direction:column;gap:10px}
+.plusFab{position:absolute;right:18px;bottom:18px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.plusFabBtn{width:56px;height:56px;border-radius:50%;padding:0;border:1px solid rgba(155,92,255,.55);background:radial-gradient(circle at 35% 30%,#3a2660,#1a1328);box-shadow:0 8px 24px -6px rgba(155,92,255,.6);display:grid;place-items:center;cursor:pointer;transition:transform .15s}
+.plusFabBtn:hover{transform:scale(1.06)}
+.plusPromo{width:320px;border:1px solid rgba(155,92,255,.4);border-radius:16px;padding:14px;background:linear-gradient(160deg,rgba(155,92,255,.22),transparent 60%),#15121f;box-shadow:0 18px 40px -12px rgba(0,0,0,.7);display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateY(8px) scale(.97);transform-origin:bottom right;pointer-events:none;transition:.18s}
+.plusFab:hover .plusPromo,.plusFab.open .plusPromo{opacity:1;transform:none;pointer-events:auto}
+.shopInfo{padding-bottom:86px!important}
 .promoHead{display:flex;align-items:center;gap:8px;font-size:16px}
 .plusPromo p{font-size:12.5px;margin:0}
 .promoView{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}

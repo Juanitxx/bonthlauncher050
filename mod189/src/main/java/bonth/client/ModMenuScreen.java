@@ -247,8 +247,9 @@ public class ModMenuScreen extends BScreen {
                 int g = o.kind == Module.Kind.COLOR ? 1 : o.kind == Module.Kind.KEY ? 2 : 0;
                 if (g != pass) continue;
                 if (!header && pass > 0) { y = section(pass == 1 ? "COLOR" : "CONTROLES", y); header = true; }
-                if (vis(y)) optionRow(mx, my, m, o, y);
-                y += ROW;
+                boolean timeOpt = m == Module.TIMECHANGER && o.key.equals("time");
+                if (vis(y)) { if (timeOpt) timeRow(mx, my, m, y); else optionRow(mx, my, m, o, y); }
+                y += ROW + (timeOpt ? TIME_EXTRA : 0);
             }
             if (pass == 0 && m == Module.NICKHIDER) {
                 if (vis(y)) {
@@ -375,6 +376,58 @@ public class ModMenuScreen extends BScreen {
         rowBase(mx, my, label, y);
         String value = waiting == key ? "pulsa una tecla..." : (key.getKeyCode() == 0 ? "NONE" : Keyboard.getKeyName(key.getKeyCode()));
         button(mx, my, right() - 140, y + 3, 140, 18, Draw.trim(value, 130), waiting == key ? Draw.alpha(Config.color(), 0xE0) : 0xFF262B42, () -> waiting = key);
+    }
+
+    // ---------- Time Changer: barra de la hora con iconos (amanecer, mediodia, atardecer, medianoche) ----------
+    private static final int TIME_EXTRA = 16;
+    private void timeRow(int mx, int my, Module m, int y) {
+        boolean hov = Draw.in(mx, my, CX, y, CW, ROW - 2 + TIME_EXTRA) && my >= rTop && my < rBottom;
+        if (hov) Draw.round(CX + 2, y, CW - 4, ROW - 2 + TIME_EXTRA, 6, 0x12FFFFFF);
+        t(Draw.trim(Tr.t("Hora del dia"), CW - 300), CX + 14, y + 8 + TIME_EXTRA / 2, 0xFFDDE0EA);
+        int sw = 220, sx = right() - sw - 56, ty = y + 24;
+        double v = m.num("time"), frac = Math.max(0, Math.min(1, v / 24000.0));
+        // iconos encima de la barra, cada uno en su hora
+        int iy = y + 7;
+        dawn(sx, iy, 0xFFFFA24A);
+        sun(sx + sw / 4, iy);
+        dawn(sx + sw / 2, iy, 0xFFFF6A3D);
+        moon(sx + sw * 3 / 4, iy);
+        dawn(sx + sw, iy, 0xFFFFA24A);
+        for (int i = 0; i <= 4; i++) Draw.fill(sx + sw * i / 4, ty - 4, sx + sw * i / 4 + 1, ty - 1, 0x60FFFFFF);
+        Draw.round(sx, ty, sw, 4, 2, 0xFF353A50);
+        Draw.round(sx, ty, Math.max(4, (int) (sw * frac)), 4, 2, Config.color());
+        Draw.round(sx + (int) (sw * frac) - 5, ty - 3, 10, 10, 5, 0xFFFFFFFF);
+        int mins = (int) Math.round((v / 1000.0 + 6) * 60) % 1440;
+        String txt = String.format(java.util.Locale.ROOT, "%02d:%02d", mins / 60, mins % 60);
+        Draw.round(right() - 46, ty - 6, 46, 16, 5, 0xFF1D2132);
+        t(txt, right() - 23 - Draw.width(txt) / 2, ty - 2, 0xFFDDE0EA);
+        hits.add(new Hit(sx - 6, ty - 8, sw + 12, 20, () -> { dragSet = val -> m.state().opts.put("time", val); dragMin = 0; dragMax = 24000; dragStep = 250; dragX = sx; dragW = sw; applyDrag(lastMouse); }));
+    }
+    private void disc(int cx, int cy, int r, int col) {
+        for (int dy = -r; dy <= r; dy++) { int w = (int) Math.round(Math.sqrt(r * r - dy * dy)); Draw.fill(cx - w, cy + dy, cx + w + 1, cy + dy + 1, col); }
+    }
+    private void sun(int cx, int cy) {
+        int col = 0xFFFFD84A;
+        disc(cx, cy, 3, col);
+        Draw.fill(cx, cy - 6, cx + 1, cy - 4, col); Draw.fill(cx, cy + 5, cx + 1, cy + 7, col);
+        Draw.fill(cx - 6, cy, cx - 4, cy + 1, col); Draw.fill(cx + 5, cy, cx + 7, cy + 1, col);
+        Draw.fill(cx - 4, cy - 4, cx - 3, cy - 3, col); Draw.fill(cx + 4, cy - 4, cx + 5, cy - 3, col);
+        Draw.fill(cx - 4, cy + 4, cx - 3, cy + 5, col); Draw.fill(cx + 4, cy + 4, cx + 5, cy + 5, col);
+    }
+    private void moon(int cx, int cy) {
+        int r = 4, ox = cx + 2, oy = cy - 2;
+        for (int dy = -r; dy <= r; dy++) {
+            int w = (int) Math.round(Math.sqrt(r * r - dy * dy)), x0 = cx - w, x1 = cx + w + 1;
+            int ddy = cy + dy - oy;
+            if (Math.abs(ddy) <= r) { int w2 = (int) Math.round(Math.sqrt(r * r - ddy * ddy)); x1 = Math.min(x1, ox - w2); }
+            if (x1 > x0) Draw.fill(x0, cy + dy, x1, cy + dy + 1, 0xFFE8ECFF);
+        }
+    }
+    private void dawn(int cx, int cy, int col) {
+        int r = 4;
+        for (int dy = -r; dy <= 0; dy++) { int w = (int) Math.round(Math.sqrt(r * r - dy * dy)); Draw.fill(cx - w, cy + 1 + dy, cx + w + 1, cy + 2 + dy, col); }
+        Draw.fill(cx - 7, cy + 2, cx + 8, cy + 3, 0xFFB8BCCB);
+        Draw.fill(cx, cy - 7, cx + 1, cy - 5, col); Draw.fill(cx - 6, cy - 3, cx - 4, cy - 2, col); Draw.fill(cx + 5, cy - 3, cx + 7, cy - 2, col);
     }
 
     // ---------- Ajustes (como Lunar: General, Rendimiento y Controles) ----------
