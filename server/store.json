@@ -36,6 +36,7 @@
   }
  ],
  "items": {
+  "capa-midnight-dreams": 300,
   "halo": 300,
   "capa-pais-gt": 300,
   "capa-pais-mx": 300,
@@ -117,6 +118,7 @@
    "name_pt": "Novidades",
    "ids": [
     "jamal",
+    "capa-midnight-dreams",
     "capa-angel-sakura",
     "capa-tarde-sakura",
     "capa-egirl-carry",

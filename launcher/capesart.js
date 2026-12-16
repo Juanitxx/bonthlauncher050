@@ -14,6 +14,8 @@ const LIST = [
   ['corona-real', 'capa-corona-real', 'Capa corona real'],
   ['gato-luna', 'capa-gato-lunar', 'Capa gato lunar'],
   ['bosque-aurora', 'capa-aurora-navidena', 'Capa aurora navidena 2026'],
+  // Midnight Dreams (dic 2026): 48 cuadros de 200 ms, Moonlight -> Dreaming -> Cosmic Dream -> Moonlight (lo que aparece se funde)
+  ['midnight-dreams', 'capa-midnight-dreams', 'Midnight Dreams'],
   // Secreta: no sale en la tienda; solo el owner y quien canjee un codigo que la incluya
   ['valentine-2026', 'capa-valentine-2026', "Valentine's Day 2026", { secret: true }],
   // Capas con imagen de verdad (ilustracion animada): la tira de cuadros esta en ui/capes/<img>.png
@@ -30,7 +32,7 @@ const NAMES = {
   'Capa aurora navidena 2026': ['Christmas aurora cape 2026', 'Capa aurora natalina 2026'],
   "Valentine's Day 2026": ["Valentine's Day 2026", "Valentine's Day 2026"],
   'Capa angel sakura': ['Moonlit Sakura Angel cape', 'Capa anjo sakura'], 'Capa tarde de sakura': ['Sakura Afternoon cape', 'Capa tarde de sakura'],
-  'Capa egirl uwu': ['Egirl uwu cape', 'Capa egirl uwu']
+  'Capa egirl uwu': ['Egirl uwu cape', 'Capa egirl uwu'], 'Midnight Dreams': ['Midnight Dreams', 'Midnight Dreams']
 };
 const r3 = n => Math.round(n * 1000) / 1000;
 const dark = (h, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
