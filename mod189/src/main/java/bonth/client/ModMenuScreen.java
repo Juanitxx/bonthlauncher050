@@ -31,7 +31,6 @@ public class ModMenuScreen extends BScreen {
 
     // ---------- Dibujo ----------
     private void t(String s, int x, int y, int color) { Draw.textShadow(s, x, y, color); }
-    private void button(int mx, int my, int x, int y, int w, int h, String label, int base, Runnable r) { button(mx, my, x, y, w, h, label, base, r); }
 
     @Override
     public void drawScreen(int mxs, int mys, float pt) {
@@ -53,7 +52,7 @@ public class ModMenuScreen extends BScreen {
             });
         }
         button(mx, my, PW - 166, 11, 124, 22, undo == null ? "X APAGAR TODOS" : "DESHACER", undo == null ? 0xFF6A2030 : 0xFF2A5A8A, this::toggleAll);
-        button(mx, my, PW - 36, 11, 24, 22, "X", 0xFF4A2630, this::close);
+        button(mx, my, PW - 36, 11, 24, 22, "X", 0xFF4A2630, () -> { Config.save(); mc.displayGuiScreen(null); });
         Draw.fill(12, 44, PW - 12, 45, 0x22FFFFFF);
         Draw.fill(CX - 10, 54, CX - 9, PH - 12, 0x18FFFFFF);
         sidebar(mx, my);
