@@ -34,7 +34,7 @@
   function load() {
     if (ready) return ready;
     ready = Promise.all([
-      fetch('catalog.json').then(r => r.json()),
+      fetch('catalog.json').then(r => r.json()).then(c => (window.BonthSkin || Promise.resolve()).then(() => c)), // las miniaturas ya con la skin de Bonth
       fetch(Site.API + '/store', { signal: AbortSignal.timeout(9000) }).then(r => { if (!r.ok) throw 0; return r.json(); })
         .catch(() => fetch('store.json?t=' + tick()).then(r => { if (!r.ok) throw 0; return r.json(); }))
         .catch(() => fetch(RAW + 'server/store.json?t=' + tick()).then(r => r.json()))
@@ -161,20 +161,20 @@
       const ex = (ST.plus && Array.isArray(ST.plus.exclusive)) ? ST.plus.exclusive : [];
       const list = ex.map(id => {
         const it = CAT.items.find(i => i.id === id);
-        if (it) return { name: TN(it.name, it.tr), kind: tt('showItem'), items: [it], back: it.slot === 'cape' || it.slot === 'back', head: it.slot === 'hat' || it.slot === 'face' };
+        if (it) return { name: TN(it.name, it.tr), kind: tt('showItem'), items: [it], back: it.slot === 'cape' || it.slot === 'back', behind: it.view === 'back', head: it.slot === 'hat' || it.slot === 'face' };
         const e = (CAT.emotes || []).find(x => x.id === id);
         if (e) return { name: TN(e.name, e.tr), kind: tt('showEmote'), items: e.prop ? [{ cubes: e.prop }] : [], emote: e };
         return null;
       }).filter(Boolean);
       if (!list.length) { box.remove(); return; }
       dots.replaceChildren(...list.map(() => el('i')));
-      const v = new Viewer(cv, { ss: 1.5, yaw: 0.5, focus: { cy: 16, size: small ? 40 : 44 } });
+      const v = new Viewer(cv, { ss: 1.5, yaw: 0.5, focus: { cy: 16, size: small ? 40 : 44 } }); // behind: lo que va atras de la cabeza (Frost Ribbon) se ve por detras
       let i = -1;
       const next = () => {
         i = (i + 1) % list.length;
         const o = list[i];
         v.set({ items: o.items, aura: null, emote: o.emote || null });
-        v.yaw = o.back ? 3.64 : 0.5; v.focus = o.head ? { cy: 27, size: 24 } : { cy: 16, size: small ? 40 : 44 }; // lo de la cabeza se ve de cerca
+        v.yaw = o.behind ? Math.PI - 0.2 : o.back ? 3.64 : 0.5; v.focus = o.head ? { cy: 27, size: 24 } : { cy: 16, size: small ? 40 : 44 }; // lo de la cabeza se ve de cerca
         name.textContent = o.name; kind.textContent = o.kind;
         [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
         box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap');

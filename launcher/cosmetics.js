@@ -822,7 +822,7 @@ for (const it of ITEMS) if (it.slot === 'cape') for (const q of it.cubes || []) 
 }
 // Frost Ribbon (Bonth+): lazo blanco perla con sombras lavanda y gema azul hielo en la parte de atras de la cabeza. Malla lisa
 // (cuadrilateros con color por vertice); las cintas se mecen con el viento en 10 cuadros (af/an/ad: solo se dibuja el cuadro actual).
-try { ITEMS.push({ id: 'frost-ribbon', slot: 'hat', name: 'Frost Ribbon', cubes: require('./frost-ribbon.json'), tier: 'premium', excl: true, plus: true,
+try { ITEMS.push({ id: 'frost-ribbon', slot: 'hat', name: 'Frost Ribbon', cubes: require('./frost-ribbon.json'), tier: 'premium', excl: true, plus: true, view: 'back',
   tr: { en: { name: 'Frost Ribbon' }, pt: { name: 'Laço Glacial' } } }); } catch (e) { console.log('Frost Ribbon no se pudo cargar', e.message); }
 for (const it of ITEMS) it.cat = require('./more').catOf(it);
 // Nombres traducidos (en / pt) para la tienda y el armario.

@@ -5,6 +5,11 @@
   const RAW = `https://raw.githubusercontent.com/${REPO}/main/`;
   const DOWNLOAD = `https://github.com/${REPO}/releases/latest/download/BonthClientSetup.exe`;
   const DISCORD = 'https://discord.gg/TMe2AQu2M7';
+  // Skin oficial de Bonth para todos los munecos de la web (en vez del muneco blanco). viewer3d.js carga despues de este archivo,
+  // asi que se pone cuando la pagina termina de leer sus scripts; las miniaturas de la tienda esperan a que este lista.
+  window.BonthSkin = new Promise(done => document.addEventListener('DOMContentLoaded', () => {
+    try { Viewer.setSkin('bonth-skin.png', false).then(done, () => done(false)); } catch { done(false); }
+  }));
 
   // ---------- idioma ----------
   const lang = (() => { try { const s = localStorage.getItem('bonthLang'); if (s) return s; } catch {} const n = (navigator.language || 'es').slice(0, 2); return n === 'pt' ? 'pt' : n === 'es' ? 'es' : 'en'; })();

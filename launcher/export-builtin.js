@@ -24,7 +24,7 @@ try {
   for (const id of (store.plus && store.plus.exclusive) || []) emoIds.add(id);
   const webEmotes = C.allEmotes().filter(e => emoIds.has(e.id)).map(e => ({ id: e.id, name: e.name, dur: e.dur, loop: !!e.loop, parts: e.parts, ...(e.tr ? { tr: e.tr } : {}), ...(e.prop ? { prop: e.prop } : {}), ...(e.plus ? { plus: true } : {}) }));
   fs.writeFileSync(path.join(docs, 'catalog.json'), JSON.stringify({ items: webItems, emotes: webEmotes, slots: C.SLOTS }));
-  for (const f of ['viewer3d.js', 'names.js', 'capes-data.js', 'logo.png']) fs.copyFileSync(path.join(__dirname, 'ui', f), path.join(docs, f));
+  for (const f of ['viewer3d.js', 'names.js', 'capes-data.js', 'logo.png', 'bonth-skin.png']) fs.copyFileSync(path.join(__dirname, 'ui', f), path.join(docs, f));
   // copia de los precios para la web (Cloudflare Pages la vuelve a copiar en cada push con su comando de build)
   fs.copyFileSync(path.join(__dirname, '..', 'server', 'store.json'), path.join(docs, 'store.json'));
   console.log(`docs/: tienda web con ${webItems.length} cosmeticos y ${webEmotes.length} emotes`);

@@ -284,7 +284,7 @@
     if (head) focus = { cy: focus.cy + 0.6, size: focus.size * 0.86 };
     if (cape) focus = { cy: 16, size: 21 };
     if (back) focus = { cy: 18.5, size: 23 };
-    const v = new Viewer(cv, { auto: false, ss: 1.4, yaw: back || cape ? 3.14 + 0.55 : 0.55, focus, headOnly: head, mannequin: !(item.slot === 'gloves' || item.slot === 'shoes') });
+    const v = new Viewer(cv, { auto: false, ss: 1.4, yaw: back || cape ? 3.14 + 0.55 : item.view === 'back' ? 3.14 + 0.45 : 0.55, focus, headOnly: head, mannequin: !(item.slot === 'gloves' || item.slot === 'shoes') });
     if (head) v.pitch = /^halo/.test(item.id) ? 0.42 : 0.26;
     v.set({ items: [item], aura: item.particle ? item.color : null });
     v.draw(performance.now() + 700, 0);
