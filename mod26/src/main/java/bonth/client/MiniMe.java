@@ -47,7 +47,26 @@ public final class MiniMe {
         IN.moving = st[4] > 0.03;
         IN.air = !p.onGround() && Math.abs(st[5]) > 0.08 && !IN.fly;
         IN.rising = st[5] > 0;
-        IN.swing = p.swinging;
+        IN.swing = swinging(p);
+    }
+
+    // En 26.x el nombre de "esta pegando" cambia entre versiones: se busca una vez por reflexion (si no existe, simplemente no reacciona)
+    private static java.lang.reflect.Field swingF;
+    private static java.lang.reflect.Method attackM;
+    private static boolean swingLooked;
+    private static boolean swinging(AbstractClientPlayer p) {
+        try {
+            if (!swingLooked) {
+                swingLooked = true;
+                for (Class<?> c = p.getClass(); c != null && swingF == null; c = c.getSuperclass())
+                    for (String n : new String[]{"swinging", "isSwinging"}) try { java.lang.reflect.Field f = c.getDeclaredField(n); if (f.getType() == boolean.class) { f.setAccessible(true); swingF = f; break; } } catch (NoSuchFieldException ignored) { }
+                if (swingF == null) for (Class<?> c = p.getClass(); c != null && attackM == null; c = c.getSuperclass())
+                    try { attackM = c.getDeclaredMethod("getAttackAnim", float.class); attackM.setAccessible(true); } catch (NoSuchMethodException ignored) { }
+            }
+            if (swingF != null) return swingF.getBoolean(p);
+            if (attackM != null) return ((Float) attackM.invoke(p, 1f)) > 0.01f;
+        } catch (Throwable ignored) { }
+        return false;
     }
 
     /** Dibuja el Mini-Me de p (skin = caras con la skin del jugador, color = libreta, lapiz y boca). */
