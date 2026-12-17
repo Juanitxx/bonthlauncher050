@@ -820,6 +820,10 @@ for (const it of ITEMS) if (it.slot === 'cape') for (const q of it.cubes || []) 
   ITEMS.push({ id: 'bandana-oresama', slot: 'hat', name: 'Bandana 俺様', cubes, tier: 'premium', excl: true, plus: true,
     tr: { en: { name: 'Bandana 俺様' }, pt: { name: 'Bandana 俺様' } } });
 }
+// Frost Ribbon (Bonth+): lazo blanco perla con sombras lavanda y gema azul hielo en la parte de atras de la cabeza. Malla lisa
+// (cuadrilateros con color por vertice); las cintas se mecen con el viento en 10 cuadros (af/an/ad: solo se dibuja el cuadro actual).
+try { ITEMS.push({ id: 'frost-ribbon', slot: 'hat', name: 'Frost Ribbon', cubes: require('./frost-ribbon.json'), tier: 'premium', excl: true, plus: true,
+  tr: { en: { name: 'Frost Ribbon' }, pt: { name: 'Laço Glacial' } } }); } catch (e) { console.log('Frost Ribbon no se pudo cargar', e.message); }
 for (const it of ITEMS) it.cat = require('./more').catOf(it);
 // Nombres traducidos (en / pt) para la tienda y el armario.
 { const NM = require('./more').NAMES; for (const it of ITEMS) if (!it.tr && NM[it.name]) it.tr = { en: { name: NM[it.name][0] }, pt: { name: NM[it.name][1] } }; }

@@ -175,7 +175,7 @@
   "price": "$2.99",
   "period": "mes",
   "available": false,
-  "exclusive": ["bandana-oresama", "bote"],
+  "exclusive": ["frost-ribbon", "bandana-oresama", "bote"],
   "biweekly": []
  }
 }
