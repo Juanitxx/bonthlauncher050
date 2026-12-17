@@ -70,7 +70,7 @@
   const CAPE_IMG = new Map(), PENDING = [];
   function capeImg(spec) {
     const [name, fr, ms] = String(spec).split(':');
-    if (name === 'minime') return null; // marca del Mini-Me, no es una imagen
+    if (name === 'minime' || name === 'brownbear') return null; // marca del Mini-Me / Brown Bear, no es una imagen
     if (!/^[a-z0-9-]{1,40}$/.test(name)) return null;
     let e = CAPE_IMG.get(name);
     if (!e) {
@@ -235,7 +235,142 @@
     for (const [name, d] of MINI_SHOW) { if (x < d) return MINI_SC[name](x); x -= d; }
     return MINI_SC.sit(0);
   }
-  const isMiniMark = c => typeof c.img === 'string' && c.img.startsWith('minime:');
+  const isMiniMark = c => typeof c.img === 'string' && (c.img.startsWith('minime:') || c.img.startsWith('brownbear:'));
+  const isBearMark = c => typeof c.img === 'string' && c.img.startsWith('brownbear:');
+  // ---------------- Brown Bear: osito de hombro (mismo esqueleto que el Mini-Me, cajas de color). El mod tiene la misma pose (BearAnim).
+  const BEAR_IK = {"pouch_R":[[-59.2,-2.4,0.4],[-45.7,-107.3,0]],"mouth_R":[[-90.0,-23.2,32.8],[-56.3,-8.9,0]],"mouth_R2":[[-91.1,-24.4,32.9],[-55.5,-9.0,0]],"wave_a":[[-151.6,15.2,-15.6],[-28.8,12.8,0]],"wave_b":[[-150.6,18.5,-22.4],[-28.6,14.8,0]],"pat_L":[[1.4,-43.5,-98.5],[-100.5,-35.3,0]],"pat_L2":[[1.8,-43.9,-98.2],[-103.8,-34.9,0]],"rest_R":[[-23.1,4.5,-7.5],[-1.8,-15.6,0]],"rest_L":[[-8.6,51.2,-18.1],[-36.7,-12.4,0]],"up_R":[[-169.2,7.1,-7.5],[-10.1,-24.8,0]],"up_L":[[-168.3,-7.3,7.8],[-11.7,24.1,0]]};
+  function bearScenes(IK) {
+  const FUR = '#8b5a33', FUR2 = '#6f4526', FUR3 = '#9c6a40', TAN = '#d8b184', TAN2 = '#bf956a', LIP = '#a77b50', DARK = '#21150f', PAD = '#3a271d', WHITE = '#ffffff';
+  const CK = '#c98a45', CK2 = '#b07436', CHIP = '#4a2a18';
+  const B = (part, f, t, color) => ({ part, from: f, to: t, color });
+  const mir = b => ({ ...b, part: b.part.replace('Right', 'Left'), from: [-b.to[0], b.from[1], b.from[2]], to: [-b.from[0], b.to[1], b.to[2]] });
+  const sym = list => [...list, ...list.map(mir)];
+  // ---- modelo (coordenadas del Mini-Me: cabeza sobre y=24, cadera en y=12, +x = derecha del oso)
+  const HEAD = [
+    B('Head', [-4, 22.5, -3.6], [4, 29.5, 3.6], FUR), B('Head', [-4.4, 23, -3], [4.4, 27.6, 3], FUR), B('Head', [-3.4, 29.5, -3], [3.4, 30.2, 3], FUR3),
+    B('Head', [-2, 22.8, -5], [2, 25.6, -3.5], TAN), B('Head', [-1.5, 25.6, -4.6], [1.5, 26.1, -3.5], TAN),                       // hocico
+    B('Head', [-0.9, 24.8, -5.32], [0.9, 25.8, -4.95], DARK), B('Head', [-0.15, 24.1, -5.06], [0.15, 24.8, -5.0], DARK),           // nariz y raya
+    B('Head', [-0.9, 23.7, -5.06], [0.9, 23.95, -5.0], DARK),                                                                  // boca cerrada
+    ...sym([
+      B('RightHead', [2.4, 29, -1], [4.4, 31.3, 0.7], FUR), B('RightHead', [2.85, 29.4, -1.12], [3.95, 30.8, -0.99], TAN2),     // orejas
+      B('RightHead', [1.2, 26.2, -3.72], [2.4, 27.6, -3.56], DARK), B('RightHead', [1.3, 27.0, -3.78], [1.7, 27.4, -3.71], WHITE), // ojos con brillo
+      B('RightHead', [0.9, 25.4, -3.66], [2.6, 25.9, -3.56], '#c98a7a')                                                         // mejillas
+    ]).map(b => ({ ...b, part: 'Head' }))
+  ];
+  const BODY = [
+    B('Body', [-4.5, 11, -3.2], [4.5, 22.5, 2.8], FUR), B('Body', [-4, 22.3, -2.8], [4, 23, 2.4], FUR3),
+    B('Body', [-3.4, 11.5, -3.7], [3.4, 20.5, -3.2], TAN), B('Body', [-2.6, 12.5, -4.0], [2.6, 19, -3.7], TAN),                  // panza
+    B('Body', [-2.2, 13.2, -4.4], [2.2, 16.4, -4.0], TAN2), B('Body', [-2.3, 16.3, -4.55], [2.3, 16.8, -4.0], LIP),              // bolsita
+    B('Body', [-0.8, 11.5, 2.8], [0.8, 13, 3.6], FUR2)                                                                         // colita
+  ];
+  const ARM = sym([B('RightArm', [4.3, 14.2, -1.6], [7.1, 21.8, 1.6], FUR), B('RightArm', [4.4, 13.4, -1.5], [7.0, 14.4, 1.5], FUR2), B('RightArm', [4.9, 13.3, -1.0], [6.5, 13.42, 1.0], PAD)]);
+  const LEG = sym([B('RightLeg', [0.1, 6.2, -2.2], [3.9, 12, 2.2], FUR), B('RightLeg', [0.2, 5, -2.2], [3.8, 6.4, 2.2], FUR2),
+    B('RightLeg', [0.7, 4.88, -1.0], [3.3, 5.0, 1.5], PAD), B('RightLeg', [0.5, 4.88, -2.0], [1.3, 5.0, -1.4], PAD), B('RightLeg', [1.6, 4.88, -2.1], [2.4, 5.0, -1.5], PAD), B('RightLeg', [2.7, 4.88, -2.0], [3.5, 5.0, -1.4], PAD)]);
+  const MODEL = [...HEAD, ...BODY, ...ARM, ...LEG];
+  const LIDS = sym([B('RightHead', [1.1, 26.1, -3.8], [2.5, 27.7, -3.73], FUR)]).map(b => ({ ...b, part: 'Head' }));
+  const MOUTH = [B('Head', [-0.8, 23.25, -5.07], [0.8, 23.95, -5.0], '#3a1414')];
+  const POUCH_COOKIE = [B('Body', [-0.9, 16.5, -4.35], [0.7, 17.1, -4.1], CK)];
+  const cookie = (k) => { // galleta en la mano derecha; k = cuanto queda (1 entera .. 0)
+    if (k <= 0.02) return [];
+    const w = 2.3 * k, x0 = 4.6, out = [B('RightArm', [x0, 11.6, -2.1], [x0 + w, 13.9, -1.6], CK), B('RightArm', [x0 + 0.1, 11.7, -1.6], [x0 + w - 0.1, 13.8, -1.45], CK2)];
+    for (const [cx, cy] of [[0.4, 13.2], [1.3, 12.3], [0.9, 13.4], [1.8, 13.0], [0.5, 12.2]]) if (cx < w - 0.2) out.push(B('RightArm', [x0 + cx, cy, -2.16], [x0 + cx + 0.35, cy + 0.35, -2.08], CHIP));
+    return out;
+  };
+
+  // ---- poses
+  const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const lerpA = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  const SIT = { Head: [0, 0, 0], Body: [0, 0, 0], RightArm: [-18, -8, -12], LeftArm: [-18, 8, 12], RightForearm: [-30, 0, 0], LeftForearm: [-30, 0, 0],
+    RightLeg: [-80, 12, 0], LeftLeg: [-80, -12, 0], RightShin: [0, 0, 0], LeftShin: [0, 0, 0] };
+  const P = o => ({ ...SIT, ...o });
+  const ik = (k, side) => side === 'R' ? { RightArm: IK[k][0], RightForearm: IK[k][1] } : { LeftArm: IK[k][0], LeftForearm: IK[k][1] };
+  function track(keys, t) {
+    let i = 0; while (i < keys.length - 2 && t >= keys[i + 1][0]) i++;
+    const [t0, a] = keys[i], [t1, b] = keys[Math.min(i + 1, keys.length - 1)];
+    const k = t1 > t0 ? sm((t - t0) / (t1 - t0)) : 1, out = {};
+    for (const p of Object.keys(SIT)) out[p] = lerpA(a[p] || SIT[p], b[p] || SIT[p], k);
+    return out;
+  }
+  const add = (pose, part, d) => { pose[part] = pose[part].map((v, i) => v + (d[i] || 0)); };
+  const blink = t => (t % 3.3) < 0.14;
+  const alive = (pose, t) => { // respira, mira un poco y ladea la cabeza
+    add(pose, 'Head', [3 * Math.sin(t * 0.9), 10 * Math.sin(t * 0.55), 3 * Math.sin(t * 0.7)]);
+    add(pose, 'RightLeg', [3 * Math.sin(t * 1.3), 0, 0]); add(pose, 'LeftLeg', [3 * Math.sin(t * 1.3 + 1.7), 0, 0]);
+  };
+  const out = (pose, t, extra = {}) => {
+    const props = [...(extra.props || [])];
+    if (extra.lids || blink(t)) props.push(...LIDS);
+    if (extra.mouth) props.push(...MOUTH);
+    if (!extra.noPouch) props.push(...POUCH_COOKIE);
+    return { model: MODEL, scale: 0.42, pose, props, bob: 0.07 * Math.sin(t * 2.0) + (extra.bob || 0), root: extra.root, seat: [7.0, 24.6, -0.3] };
+  };
+
+  const MOUTHPOSE = P({ ...ik('mouth_R', 'R'), Head: [-6, 0, 0] }), MOUTH2 = P({ ...ik('mouth_R2', 'R'), Head: [-8, 0, 0] });
+  const HOLD = P({ RightArm: [-55, -25, 10], RightForearm: [-55, 0, 0] });     // galleta en el pecho mientras mastica
+  const POUCH = P({ ...ik('pouch_R', 'R'), Head: [22, 0, 0] });
+  const SC = {
+    idle(t) { const pose = P({}); alive(pose, t); return out(pose, t); },
+    waving(t) {
+      const a = P({ ...ik('wave_a', 'R'), Head: [0, -10, -12] }), b = P({ ...ik('wave_b', 'R'), Head: [0, -10, -12] });
+      let pose;
+      if (t < 0.6) pose = track([[0, P({})], [0.6, a]], t);
+      else if (t < 3) pose = track([[0, a], [1, b]], (Math.sin((t - 0.6) * 9) + 1) / 2);
+      else pose = track([[3, a], [3.8, P({})], [4.3, P({})]], t);
+      return out(pose, t);
+    },
+    curious(t) {
+      const tilt = P({ Head: [-8, 38, 22] }), other = P({ Head: [-4, -30, -16] });
+      const pose = track([[0, P({})], [0.6, tilt], [2.0, tilt], [2.6, other], [3.6, other], [4.2, P({})], [4.6, P({})]], t);
+      return out(pose, t);
+    },
+    pat(t) { // le da palmaditas en la cabeza al jugador
+      const a = P({ ...ik('pat_L', 'L'), Head: [-6, 40, 12] }), b = P({ ...ik('pat_L2', 'L'), Head: [-6, 40, 12] });
+      let pose;
+      if (t < 0.7) pose = track([[0, P({})], [0.7, a]], t);
+      else if (t < 2.9) pose = track([[0, a], [1, b]], (Math.sin((t - 0.7) * 11) + 1) / 2);
+      else pose = track([[2.9, a], [3.7, P({})], [4.2, P({})]], t);
+      return out(pose, t, { mouth: t > 0.8 && t < 2.9 && Math.sin(t * 6) > 0 });
+    },
+    // galleta (en el juego: 2 minutos comiendo con mordidas de vez en cuando y 1 minuto de espera; aqui va acelerado)
+    cookie(t) {
+      const BITES = [3.0, 5.6, 8.2], END = 9.4;
+      let pose, left = 1, holding = t > 1.0 && t < END + 0.2;
+      if (t < 1.0) pose = track([[0, P({})], [0.9, POUCH], [1.0, POUCH]], t);
+      else if (t < 1.8) pose = track([[1.0, POUCH], [1.8, HOLD]], t);
+      else {
+        // entre mordidas la galleta queda en el pecho; en cada mordida sube a la boca
+        let k = 0;
+        for (const b of BITES) { const d = t - b; if (d > -0.5 && d < 0.6) k = Math.max(k, d < 0 ? sm((d + 0.5) / 0.5) : 1 - sm((d - 0.2) / 0.4)); }
+        pose = track([[0, HOLD], [1, MOUTHPOSE]], k);
+        if (t > END) pose = track([[END, HOLD], [END + 0.8, P({})], [END + 1.2, P({})]], t);
+      }
+      for (const b of BITES) if (t > b) left -= 0.3;
+      if (t > END) left = 0;
+      const chew = holding && t > 2.0 && t < END + 0.4;
+      if (chew) { add(pose, 'Head', [2.5 * Math.sin(t * 13), 8 * Math.sin(t * 0.8), 0]); }
+      const pose2 = pose; alive(pose2, t);
+      return out(pose2, t, { props: holding ? cookie(left) : [], mouth: chew && Math.sin(t * 13) > 0.2, noPouch: t > 0.95 && t < END + 0.5 });
+    },
+    walking(t) { // el jugador camina y luego corre: se mece y se agarra
+      const run = t > 3 ? sm((t - 3) / 0.5) : 0;
+      const pose = P({}); alive(pose, t);
+      const hold = P({ LeftArm: [-10, 0, -80], LeftForearm: [-25, 0, 0], RightArm: [-40, -10, 20], Head: [10, 20, 0] });
+      for (const k of Object.keys(pose)) pose[k] = lerpA(pose[k], hold[k], run);
+      return out(pose, t, { root: [10 * run, 0, 5 * Math.sin(t * 8) * (1 - run) + 6 * run], bob: 0.15 * Math.abs(Math.sin(t * (8 + 4 * run))) });
+    }
+  };
+  return { SC, MODEL };
+}
+  const BEAR_SHOW = [['idle', 3], ['waving', 4.3], ['cookie', 10.6], ['curious', 4.6], ['pat', 4.2]];
+  const BEAR_TOTAL = BEAR_SHOW.reduce((a, s) => a + s[1], 0);
+  let BEAR = null;
+  function bearAuto(t) {
+    if (!BEAR) BEAR = bearScenes(BEAR_IK).SC;
+    let x = ((t % BEAR_TOTAL) + BEAR_TOTAL) % BEAR_TOTAL;
+    for (const [name, d] of BEAR_SHOW) { if (x < d) return BEAR[name](x); x -= d; }
+    return BEAR.idle(0);
+  }
+
   class Viewer {
     constructor(canvas, opt = {}) {
       this.c = canvas; this.g = canvas.getContext('2d');
@@ -263,9 +398,9 @@
       const pose = emotePose(this.emote, t) || {};
       const S = SK || DEF;
       // Mini-Me: copia de la skin del jugador (35-40%) sentada en el hombro derecho; this.mini(t) da su pose
-      const wantMini = this.items.some(i => i.mini || (i.cubes || []).some(isMiniMark));
-      const MI = S && (this.mini || wantMini) ? (this.mini ? this.mini(t) : miniAuto(t, S)) : null;
-      const miniBoxes = MI ? [...S.man.map(b => ({ ...b, mini: 1 })), ...(MI.props || []).flatMap(q => halves({ ...q, mini: 1 }).map(h => ({ ...h, mini: 1 })))] : [];
+      const wantBear = this.items.some(i => i.bear || (i.cubes || []).some(isBearMark)), wantMini = !wantBear && this.items.some(i => i.mini || (i.cubes || []).some(isMiniMark));
+      const MI = S && (this.mini || wantMini || wantBear) ? (this.mini ? this.mini(t) : wantBear ? bearAuto(t) : miniAuto(t, S)) : null;
+      const miniBoxes = MI ? [...(MI.model ? MI.model.flatMap(b => halves({ ...b, mini: 1 }).map(h => ({ ...h, mini: 1 }))) : S.man.map(b => ({ ...b, mini: 1 }))), ...(MI.props || []).flatMap(q => halves({ ...q, mini: 1 }).map(h => ({ ...h, mini: 1 })))] : [];
       const boxes = [...miniBoxes, ...(this.mannequin ? (S ? S.man : MAN).filter(b => !this.headOnly || b.part === 'Head') : []), ...this.items.flatMap(i => (i.cubes || []).filter(q => !isMiniMark(q)).flatMap(q => i.slot === 'cape' ? [{ ...slimFit(q), cl: 1 }] : (q.poly ? [q] : halves(slimFit(q)))))];
       const k = H / this.focus.size, cam = 90, faces = [];
       // Las capas cuelgan inclinadas hacia atras desde los hombros (mas separadas abajo), con un vaiven suave; en un emote se levantan mas.
@@ -437,7 +572,7 @@
     if (head) focus = { cy: focus.cy + 0.6, size: focus.size * 0.86 };
     if (cape) focus = { cy: 16, size: 21 };
     if (back) focus = { cy: 18.5, size: 23 };
-    const mini = item.mini || (item.cubes || []).some(isMiniMark);
+    const mini = item.mini || item.bear || (item.cubes || []).some(isMiniMark);
     if (mini) focus = { cx: 3.4, cy: 26.2, size: 15 };
     const v = new Viewer(cv, { auto: false, ss: 1.4, yaw: back || cape ? 3.14 + 0.55 : item.view === 'back' ? 3.14 + 0.45 : mini ? 0.62 : 0.55, focus, headOnly: head, mannequin: !(item.slot === 'gloves' || item.slot === 'shoes') });
     if (head) v.pitch = /^halo/.test(item.id) ? 0.42 : 0.26;

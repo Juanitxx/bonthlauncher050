@@ -824,6 +824,10 @@ for (const it of ITEMS) if (it.slot === 'cape') for (const q of it.cubes || []) 
 // No lleva cubos: la marca "minime" le dice al mod (y al visor) que lo dibuje con la skin de quien lo lleva.
 ITEMS.push({ id: 'mini-me', slot: 'aura', name: 'Mini-Me', mini: true, cubes: [{ part: 'Body', from: [0, 0, 0], to: [0, 0, 0], color: '#000000', img: 'minime:1:1000' }],
   tr: { en: { name: 'Mini-Me' }, pt: { name: 'Mini-Me' } } });
+// Brown Bear: osito pardo de hombro (siempre en el hombro derecho), con su bolsita de galletas: 2 minutos comiendo y 1 de espera.
+// Sin cubos: la marca "brownbear" le dice al mod (BearAnim / MiniMe) y al visor que lo dibujen.
+ITEMS.push({ id: 'brown-bear', slot: 'aura', name: 'Brown Bear', bear: true, cubes: [{ part: 'Body', from: [0, 0, 0], to: [0, 0, 0], color: '#000000', img: 'brownbear:1:1000' }],
+  tr: { en: { name: 'Brown Bear' }, pt: { name: 'Brown Bear' } } });
 // Frost Ribbon (Bonth+): lazo blanco perla con sombras lavanda y gema azul hielo en la parte de atras de la cabeza. Malla lisa
 // (cuadrilateros con color por vertice); las cintas se mecen con el viento en 10 cuadros (af/an/ad: solo se dibuja el cuadro actual).
 try { ITEMS.push({ id: 'frost-ribbon', slot: 'hat', name: 'Frost Ribbon', cubes: require('./frost-ribbon.json'), tier: 'premium', excl: true, plus: true, view: 'back',

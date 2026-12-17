@@ -19,6 +19,9 @@ public final class MiniAnim {
         public final float[] root = new float[3];
         public float bob, sx = 7f, sy = 24.75f, sz = -0.4f, book;
         public boolean lids, mouth, pencil;
+        /** Brown Bear: cuanto queda de la galleta en su mano (0 = no tiene) y si se ve la galleta en la bolsita. */
+        public float cookie;
+        public boolean pouch;
     }
 
     /** Lo que esta haciendo el jugador (lo llena cada version del mod). */

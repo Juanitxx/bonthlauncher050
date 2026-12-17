@@ -111,7 +111,7 @@ function catOf(it) {
   if (slot === 'shoes') return 'zapatos';
   if (slot === 'cape') return 'capas'; // las capas de paises van junto a las demas capas
   if (slot === 'back') return 'espalda'; // las alas van junto a lo de la espalda
-  if (slot === 'aura') return id.startsWith('mascota-') || id === 'mini-me' ? 'mascotas' : 'auras';
+  if (slot === 'aura') return id.startsWith('mascota-') || id === 'mini-me' || id === 'brown-bear' ? 'mascotas' : 'auras';
   if (slot === 'hat') return 'sombreros'; // cascos, coronas, aros, orejas y cuernos van todos en sombreros
   return slot === 'back' ? 'espalda' : 'auras';
 }

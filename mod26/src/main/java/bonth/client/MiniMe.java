@@ -27,8 +27,9 @@ public final class MiniMe {
 
     /** Olvida a los jugadores que ya no estan (lo llama CosmeticsRender.prune). */
     public static void prune(net.minecraft.client.Minecraft mc) {
-        if (mc.level == null) { BRAINS.clear(); LASTPOS.clear(); return; }
+        if (mc.level == null) { BRAINS.clear(); BEARS.clear(); LASTPOS.clear(); return; }
         BRAINS.keySet().removeIf(u -> mc.level.getPlayerByUUID(u) == null);
+        BEARS.keySet().removeIf(u -> mc.level.getPlayerByUUID(u) == null);
         LASTPOS.keySet().removeIf(u -> mc.level.getPlayerByUUID(u) == null);
     }
 
@@ -112,6 +113,60 @@ public final class MiniMe {
         limb(m, skin, color, 5f, 2f, -1f, slim ? 2f : 3f, -2f, 32, 48, 48, 48, (int) aw, o.a[MiniAnim.LARM], o.a[MiniAnim.LFORE], false);
         limb(m, skin, color, -1.9f, 12f, -2f, 2f, 0f, 0, 16, 0, 32, 4, o.a[MiniAnim.RLEG], o.a[MiniAnim.RSHIN], false);
         limb(m, skin, color, 1.9f, 12f, -2f, 2f, 0f, 16, 48, 0, 48, 4, o.a[MiniAnim.LLEG], o.a[MiniAnim.LSHIN], false);
+        m.popPose();
+    }
+
+    // ---------------------------------------------------------------- Brown Bear (osito de hombro: cajas de color, mismo esqueleto)
+    private static final Map<UUID, BearAnim.Brain> BEARS = new HashMap<>();
+    private static List<Look.Cube> cubes(float[][] l) { List<Look.Cube> o = new ArrayList<>(l.length); for (float[] b : l) o.add(new Look.Cube(b[0], b[1], b[2], b[3], b[4], b[5], BearAnim.color(b))); return o; }
+    private static final List<Look.Cube> B_HEAD = cubes(BearAnim.HEAD_B), B_BODY = cubes(BearAnim.BODY_B), B_RUP = cubes(BearAnim.RARM_UP), B_RLO = cubes(BearAnim.RARM_LO),
+        B_LUP = cubes(BearAnim.LARM_UP), B_LLO = cubes(BearAnim.LARM_LO), B_RLEG = cubes(BearAnim.RLEG_B), B_LLEG = cubes(BearAnim.LLEG_B),
+        B_LIDS = cubes(BearAnim.LIDS), B_MOUTH = cubes(BearAnim.MOUTH_B), B_POUCH = cubes(BearAnim.POUCH_C);
+    // galleta: una lista por tamano (se guarda, no se crea en cada cuadro)
+    private static final Map<Integer, List<Look.Cube>> COOKIES = new HashMap<>();
+    private static List<Look.Cube> cookieCubes(float k) {
+        int key = Math.round(k * 50);
+        return COOKIES.computeIfAbsent(key, q -> { float[][] t = new float[8][]; int n = BearAnim.cookie(q / 50f, t); List<Look.Cube> o = new ArrayList<>(n); for (int i = 0; i < n; i++) o.add(new Look.Cube(t[i][0], t[i][1], t[i][2], t[i][3], t[i][4], t[i][5], BearAnim.color(t[i]))); return o; });
+    }
+
+    /** Dibuja el Brown Bear de p en su hombro derecho (todo con la textura blanca y colores, como los cosmeticos). */
+    static void drawBear(PlayerModel model, PoseStack m, AbstractClientPlayer p, CosmeticsRender.Sink color) {
+        BearAnim.Brain b = BEARS.computeIfAbsent(p.getUUID(), u -> new BearAnim.Brain(u.getMostSignificantBits()));
+        input(p);
+        BearAnim.update(b, IN, System.nanoTime() / 1.0e9, POSE);
+        MiniAnim.Pose o = POSE;
+        m.pushPose();
+        model.body.translateAndRotate(m);
+        m.translate(-o.sx / 16f, (24f - o.sy - o.bob) / 16f, o.sz / 16f);
+        rot(m, o.root);
+        m.scale(0.42f, 0.42f, 0.42f);
+        m.translate(0f, -12f / 16f, 0f);
+        m.pushPose(); part(m, 0f, 0f, 0f, o.a[MiniAnim.HEAD]);
+        color.part(m, B_HEAD, 0f, 24f);
+        if (o.lids) color.part(m, B_LIDS, 0f, 24f);
+        if (o.mouth) color.part(m, B_MOUTH, 0f, 24f);
+        m.popPose();
+        m.pushPose(); part(m, 0f, 0f, 0f, o.a[MiniAnim.BODY]);
+        color.part(m, B_BODY, 0f, 24f);
+        if (o.pouch) color.part(m, B_POUCH, 0f, 24f);
+        m.popPose();
+        bearArm(m, color, -5f, -1f, B_RUP, B_RLO, o.a[MiniAnim.RARM], o.a[MiniAnim.RFORE], 5f, o.cookie > 0.02f ? cookieCubes(o.cookie) : null);
+        bearArm(m, color, 5f, 1f, B_LUP, B_LLO, o.a[MiniAnim.LARM], o.a[MiniAnim.LFORE], -5f, null);
+        m.pushPose(); part(m, -1.9f, 12f, 0f, o.a[MiniAnim.RLEG]); color.part(m, B_RLEG, 1.9f, 12f); m.popPose();
+        m.pushPose(); part(m, 1.9f, 12f, 0f, o.a[MiniAnim.LLEG]); color.part(m, B_LLEG, -1.9f, 12f); m.popPose();
+        m.popPose();
+    }
+
+    /** Brazo del oso: pivote del modelo (px, 2), codo a jx px del pivote y 4 px mas abajo; vx = pivote x del visor. */
+    private static void bearArm(PoseStack m, CosmeticsRender.Sink color, float px, float jx, List<Look.Cube> up, List<Look.Cube> lo, float[] arm, float[] fore, float vx, List<Look.Cube> extra) {
+        m.pushPose();
+        part(m, px, 2f, 0f, arm);
+        color.part(m, up, vx, 22f);
+        m.translate(jx / 16f, 4f / 16f, 0f);
+        rot(m, fore);
+        m.translate(-jx / 16f, -4f / 16f, 0f);
+        color.part(m, lo, vx, 22f);
+        if (extra != null) color.part(m, extra, vx, 22f);
         m.popPose();
     }
 

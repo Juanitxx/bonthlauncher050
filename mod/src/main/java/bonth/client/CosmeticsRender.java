@@ -114,9 +114,9 @@ public class CosmeticsRender {
     /** Antes de dibujar un jugador: hay que dibujar algo? (sus cosmeticos y/o el bote del emote). */
     public static boolean wants(net.minecraft.client.network.AbstractClientPlayerEntity p, Look al) {
         BoatEmote.fpNow = false; // ya pasaron el casco, la mano y la capa de este jugador
-        cosOk = al != null && (al.cubeCount > 0 || al.minime) && motion(p, al) && !(p == net.minecraft.client.MinecraftClient.getInstance().player && BoatEmote.firstPerson()); // en primera persona con el bote no se dibujan (estarian en la camara)
+        cosOk = al != null && (al.cubeCount > 0 || al.minime || al.bear) && motion(p, al) && !(p == net.minecraft.client.MinecraftClient.getInstance().player && BoatEmote.firstPerson()); // en primera persona con el bote no se dibujan (estarian en la camara)
         boatFor = BoatEmote.visible(p) ? p : null;
-        miniFor = cosOk && al.minime ? p : null; // Mini-Me en el hombro derecho
+        miniFor = cosOk && (al.minime || al.bear) ? p : null; // Mini-Me en el hombro derecho
         limbsOk = Limbs.want(p); // codos y rodillas del emote (se dibujan con la skin)
         return cosOk || boatFor != null || limbsOk;
     }
@@ -137,7 +137,8 @@ public class CosmeticsRender {
         cosOk = false;
         net.minecraft.client.network.AbstractClientPlayerEntity mp = miniFor;
         miniFor = null;
-        if (ok && mp != null) {
+        if (ok && mp != null && look != null && look.bear) { try { MiniMe.drawBear(model, matrices, mp, sink); } catch (Throwable ignored) { } }
+        else if (ok && mp != null) {
             Identifier st;
             try { st = Compat.skinTex(mp); } catch (Throwable e) { st = null; }
             final Identifier skinTex = st;
