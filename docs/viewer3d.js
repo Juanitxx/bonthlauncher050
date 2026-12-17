@@ -422,7 +422,11 @@
     return { cy: (lo + hi) / 2, size: Math.max(base.size * 0.8, (hi - lo) * 1.35 + 4) };
   }
   // Miniatura estatica de un cosmetico (se dibuja una vez y se guarda).
-  function thumb(item, size = 120) { const keep = SK; SK = null; try { return thumbWhite(item, size); } finally { SK = keep; } }
+  // Con la skin de la cuenta si ya se cargo (en el launcher); si no, con la skin de Bonth (la web no carga skins de cuenta).
+  // Miniaturas que ya estan en pantalla: al cargar la skin de la cuenta se rehacen con ella (url -> como volver a hacerla).
+  const ISSUED = new Map();
+  const track = (url, fn) => { if (ISSUED.size > 600) ISSUED.clear(); ISSUED.set(url, fn); return url; };
+  function thumb(item, size = 120) { return track(thumbWhite(item, size), () => thumb(item, size)); }
   function thumbWhite(item, size) {
     const key = item.id + size;
     if (cache.has(key)) return cache.get(key);
@@ -466,10 +470,14 @@
   }
   window.capeThumb3d = capeThumb;
 
+  function redoThumbs() {
+    const old = new Map(ISSUED); ISSUED.clear();
+    for (const im of document.querySelectorAll('img')) { const fn = old.get(im.src); if (fn) try { im.src = fn(); } catch {} }
+  }
   // Carga la skin de la cuenta; los muñecos (y las miniaturas) pasan a usarla.
   Viewer.setSkin = (dataUrl, slim) => new Promise(done => {
     const img = new Image();
-    img.onload = () => { let px = null; try { const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0); px = cx.getImageData(0, 0, img.width, img.height).data; } catch {} SK = { img, slim, man: skinMan(img, slim), px, w: img.width }; cache.clear(); done(true); };
+    img.onload = () => { let px = null; try { const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0); px = cx.getImageData(0, 0, img.width, img.height).data; } catch {} SK = { img, slim, man: skinMan(img, slim), px, w: img.width }; cache.clear(); redoThumbs(); done(true); };
     img.onerror = () => done(false);
     img.src = dataUrl;
   });
@@ -485,7 +493,7 @@
     return best;
   }
   // Imagen 3D del personaje (con tu skin) en la pose mas clara del emote, para las tarjetas.
-  function emoteThumb(e, w = 170, h = 230) { const keep = SK; SK = null; try { return emoteThumbWhite(e, w, h); } finally { SK = keep; } }
+  function emoteThumb(e, w = 170, h = 230) { return track(emoteThumbWhite(e, w, h), () => emoteThumb(e, w, h)); }
   function emoteThumbWhite(e, w, h) {
     const key = 'emo:' + e.id + w;
     if (cache.has(key)) return cache.get(key);
