@@ -148,6 +148,14 @@ public final class Emotes {
                 : "LeftArm".equals(n) ? m.bipedLeftArm : "RightLeg".equals(n) ? m.bipedRightLeg : "LeftLeg".equals(n) ? m.bipedLeftLeg : null;
             if (part != null) blend(part, en.getValue(), tc, k);
         }
+        // codos y rodillas: angulo de la mitad de abajo (BonthModel dibuja el brazo / la pierna en dos mitades)
+        if (m instanceof BonthModel) {
+            String[] J = {"RightForearm", "LeftForearm", "RightShin", "LeftShin"};
+            for (int i = 0; i < 4; i++) {
+                double[][] tr = e.tracks.get(J[i]);
+                ((BonthModel) m).bend[i] = tr == null ? null : new float[]{(float) (Math.toRadians(angle(tr[0], tc)) * k), (float) (Math.toRadians(angle(tr[1], tc)) * k), (float) (Math.toRadians(angle(tr[2], tc)) * k)};
+            }
+        }
         return true;
     }
 }

@@ -107,13 +107,15 @@ public class CosmeticsRender {
     // Lo que se dibuja del jugador actual (lo decide wants() justo antes de draw()).
     private static boolean cosOk;
     private static net.minecraft.client.network.AbstractClientPlayerEntity boatFor;
+    private static boolean limbsOk;
 
     /** Antes de dibujar un jugador: hay que dibujar algo? (sus cosmeticos y/o el bote del emote). */
     public static boolean wants(net.minecraft.client.network.AbstractClientPlayerEntity p, Look al) {
         BoatEmote.fpNow = false; // ya pasaron el casco, la mano y la capa de este jugador
         cosOk = al != null && al.cubeCount > 0 && motion(p, al) && !(p == net.minecraft.client.MinecraftClient.getInstance().player && BoatEmote.firstPerson()); // en primera persona con el bote no se dibujan (estarian en la camara)
         boatFor = BoatEmote.visible(p) ? p : null;
-        return cosOk || boatFor != null;
+        limbsOk = Limbs.want(p); // codos y rodillas del emote (se dibujan con la skin)
+        return cosOk || boatFor != null || limbsOk;
     }
 
     public static void draw(PlayerEntityModel model, Look look, MatrixStack matrices, Sink sink) {
@@ -121,6 +123,11 @@ public class CosmeticsRender {
         boatFor = null;
         if (bp != null) {
             try { BoatEmote.render(bp, matrices, (m, cubes) -> { override = BoatEmote.TEX; try { sink.part(m, cubes, 0f, 0f); } finally { override = null; } }); }
+            catch (Throwable ignored) { }
+        }
+        if (limbsOk) {
+            limbsOk = false;
+            try { Limbs.draw(model, matrices, (m, cubes, px, py) -> { override = Limbs.texture(); try { sink.part(m, cubes, px, py); } finally { override = null; } }); }
             catch (Throwable ignored) { }
         }
         boolean ok = cosOk;
@@ -173,6 +180,7 @@ public class CosmeticsRender {
         long ms = System.nanoTime() / 1_000_000L;
         for (Look.Cube c : cubes) {
             if ((c.kind() & (1 << 29)) != 0) { uvBox(en, vc, light, c); continue; }
+            if ((c.kind() & (1 << 28)) != 0) { skinHalf(en, vc, light, c); continue; }
             if ((c.kind() & (1 << 30)) != 0) { imgQuad(en, vc, light, c, px, py, ms); continue; }
             int n = (c.kind() >> 14) & 63;
             if (n > 1 && ((c.kind() >> 8) & 63) != (int) ((ms / (((c.kind() >> 20) & 255) * 25L)) % n)) continue; // capa animada: solo el cuadro actual
@@ -243,6 +251,29 @@ public class CosmeticsRender {
         uvFace(en, vc, light, P, 4, 5, 6, 7, n, q, o, r, cx, cy, cz); // sur
     }
 
+    /** Media extremidad con la textura de la skin (64x64): mismas caras que la caja del brazo / la pierna de Minecraft,
+     *  pero los lados solo con 6 filas (las de arriba, o las de abajo si off = 6). pcol = {u, v, ancho, fondo, fila}. */
+    private static void skinHalf(MatrixStack.Entry en, VertexConsumer vc, int light, Look.Cube c) {
+        float[] P = c.poly(); int[] t = c.pcol();
+        if (P == null || P.length < 24 || t == null || t.length < 5) return;
+        float u = t[0], v = t[1], dx = t[2], dz = t[3], off = t[4];
+        float j = u, k = u + dz, l = u + dz + dx, m = u + dz + dx + dx, n = u + dz + dx + dz, o = u + dz + dx + dz + dx;
+        float pp = v, q = v + dz, s0 = q + off, s1 = s0 + 6f;
+        float cx = 0, cy = 0, cz = 0;
+        for (int i = 0; i < 8; i++) { cx += P[i * 3]; cy += P[i * 3 + 1]; cz += P[i * 3 + 2]; }
+        cx /= 8; cy /= 8; cz /= 8;
+        texW = 64f; texH = 64f;
+        try {
+            uvFace(en, vc, light, P, 5, 4, 0, 1, k, pp, l, q, cx, cy, cz); // hombro / cadera (arriba)
+            uvFace(en, vc, light, P, 2, 3, 7, 6, l, q, m, pp, cx, cy, cz); // mano / pie (abajo)
+            uvFace(en, vc, light, P, 0, 4, 7, 3, j, s0, k, s1, cx, cy, cz);
+            uvFace(en, vc, light, P, 1, 0, 3, 2, k, s0, l, s1, cx, cy, cz);
+            uvFace(en, vc, light, P, 5, 1, 2, 6, l, s0, n, s1, cx, cy, cz);
+            uvFace(en, vc, light, P, 4, 5, 6, 7, n, s0, o, s1, cx, cy, cz);
+        } finally { texW = 128f; texH = 64f; }
+    }
+    private static float texW = 128f, texH = 64f;
+
     private static void uvFace(MatrixStack.Entry en, VertexConsumer vc, int light, float[] P, int a, int b, int c, int d,
                                float u1, float v1, float u2, float v2, float cx, float cy, float cz) {
         float ax = P[a * 3], ay = P[a * 3 + 1], az = P[a * 3 + 2];
@@ -253,7 +284,7 @@ public class CosmeticsRender {
         nx /= len; ny /= len; nz /= len;
         float fx = (ax + P[c * 3]) / 2 - cx, fy = (ay + P[c * 3 + 1]) / 2 - cy, fz = (az + P[c * 3 + 2]) / 2 - cz;
         if (nx * fx + ny * fy + nz * fz < 0) { nx = -nx; ny = -ny; nz = -nz; } // la normal hacia fuera de la caja
-        float W = 128f, H = 64f;
+        float W = texW, H = texH;
         vert(en, vc, light, 0xFFFFFFFF, nx, ny, nz, ax, ay, az, u2 / W, v1 / H);
         vert(en, vc, light, 0xFFFFFFFF, nx, ny, nz, P[b * 3], P[b * 3 + 1], P[b * 3 + 2], u1 / W, v1 / H);
         vert(en, vc, light, 0xFFFFFFFF, nx, ny, nz, P[c * 3], P[c * 3 + 1], P[c * 3 + 2], u1 / W, v2 / H);

@@ -137,6 +137,10 @@ public class Compat {
     public static void copy(ModelPart dst, ModelPart src) { dst.copyTransform(src); }
     /** Mueve el pivote de una parte (emote del bote: el jugador baja para quedar sentado). */
     public static void shift(ModelPart p, float dy, float dz) { p.pivotY += dy; p.pivotZ += dz; }
+    /** Skin del jugador (para dibujar brazos y piernas doblados por un emote). */
+    public static net.minecraft.util.Identifier skinTex(net.minecraft.client.network.AbstractClientPlayerEntity p) { return p.getSkinTexture(); }
+    public static boolean slimArms(net.minecraft.client.network.AbstractClientPlayerEntity p) { return "slim".equals(p.getModel()); }
+
     public static void applyTransform(ModelPart p, MatrixStack m) { p.rotate(m); }
 
     /** Registra una imagen (la skin) como textura para poder dibujarla en los menus. */

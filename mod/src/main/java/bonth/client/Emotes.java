@@ -126,15 +126,16 @@ public class Emotes {
     /** Se llama justo despues de que Minecraft coloque el modelo del jugador. */
     public static void apply(AbstractClientPlayerEntity p, PlayerEntityModel m) {
         BoatEmote.unhide(m); // el bote en primera persona esconde partes: vuelven a verse en cada cuadro
+        Limbs.unhide();      // lo mismo con los brazos / piernas que se dibujan doblados
         if (BoatEmote.handNow) return; // la mano de primera persona: tal cual la pone Minecraft
         FreeLook.headFix(p, m);
         Active a = of(p);
-        if (a == null) return;
+        if (a == null) { Limbs.set(p, m, null); return; }
         Look.Emote e = a.emote;
         applied++;
-        if (BoatEmote.is(e)) { BoatEmote.pose(p, m); layers(m); return; }
+        if (BoatEmote.is(e)) { Limbs.set(p, m, null); BoatEmote.pose(p, m); layers(m); return; }
         double t = (System.currentTimeMillis() - a.start) / 1000.0;
-        if (!e.loop() && t > e.dur() + 0.6) return;
+        if (!e.loop() && t > e.dur() + 0.6) { Limbs.set(p, m, null); return; }
         double k = Math.min(1.0, t / 0.25);
         if (!e.loop() && t > e.dur()) k = Math.max(0.0, 1.0 - (t - e.dur()) / 0.3);
         double tc = e.loop() ? t : Math.min(t, e.dur());
@@ -151,6 +152,14 @@ public class Emotes {
             if (part != null) blend(part, en.getValue(), tc, k);
         }
         layers(m);
+        // codos y rodillas: angulo de la mitad de abajo (se mezcla igual que el resto al empezar / terminar)
+        float[][] b = new float[4][];
+        for (int i = 0; i < 4; i++) {
+            double[][] tr = e.tracks().get(Limbs.JOINT[i]);
+            if (tr == null) continue;
+            b[i] = new float[]{(float) (Math.toRadians(angle(tr[0], tc)) * k), (float) (Math.toRadians(angle(tr[1], tc)) * k), (float) (Math.toRadians(angle(tr[2], tc)) * k)};
+        }
+        Limbs.set(p, m, b);
     }
 
     /** Las capas de ropa copian la parte base: se vuelven a copiar con el emote aplicado. */

@@ -15,6 +15,8 @@ import java.util.Set;
 /** Cosmeticos y emotes de un jugador (los mismos datos que en las otras versiones). Todo se valida y se limita. */
 public class Look {
     public static final Set<String> PARTS = new HashSet<String>(Arrays.asList("Head", "Body", "RightArm", "LeftArm", "RightLeg", "LeftLeg"));
+    /** Codos y rodillas de los emotes (BonthModel). */
+    public static final Set<String> JOINTS = new HashSet<String>(Arrays.asList("RightForearm", "LeftForearm", "RightShin", "LeftShin"));
     public static final Set<String> PARTICLES = new HashSet<String>(Arrays.asList("minecraft:flame", "minecraft:soul_fire_flame", "minecraft:end_rod", "minecraft:heart", "minecraft:snowflake", "minecraft:note", "minecraft:totem_of_undying", "minecraft:enchant", "minecraft:happy_villager", "minecraft:witch", "minecraft:electric_spark", "minecraft:firework", "minecraft:portal", "minecraft:cloud", "minecraft:soul", "minecraft:crit"));
 
     /** Caja en coordenadas de Blockbench (pixeles, y hacia arriba desde los pies). */
@@ -88,7 +90,7 @@ public class Look {
             if (!eo.has("parts")) return null;
             Map<String, double[][]> tracks = new LinkedHashMap<String, double[][]>();
             for (Map.Entry<String, JsonElement> p : eo.getAsJsonObject("parts").entrySet()) {
-                if (!PARTS.contains(p.getKey())) continue;
+                if (!PARTS.contains(p.getKey()) && !JOINTS.contains(p.getKey())) continue; // + codos y rodillas
                 JsonArray axes = p.getValue().getAsJsonArray();
                 double[][] t = new double[3][5];
                 for (int a = 0; a < 3 && a < axes.size(); a++) { JsonArray ax = axes.get(a).getAsJsonArray(); int len = ax.size() >= 9 ? Math.min(ax.size(), 5 + 2 * 400) : 5; t[a] = new double[len]; for (int k = 0; k < len && k < ax.size(); k++) t[a][k] = num(ax.get(k), 3600f); } // mas de 8 numeros = fotogramas clave

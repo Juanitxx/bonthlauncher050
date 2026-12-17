@@ -79,7 +79,7 @@ public class Look {
             if (!eo.has("parts")) return null;
             Map<String, double[][]> tracks = new LinkedHashMap<>();
             for (Map.Entry<String, JsonElement> p : eo.getAsJsonObject("parts").entrySet()) {
-                if (!PARTS.contains(p.getKey())) continue;
+                if (!PARTS.contains(p.getKey()) && !java.util.Arrays.asList(Limbs.JOINT).contains(p.getKey())) continue; // + codos y rodillas
                 JsonArray axes = p.getValue().getAsJsonArray();
                 double[][] t = new double[3][5];
                 for (int a = 0; a < 3 && a < axes.size(); a++) { JsonArray ax = axes.get(a).getAsJsonArray(); int len = ax.size() >= 9 ? Math.min(ax.size(), 5 + 2 * 400) : 5; t[a] = new double[len]; for (int k = 0; k < len && k < ax.size(); k++) t[a][k] = num(ax.get(k), 3600f); } // mas de 8 numeros = fotogramas clave
