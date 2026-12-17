@@ -204,7 +204,7 @@ public class BonthMod {
         // Fullbright con el brillo (gamma), y se devuelve el tuyo al apagarlo
         if (Module.FULLBRIGHT.on()) {
             if (savedGamma < 0) savedGamma = Math.min(1f, mc.gameSettings.gammaSetting);
-            mc.gameSettings.gammaSetting = 50f; // 5000%
+            mc.gameSettings.gammaSetting = 100000f; // al maximo: hasta lo mas oscuro queda iluminado
         } else if (savedGamma >= 0) { mc.gameSettings.gammaSetting = savedGamma; savedGamma = -1; }
 
         // la hitbox ahora la dibuja Hitboxes (con color); si la oficial quedo prendida por la version anterior, se apaga una vez
