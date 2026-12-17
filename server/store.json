@@ -36,6 +36,7 @@
   }
  ],
  "items": {
+  "mini-me": 400,
   "capa-midnight-dreams": 300,
   "halo": 300,
   "capa-pais-gt": 300,
@@ -118,6 +119,7 @@
    "name_en": "Latest",
    "name_pt": "Novidades",
    "ids": [
+    "mini-me",
     "jamal",
     "scooba",
     "capa-midnight-dreams",

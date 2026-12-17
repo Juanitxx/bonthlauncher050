@@ -33,6 +33,8 @@ public class Look {
     /** Lleva una capa de Bonth: se oculta la de Minecraft. */
     public boolean cape;
     /** Capa con imagen: nombre de la imagen, cuantos cuadros y ms por cuadro (null = capa normal de cubos). */
+    /** Lleva el Mini-Me (marca "minime" en los cubos): una copia pequena de su skin en el hombro derecho. */
+    public boolean minime;
     public String capeImg; public int capeFrames = 1, capeMs = 180;
     public List<Cube> imgCube;
 
@@ -71,7 +73,7 @@ public class Look {
     public boolean hasCape() { for (Parts p : parts().values()) if (!p.cape.isEmpty()) return true; return false; }
     public boolean hasWings() { for (Parts p : parts().values()) if (!p.wingL.isEmpty() || !p.wingR.isEmpty()) return true; return false; }
 
-    public boolean isEmpty() { return cubeCount == 0 && particle == null; }
+    public boolean isEmpty() { return cubeCount == 0 && particle == null && !minime; }
 
     /** Un emote suelto (como lo escribe el launcher): null si no tiene movimientos validos. */
     public static Emote parseEmote(JsonObject eo) {
@@ -118,6 +120,7 @@ public class Look {
                     String part = c.get("p").getAsString();
                     if (c.has("x")) { // capa con imagen: "nombre:cuadros:ms"
                         String[] xs = c.get("x").getAsString().split(":");
+                        if (xs.length > 0 && "minime".equals(xs[0])) { l.minime = true; continue; }
                         if (xs.length == 3 && xs[0].matches("[a-z0-9-]{1,40}")) {
                             try {
                                 l.capeImg = xs[0]; l.capeFrames = Math.max(1, Math.min(64, Integer.parseInt(xs[1]))); l.capeMs = Math.max(30, Math.min(5000, Integer.parseInt(xs[2])));

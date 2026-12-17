@@ -5,7 +5,7 @@
   const PIV = { Head: [0, 24, 0], Body: [0, 24, 0], RightArm: [5, 22, 0], LeftArm: [-5, 22, 0], RightLeg: [1.9, 12, 0], LeftLeg: [-1.9, 12, 0] };
   const SKIN = '#d8a477', SHIRT = '#3b6fbe', PANTS = '#34366b';
   const B = (part, f, t, color) => ({ part, from: f, to: t, color });
-  // Muneco para las vistas previas de cosmeticos y emotes: todo blanco (como un maniqui), asi se ve bien cualquier cosmetico.
+  // Muneco blanco: solo si la skin de Bonth no se pudiera leer (normalmente nunca se usa).
   const W1 = '#f4f4f7', W2 = '#e9eaef', W3 = '#dedfe6';
   // Codos y rodillas: brazos y piernas van en dos mitades; la de abajo (seg 1) gira en el codo / la rodilla
   // con las pistas RightForearm / LeftForearm / RightShin / LeftShin del emote.
@@ -28,6 +28,10 @@
   ].flatMap(halves);
   // Muneco con la skin de la cuenta (UV estandar de 64x64; las skins viejas de 64x32 usan el brazo/pierna derechos en ambos lados).
   let SK = null;
+  // Skin oficial de Bonth (64x64, RGBA en base64, igual que ui/bonth-skin.png): es la del muneco cuando no hay skin de cuenta,
+  // en las miniaturas y en la web. Va dentro del archivo para que exista desde el primer cuadro (nunca sale el muneco blanco).
+  const BONTH_SKIN = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBX/FRUa/w4OE/8UFBn/EREW/w4OE/8WFhv/Ghof/+m4l//ot5b/6rmY/+e2lf/ot5b/6rmY/+e2lf/ltJP/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIyMs/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFxcc/xgYHf8aGh//EREW/xoaH/8ZGR7/EBAV/xAQFf/mtZT/6biX/+u6mf/quZj/5rWU/+W0k//quZj/67qZ/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjIyz/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABUVGv8TExj/GRke/xERFv8XFxz/ExMY/xYWG/8XFxz/6LeW/+i3lv/mtZT/6LeW/+u6mf/rupn/57aV/+W0k/8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIyMs/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAaGh//EBAV/xgYHf8ODhP/ExMY/xUVGv8QEBX/Dg4T/+q5mP/ntpX/5bST/+e2lf/ntpX/6biX/+m4l//ntpX/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGBgd/xYWG/8PDxT/EhIX/xISF/8YGB3/FhYb/xoaH//puJf/57aV/+m4l//puJf/5rWU/+m4l//ot5b/6LeW/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACMjLP8jIyz/AAAAAAAAAAAjIyz/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQFf8WFhv/FhYb/xERFv8WFhv/Fxcc/xYWG/8aGh//6LeW/+a1lP/ntpX/5bST/+i3lv/rupn/6biX/+q5mP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIyMs/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXFxz/EBAV/xkZHv8SEhf/FBQZ/xYWG/8ODhP/EBAV/+u6mf/rupn/6biX/+W0k//ot5b/67qZ/+u6mf/quZj/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFxcc/w4OE/8QEBX/FhYb/xAQFf8UFBn/FRUa/xAQFf/ntpX/5rWU/+i3lv/puJf/5bST/+e2lf/ot5b/5bST/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIyMs/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYGB3/Dw8U/xkZHv8TExj/EBAV/xkZHv8VFRr/EREW/xAQFf8WFhv/FRUa/xMTGP8SEhf/Ghof/xAQFf8PDxT/GRke/xMTGP8VFRr/FBQZ/xcXHP8PDxT/EREW/xISF/8QEBX/GBgd/xYWG/8WFhv/Fxcc/xYWG/8SEhf/FRUa/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEhIX/xoaH/8YGB3/EBAV/xUVGv8PDxT/EBAV/xAQFf8WFhv/Fxcc/xkZHv8PDxT/Dg4T/+AmG//gJhv/EhIX/xMTGP8WFhv/GRke/xMTGP8SEhf/Dw8U/w8PFP8SEhf/FRUa/xYWG/8ODhP/FRUa/xYWG/8WFhv/FhYb/xMTGP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABoaH/8QEBX/GBgd/xISF/8RERb/FBQZ/xgYHf8ZGR7/FBQZ/yMjLP/rupn/6LeW/+W0k//ltJP/qBYP/xQUGf8ODhP/FRUa/w4OE/8WFhv/FhYb/xoaH/8PDxT/Dg4T/xcXHP8WFhv/EREW/xYWG/8XFxz/Ghof/xERFv8PDxT/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADntpX/6LeW/+W0k//mtZT/6LeW/xQUGf8TExj/ExMY/+m4l//puJf/67qZ/+i3lv/mtZT/5bST/+W0k//ntpX/Ghof/xoaH/8YGB3/67qZ/+e2lf/puJf/67qZ/+q5mP8ZGR7/FhYb/xERFv8ODhP/FhYb/xUVGv8VFRr/GBgd/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA6rmY/+q5mP/ot5b/6LeW/+m4l/8WFhv/FBQZ/xMTGP/ntpX/8vL1/8giGv/ltJP/6LeW/8giGv/y8vX/6biX/xAQFf8QEBX/EhIX/+m4l//puJf/67qZ/+u6mf/rupn/Dw8U/xUVGv8SEhf/Ghof/xERFv8WFhv/EBAV/xERFv8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOm4l//ntpX/5bST/+i3lv/ntpX/FBQZ/xERFv8PDxT/6biX/+q5mP/quZj/6LeW/+a1lP/mtZT/5rWU/+e2lf8SEhf/FBQZ/xQUGf/ntpX/57aV/+m4l//rupn/5rWU/xYWG/8aGh//Dg4T/w8PFP8ZGR7/EREW/xQUGf8UFBn/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADquZj/5bST/+a1lP/rupn/5rWU/+e2lf/mtZT/57aV/+m4l//quZj/67qZ/7mAav+5gGr/6biX/+m4l//ot5b/57aV/+i3lv/ntpX/6rmY/+a1lP/ntpX/5rWU/+a1lP8ODhP/Ghof/xoaH/8VFRr/EhIX/xkZHv8PDxT/Dw8U/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgYHf8WFhv/EREW/xUVGv8YGB3/EhIX/xoaH/8SEhf/67qZ/+i3lv/rupn/6LeW/+u6mf/quZj/6rmY/+e2lf/SnXz/0p18/9Sffv/SnXz/1qGA/9Oeff/SnXz/1J9+/+W0k//rupn/5rWU/+u6mf/ntpX/6rmY/+u6mf/puJf/ExMY/w8PFP8PDxT/ExMY/xUVGv8WFhv/FBQZ/xERFv8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASEhf/Ghof/xISF/8WFhv/EBAV/xMTGP8ODhP/Dg4T/wAAAAAAAAAAAAAAAAAAAAAqLDb/LC44/y0vOf8nKTP/phQN/6cVDv+oFg//qRcQ/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAExMZ/xYWHP8aGiD/Gxsh/xYWHP8VFRv/FRUb/xkZH/8ZGR//Fxcd/xUVG/8XFx3/GBge/xYWHP8YGB7/Fxcd/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFxcd/xQUGv8YGB7/ExMZ/+u6mf/ntpX/6LeW/+m4l/8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJigy/y4wOv8mKDL/Kiw2/6YUDf+rGRL/qxkS/6oYEf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABMTGf8bGyH/FBQa/xkZH/8WFhz/GRkf/xMTGf8VFRv/Gxsh/xMTGf8XFx3/GBge/xYWHP8YGB7/GRkf/xsbIf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQUGv8bGyH/Fxcd/xoaIP/ntpX/6biX/+q5mP/ot5b/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACwuOP8nKTP/LjA6/ygqNP+rGRL/phQN/6kXEP+pFxD/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbGyH/Ghog/xkZH/8bGyH/GBge/xgYHv8UFBr/ExMZ/xcXHf8aGiD/Ghog/xgYHv8TExn/FRUb/xQUGv8WFhz/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYGB7/FhYc/xkZH/8WFhz/6rmY/+a1lP/ntpX/5rWU/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAmKDL/Ky03/ykrNf8sLjj/qBYP/6YUDf+mFA3/qxkS/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGxsh/xYWHP8aGiD/Fxcd/xYWHP8TExn/Fxcd/xQUGv8WFhz/FRUb/xMTGf8bGyH/Fxcd/xMTGf8aGiD/FhYc/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGRkf/xkZH/8UFBr/GBge/+i3lv/ot5b/6LeW/+W0k/8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqLDb/Jykz/y4wOv8tLzn/LjA6/ystN/8sLjj/LC44/ywuOP8sLjj/LC44/y0vOf8oKjT/Jykz/y0vOf8tLzn/Gxsh/xYWHP8ZGR//FBQa/xQUGv8WFhz/4CYb/xsbIf8XFx3/4CYb/xMTGf8UFBr/FBQa/xUVG/8bGyH/FRUb/xsbIf8YGB7/GBge/xcXHf8WFhz/ExMZ/xQUGv8bGyH/Fxcd/xMTGf8aGiD/FhYc/xkZH/8VFRv/Fxcd/xkZH/8WFhz/Gxsh/xMTGf8WFhz/FBQa/xkZH/8UFBr/GBge/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKSs1/ywuOP8oKjT/LjA6/ykrNf8pKzX/Kiw2/ykrNf8pKzX/KCo0/y0vOf8uMDr/LC44/ywuOP8pKzX/Kiw2/xMTGf8UFBr/Gxsh/xkZH/8bGyH/Ghog/+AmG/8XFx3/Ghog/6gWD/8VFRv/GBge/xkZH/8WFhz/FhYc/xoaIP8ZGR//Ghog/xYWHP8YGB7/GRkf/xQUGv8aGiD/GRkf/xYWHP8UFBr/FRUb/xkZH/8UFBr/GRkf/xYWHP8XFx3/Ghog/xUVG/8WFhz/ExMZ/xUVG/8TExn/GRkf/xsbIf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACkrNf8sLjj/LC44/ystN/8qLDb/Kiw2/ykrNf8uMDr/KSs1/yosNv8nKTP/KSs1/y4wOv8sLjj/KCo0/y4wOv8UFBr/Gxsh/xUVG/8aGiD/Gxsh/xoaIP8VFRv/Ghog/xQUGv8YGB7/ExMZ/xMTGf8ZGR//Fxcd/xQUGv8ZGR//FBQa/xkZH/8YGB7/ExMZ/xkZH/8ZGR//FBQa/xQUGv8UFBr/ExMZ/xMTGf8VFRv/FBQa/xoaIP8aGiD/FhYc/xgYHv8aGiD/Fxcd/xoaIP8ZGR//GBge/xgYHv8VFRv/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAtLzn/Jykz/ykrNf8oKjT/ICEq/yQlLv8iIyz/ISIr/ygqNP8sLjj/Jigy/y0vOf8nKTP/Ky03/ygqNP8oKjT/Fxcd/xUVG/8bGyH/Gxsh/xQUGv8ZGR//4CYb//Ly9f/y8vX/8vL1/xoaIP8YGB7/FBQa/xkZH/8TExn/GBge/xUVG/8VFRv/Fxcd/xoaIP8aGiD/Gxsh/xsbIf8UFBr/GBge/xYWHP8XFx3/FhYc/xcXHf8WFhz/FhYc/xsbIf8TExn/Fxcd/xMTGf8bGyH/Fxcd/xYWHP8aGiD/FRUb/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKCo0/ywuOP8tLzn/LS85/ygqNP8oKjT/Jykz/y0vOf8nKTP/LS85/yosNv8uMDr/Ky03/yosNv8nKTP/LS85/94kGf/fJRr/4yke/+MpHv8bGyH/FBQa/+AmG//y8vX/Ghog//Ly9f8aGiD/GBge/+EnHP/gJhv/4Scc/94kGf/eJBn/4igd/+AmG//fJRr/3iQZ/+AmG//dIxj/4igd/+AmG//jKR7/4yke/+MpHv/dIxj/4igd/+EnHP/iKB3/4CYb/94kGf/hJxz/3iQZ/90jGP/hJxz/4yke/+MpHv8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACcpM/8mKDL/KCo0/y0vOf8oKjT/Jykz/yosNv8mKDL/LS85/y0vOf8uMDr/Jigy/yYoMv8nKTP/KSs1/ystN/8VFRv/GBge/xMTGf8TExn/FBQa/xoaIP/gJhv/8vL1//Ly9f8XFx3/GRkf/xkZH/8ZGR//GBge/xoaIP8XFx3/FBQa/xYWHP8TExn/GBge/xcXHf8aGiD/ExMZ/xcXHf8XFx3/Ghog/xYWHP8UFBr/FhYc/xQUGv8WFhz/FhYc/xYWHP8UFBr/ExMZ/xQUGv8XFx3/GRkf/xUVG/8XFx3/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAnKTP/Ky03/y4wOv8qLDb/KSs1/ykrNf8pKzX/KCo0/ywuOP8mKDL/KSs1/ystN/8qLDb/KSs1/y0vOf8pKzX/GRkf/xoaIP8WFhz/Gxsh/xoaIP8XFx3/4CYb//Ly9f8ZGR//8vL1/xcXHf8UFBr/Fxcd/xYWHP8VFRv/Fxcd/xYWHP8WFhz/GRkf/xUVG/8TExn/FhYc/xUVG/8bGyH/GBge/xoaIP8YGB7/ExMZ/xQUGv8XFx3/FhYc/xQUGv8UFBr/GBge/xgYHv8ZGR//Fxcd/xYWHP8TExn/FRUb/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALS85/ykrNf8mKDL/KSs1/ystN/8sLjj/LC44/yosNv8rLTf/LC44/ygqNP8uMDr/Kiw2/yosNv8uMDr/Kiw2/xMTGf8VFRv/FBQa/xYWHP8XFx3/ExMZ/6gWD//y8vX/8vL1//Ly9f8VFRv/FhYc/xMTGf8YGB7/Fxcd/xcXHf8bGyH/FBQa/xkZH/8bGyH/FRUb/xQUGv8WFhz/FhYc/xMTGf8ZGR//GBge/xoaIP8ZGR//Fxcd/xUVG/8aGiD/ExMZ/xYWHP8ZGR//FBQa/xkZH/8TExn/ExMZ/xsbIf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC4wOv8qLDb/Ky03/ygqNP8uMDr/KCo0/y0vOf8sLjj/Kiw2/y4wOv8pKzX/Ky03/ywuOP8sLjj/KSs1/ywuOP8ZGR//Fxcd/xMTGf8aGiD/FBQa/yEhKf8eHib/HBwk/x8fJ/8hISn/HBwk/xMTGf8XFx3/GRkf/xoaIP8ZGR//Ghog/xUVG/8ZGR//Gxsh/xMTGf8WFhz/ExMZ/xkZH/8XFx3/Fxcd/xoaIP8bGyH/Ghog/xcXHf8XFx3/ExMZ/xYWHP8TExn/GBge/xkZH/8TExn/GRkf/xsbIf8VFRv/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADy8vX/9fX4//X1+P/x8fT/8vL1//Pz9v/v7/L/8fH0/+/v8v/z8/b/9fX4//Pz9v/09Pf/8PDz//T09//x8fT/ExMZ/xUVG/8TExn/Fxcd/xcXHf8hISn/HBwk/x0dJf8hISn/Hx8n/x4eJv8XFx3/FBQa/xMTGf8TExn/FhYc/xsbIf8YGB7/Gxsh/xYWHP8ZGR//FRUb/xcXHf8XFx3/EhIW/w0NEf8ODhL/DQ0R/xISFv8NDRH/EREV/xISFv8MDBD/Dw8T/xAQFP8NDRH/EREV/wwMEP8RERX/EhIW/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA7+/y//T09//x8fT/8PDz//Ly9f/09Pf/9PT3//Dw8//19fj/8fH0//Dw8//19fj/7+/y/+/v8v/x8fT/8/P2/w0NEf8PDxP/Dg4S/w4OEv8MDBD/Dg4S/w4OEv8RERX/DQ0R/xAQFP8QEBT/DAwQ/w0NEf8PDxP/DAwQ/w0NEf8ODhL/Dw8T/xERFf8NDRH/EhIW/xERFf8QEBT/DQ0R/+u6mf/ot5b/5bST/+q5mP/rupn/6biX/+m4l//mtZT/6LeW/+W0k//mtZT/67qZ/+e2lf/ot5b/6LeW/+u6mf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOIoHf/fJRr/3yUa/+AmG//fJRr/4yke/+AmG//dIxj/3yUa/+IoHf/hJxz/3SMY/90jGP/hJxz/3iQZ/+MpHv8NDRH/DQ0R/xISFv8MDBD/EBAU/w8PE/8ODhL/EhIW/w8PE/8NDRH/DQ0R/w8PE/8PDxP/EREV/xAQFP8PDxP/EREV/w4OEv8PDxP/DAwQ/w4OEv8SEhb/DAwQ/w8PE//ltJP/57aV/+m4l//ot5b/5rWU/+i3lv/rupn/67qZ/+e2lf/mtZT/6rmY/+a1lP/ltJP/6biX/+m4l//quZj/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAgKP8fHyf/Hh4m/yEhKf8iIir/Hh4m/x0dJf8cHCT/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAhISn/HBwk/yEhKf8fHyf/Hh4m/x8fJ/8cHCT/HBwk/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHBwk/yAgKP8cHCT/HR0l/yEhKf8cHCT/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB0dJf8dHSX/ISEp/x8fJ/8eHib/HBwk/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcHCT/Hx8n/xwcJP8fHyf/ISEp/x0dJf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4eJv8dHSX/HR0l/yEhKf8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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';
+  const DEF = (() => { try { const b = atob(BONTH_SKIN), px = new Uint8ClampedArray(b.length); for (let i = 0; i < b.length; i++) px[i] = b.charCodeAt(i); const img = { width: 64, height: 64 }; return { img, slim: false, man: skinMan(img, false), px, w: 64 }; } catch { return null; } })();
   // Skin slim: el brazo mide 3 px, asi que lo que va en el brazo se acerca 1 px por fuera (igual que en el juego).
   function slimFit(q) {
     if (!SK || !SK.slim || (q.part !== 'RightArm' && q.part !== 'LeftArm')) return q;
@@ -66,6 +70,7 @@
   const CAPE_IMG = new Map(), PENDING = [];
   function capeImg(spec) {
     const [name, fr, ms] = String(spec).split(':');
+    if (name === 'minime') return null; // marca del Mini-Me, no es una imagen
     if (!/^[a-z0-9-]{1,40}$/.test(name)) return null;
     let e = CAPE_IMG.get(name);
     if (!e) {
@@ -115,6 +120,122 @@
     return pose;
   }
 
+
+  // ---------------- Mini-Me: copia pequena del jugador (su propia skin) sentada en su hombro DERECHO ----------------
+  // Angulos [pitch, yaw, roll] con la convencion de Minecraft; codos/rodillas con RightForearm/LeftForearm/RightShin/LeftShin;
+  // root = inclinacion de todo el mini; seat = donde se sienta (hombro derecho = +x en este visor). Los brazos que tocan algo
+  // (barbilla, libreta, boca) salen de cinematica inversa (mismas cuentas que el mod, que tiene una copia de estas poses).
+  const MINI_IK = {"think_R":[[-72.0,-8.5,4.2],[-87.5,-39.3,0]],"rest_R":[[-23.3,-13.1,-7.7],[-3.1,-29.9,0]],"rest_L":[[-8.1,19.9,-15.4],[-48.0,36.1,0]],"write_L":[[-93.4,18.1,-114.1],[-63.4,27.6,0]],"write_R":[[-93.2,-16.4,114.5],[-63.6,-19.7,0]],"write_R2":[[-96.2,-18.9,115.2],[-62.4,-14.0,0]],"wave_a":[[-170.1,2.0,-4.5],[-13.5,85.2,0]],"wave_b":[[-166.2,15.3,-19.8],[-14.0,85.0,0]],"up_R":[[-175.4,-7.0,-2.2],[-0.3,1.5,0]],"up_L":[[-175.5,7.2,2.2],[-0.1,-1.3,0]],"yawn_L":[[-71.9,7.4,-2.5],[-86.7,40.1,0]],"sleep_R":[[-24.3,-20.5,-7.7],[-0.0,-28.5,0]],"sleep_L":[[-1.7,26.1,-12.6],[-53.7,25.9,0]]};
+  function miniScenes(IK, lidColor) {
+  const sm = x => x * x * (3 - 2 * x);
+  const lerpA = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  const SIT = {
+    Head: [0, 0, 0], Body: [0, 0, 0],
+    RightLeg: [-88, 6, 2], LeftLeg: [-88, -6, -2], RightShin: [82, 0, 0], LeftShin: [82, 0, 0],
+    RightArm: [-26, -14, -6], RightForearm: [-8, -25, 0], LeftArm: [-26, 14, 6], LeftForearm: [-8, 25, 0]
+  };
+  const ik = k => ({ arm: IK[k][0], fore: IK[k][1] });
+  const armR = k => ({ RightArm: ik(k).arm, RightForearm: ik(k).fore }), armL = k => ({ LeftArm: ik(k).arm, LeftForearm: ik(k).fore });
+  const P = o => ({ ...SIT, ...o });
+  // keyframes: [[t, pose, extra], ...] -> pose suave en t (smoothstep entre claves)
+  function track(keys, t) {
+    let i = 0; while (i < keys.length - 2 && t >= keys[i + 1][0]) i++;
+    const [t0, a] = keys[i], [t1, b] = keys[Math.min(i + 1, keys.length - 1)];
+    const k = t1 > t0 ? sm(Math.max(0, Math.min(1, (t - t0) / (t1 - t0)))) : 1;
+    const out = {};
+    for (const part of new Set([...Object.keys(a), ...Object.keys(b)])) out[part] = lerpA(a[part] || SIT[part] || [0, 0, 0], b[part] || SIT[part] || [0, 0, 0], k);
+    return out;
+  }
+  const add = (pose, part, d) => { pose[part] = (pose[part] || [0, 0, 0]).map((v, i) => v + (d[i] || 0)); };
+  const LIDS = [{ part: 'Head', from: [1, 27, -4.08], to: [3, 28, -4.01], color: lidColor }, { part: 'Head', from: [-3, 27, -4.08], to: [-1, 28, -4.01], color: lidColor }];
+  const MOUTH = [{ part: 'Head', from: [-1, 25, -4.08], to: [1, 26.2, -4.01], color: '#3a1d1d' }];
+  const breathe = t => 0.06 * Math.sin(t * 2.2);
+
+  const SC = {
+    sit(t) { // sentado en el hombro: mira alrededor y respira
+      const pose = P({}); add(pose, 'Head', [6 * Math.sin(t * 0.9), 30 * Math.sin(t * 0.6), 4 * Math.sin(t * 0.7)]);
+      return { pose, bob: breathe(t) };
+    },
+    thinking(t) {
+      const think = P({ ...armR('think_R'), Head: [-15, -10, 8], LeftArm: [-30, 10, 8] });
+      const pose = track([[0, P({})], [0.8, think], [3.4, think], [4.3, P({})], [5, P({})]], t);
+      if (t > 0.8 && t < 3.4) add(pose, 'Head', [2 * Math.sin(t * 2), 6 * Math.sin(t * 1.3), 0]);
+      return { pose, bob: breathe(t) };
+    },
+    writing(t) {
+      const w = P({ ...armL('write_L'), ...armR('write_R'), Head: [24, -4, 0] });
+      const pose = track([[0, P({})], [0.7, w], [4.3, w], [5.0, P({})], [5.5, P({})]], t);
+      if (t > 0.8 && t < 4.2) { const s = Math.sin(t * 14), k = (Math.sin(t * 3.1) + 1) / 2; add(pose, 'RightArm', [3 * s, -4 * k, 0]); add(pose, 'RightForearm', [4 * s, 6 * k, 0]); add(pose, 'Head', [3 * Math.sin(t * 2.5), 4 * Math.sin(t * 1.7), 0]); }
+      // libreta: aparece abierta en la mano izquierda, al final se cierra y se guarda
+      const open = t < 0.5 ? sm(t / 0.5) : t > 4.3 ? Math.max(0, 1 - (t - 4.3) / 0.4) : 1;
+      const props = [];
+      if (open > 0.02) {
+        const cx = -0.3, cy = 16.4, z = -6.0, hw = 1.6 * open, hh = 1.25;   // libreta delante del pecho, donde llegan las dos manos
+        props.push({ part: 'Body', from: [cx - hw - 0.15, cy - hh - 0.15, z + 0.05], to: [cx + hw + 0.15, cy + hh + 0.15, z + 0.35], color: '#6a3fb5' });  // tapa (violeta)
+        props.push({ part: 'Body', from: [cx - hw, cy - hh, z - 0.1], to: [cx + hw, cy + hh, z + 0.05], color: '#f4f1e6' });                          // hojas
+        if (open > 0.6) props.push({ part: 'Body', from: [cx - 1.2, cy + 0.5, z - 0.14], to: [cx + 1.1, cy + 0.65, z - 0.1], color: '#8a8a98' }, { part: 'Body', from: [cx - 1.2, cy - 0.1, z - 0.14], to: [cx + 0.6, cy + 0.05, z - 0.1], color: '#8a8a98' }, { part: 'Body', from: [cx - 0.08, cy - hh, z - 0.14], to: [cx + 0.08, cy + hh, z - 0.1], color: '#c9c2e6' });
+        props.push({ part: 'RightArm', from: [5.8, 11.2, -0.2], to: [6.2, 14.2, 0.2], color: '#f2c14e' }); // lapiz en la mano
+      }
+      return { pose, bob: breathe(t), props };
+    },
+    legs(t) { // sentado moviendo las piernas
+      const pose = P({});
+      add(pose, 'RightShin', [26 * Math.sin(t * 4.2), 0, 0]); add(pose, 'LeftShin', [26 * Math.sin(t * 4.2 + 2.2), 0, 0]);
+      add(pose, 'RightLeg', [4 * Math.sin(t * 4.2), 0, 0]); add(pose, 'LeftLeg', [4 * Math.sin(t * 4.2 + 2.2), 0, 0]);
+      add(pose, 'Head', [5 * Math.sin(t * 1.1), 35 * Math.sin(t * 0.8), 6 * Math.sin(t * 1.6)]);
+      return { pose, root: [0, 0, 3 * Math.sin(t * 1.6)], bob: breathe(t) };
+    },
+    waving(t) {
+      const a = P({ ...armR('wave_a'), Head: [0, -12, -10] }), b = P({ ...armR('wave_b'), Head: [0, -12, -10] });
+      let pose;
+      if (t < 0.6) pose = track([[0, P({})], [0.6, a]], t);
+      else if (t < 3.0) { const k = (Math.sin((t - 0.6) * 9) + 1) / 2; pose = track([[0, a], [1, b]], k); }
+      else pose = track([[3.0, a], [3.8, P({})], [4.5, P({})]], t);
+      return { pose, bob: breathe(t) };
+    },
+    sleeping(t) {
+      const sleep = P({ ...armR('sleep_R'), ...armL('sleep_L'), Head: [30, -6, 18] });
+      const yawn = P({ ...armL('yawn_L'), Head: [-14, 0, 0] });
+      const stretch = P({ ...armR('up_R'), ...armL('up_L'), Head: [-10, 0, 0] });
+      const pose = track([[0, P({})], [0.9, sleep], [4.0, sleep], [4.6, yawn], [5.4, yawn], [6.0, stretch], [6.6, stretch], [7.3, P({})], [7.6, P({})]], t);
+      let root = [0, 0, t < 0.9 ? 10 * sm(t / 0.9) : t < 4 ? 10 : Math.max(0, 10 * (1 - (t - 4) / 0.6))];
+      const asleep = t > 0.7 && t < 4.1;
+      const props = [];
+      if (asleep) props.push(...LIDS);
+      if (t > 4.5 && t < 5.5) props.push(...MOUTH, ...LIDS);
+      return { pose, root, bob: asleep ? 0.12 * Math.sin(t * 1.6) : breathe(t), props };
+    },
+    curious(t) {
+      const away = P({ Head: [0, -50, -6] }), toward = P({ Head: [0, 50, 6] }), peek = P({ Head: [-6, 55, 10], LeftArm: [-70, 30, 20], LeftForearm: [-40, 10, 0] });
+      const pose = track([[0, P({})], [0.6, away], [1.4, away], [2.0, toward], [2.6, toward], [3.1, peek], [3.9, peek], [4.5, P({})], [5, P({})]], t);
+      const r = t < 2.6 ? 0 : t < 3.1 ? sm((t - 2.6) / 0.5) : t < 3.9 ? 1 : t < 4.5 ? 1 - sm((t - 3.9) / 0.6) : 0;
+      // se desliza hacia la parte de atras del hombro y se asoma por detras de la cabeza (sin atravesarla)
+      return { pose, root: [-12 * r, -20 * r, 16 * r], seat: [7.0 + 0.4 * r, 24.75, -0.4 + 3.2 * r], bob: breathe(t) };
+    },
+    excited(t) {
+      const up = P({ ...armR('up_R'), ...armL('up_L') });
+      const pose = track([[0, P({})], [0.4, up], [3.4, up], [4.0, P({})], [4.4, P({})]], t);
+      const on = t > 0.4 && t < 3.4 ? 1 : 0;
+      add(pose, 'RightArm', [0, 0, -12 * on * Math.sin(t * 12)]); add(pose, 'LeftArm', [0, 0, 12 * on * Math.sin(t * 12)]);
+      add(pose, 'RightShin', [on * 30 * Math.sin(t * 10), 0, 0]); add(pose, 'LeftShin', [on * 30 * Math.sin(t * 10 + 3), 0, 0]);
+      add(pose, 'Head', [on * 12 * Math.sin(t * 10), 0, on * 8 * Math.sin(t * 5)]);
+      return { pose, bob: on * 0.55 * Math.abs(Math.sin(t * 6)) };
+    }
+  };
+  return SC;
+}
+  // Orden de la vista previa (en el juego las elige solo, segun lo que hagas)
+  const MINI_SHOW = [['sit', 3], ['thinking', 5], ['legs', 4.5], ['waving', 4.5], ['writing', 5.5], ['curious', 5], ['sleeping', 7.6], ['excited', 4.4]];
+  const MINI_TOTAL = MINI_SHOW.reduce((a, s) => a + s[1], 0);
+  let MINI_SC = null, MINI_LID = '';
+  function miniAuto(t, S) {
+    const q = S && S.px ? ((13 * S.w + 11) * 4) : -1, lid = q >= 0 ? '#' + [0, 1, 2].map(i => S.px[q + i].toString(16).padStart(2, '0')).join('') : '#d8a477';
+    if (!MINI_SC || lid !== MINI_LID) { MINI_SC = miniScenes(MINI_IK, lid); MINI_LID = lid; }
+    let x = ((t % MINI_TOTAL) + MINI_TOTAL) % MINI_TOTAL;
+    for (const [name, d] of MINI_SHOW) { if (x < d) return MINI_SC[name](x); x -= d; }
+    return MINI_SC.sit(0);
+  }
+  const isMiniMark = c => typeof c.img === 'string' && c.img.startsWith('minime:');
   class Viewer {
     constructor(canvas, opt = {}) {
       this.c = canvas; this.g = canvas.getContext('2d');
@@ -133,19 +254,47 @@
     stop() { clearTimeout(this.raf); }
 
     draw(now = performance.now(), fixed) {
-      // noSkin: este muñeco va en blanco aunque la cuenta tenga skin (se elige en la tienda)
+      // noSkin: este muñeco va con la skin de Bonth aunque la cuenta tenga skin (se elige en la tienda)
       if (this.noSkin && SK) { const keep = SK; SK = null; try { return this.draw(now, fixed); } finally { SK = keep; } }
       const t = (now - this.t0) / 1000;
       if (this.auto && !this.drag && fixed === undefined) this.yaw += 0.006;
       const { c, g } = this, W = c.width, H = c.height;
       g.clearRect(0, 0, W, H);
       const pose = emotePose(this.emote, t) || {};
-      const boxes = [...(this.mannequin ? (SK ? SK.man : MAN).filter(b => !this.headOnly || b.part === 'Head') : []), ...this.items.flatMap(i => (i.cubes || []).flatMap(q => i.slot === 'cape' ? [{ ...slimFit(q), cl: 1 }] : (q.poly ? [q] : halves(slimFit(q)))))];
+      const S = SK || DEF;
+      // Mini-Me: copia de la skin del jugador (35-40%) sentada en el hombro derecho; this.mini(t) da su pose
+      const wantMini = this.items.some(i => i.mini || (i.cubes || []).some(isMiniMark));
+      const MI = S && (this.mini || wantMini) ? (this.mini ? this.mini(t) : miniAuto(t, S)) : null;
+      const miniBoxes = MI ? [...S.man.map(b => ({ ...b, mini: 1 })), ...(MI.props || []).flatMap(q => halves({ ...q, mini: 1 }).map(h => ({ ...h, mini: 1 })))] : [];
+      const boxes = [...miniBoxes, ...(this.mannequin ? (S ? S.man : MAN).filter(b => !this.headOnly || b.part === 'Head') : []), ...this.items.flatMap(i => (i.cubes || []).filter(q => !isMiniMark(q)).flatMap(q => i.slot === 'cape' ? [{ ...slimFit(q), cl: 1 }] : (q.poly ? [q] : halves(slimFit(q)))))];
       const k = H / this.focus.size, cam = 90, faces = [];
       // Las capas cuelgan inclinadas hacia atras desde los hombros (mas separadas abajo), con un vaiven suave; en un emote se levantan mas.
       const capeA = (9 + (this.emote ? 7 : 0) + 1.6 * Math.sin(t * 1.7)) * D2R, cs = Math.cos(capeA), sn = Math.sin(capeA);
       const capeRot = v => { const dy = v[1] - 24, dz = v[2] - 2; return [v[0], 24 + dy * cs + dz * sn, 2 + dz * cs - dy * sn]; };
-      const place = (v, part, cl, seg) => {
+      const SC = MI ? MI.scale || 0.38 : 1, SEAT = MI ? MI.seat || [7.0, 24.75, -0.4] : null;
+      const rotP = (v, p, pv) => { v = [v[0] - pv[0], v[1] - pv[1], v[2] - pv[2]]; v = rz(ry(rx(v, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); return [v[0] + pv[0], v[1] + pv[1], v[2] + pv[2]]; };
+      const miniPlace = (v, part, seg) => {
+        const mp = MI.pose;
+        if (seg && JOINT[part]) { const j = JOINT[part], q = mp[j[3]]; if (q) v = rotP(v, q, j); }
+        const p = mp[part]; if (p) v = rotP(v, p, PIV[part]);
+        // cadera del mini en el origen, giro de todo el cuerpo (root: inclinacion), escala y al hombro
+        v = [v[0], v[1] - 12, v[2]];
+        if (MI.root) v = rz(ry(rx(v, -MI.root[0] * D2R), -MI.root[1] * D2R), MI.root[2] * D2R);
+        v = [v[0] * SC + SEAT[0], v[1] * SC + SEAT[1] + (MI.bob || 0), v[2] * SC + SEAT[2]];
+        // sigue al torso del jugador
+        const bp = pose.Body; if (bp) v = rotP(v, bp, PIV.Body);
+        return v;
+      };
+      const miniN = (n, part, seg) => {
+        const mp = MI.pose;
+        if (seg && JOINT[part]) { const q = mp[JOINT[part][3]]; if (q) n = rz(ry(rx(n, -q[0] * D2R), -q[1] * D2R), q[2] * D2R); }
+        const p = mp[part]; if (p) n = rz(ry(rx(n, -p[0] * D2R), -p[1] * D2R), p[2] * D2R);
+        if (MI.root) n = rz(ry(rx(n, -MI.root[0] * D2R), -MI.root[1] * D2R), MI.root[2] * D2R);
+        const bp = pose.Body; if (bp) n = rz(ry(rx(n, -bp[0] * D2R), -bp[1] * D2R), bp[2] * D2R);
+        return rx(ry(n, this.yaw), this.pitch);
+      };
+      const place = (v, part, cl, seg, mini) => {
+        if (mini) return miniPlace(v, part, seg);
         if (cl) v = capeRot(v);
         const p = pose[part];
         if (seg && JOINT[part]) { const j = JOINT[part], q = pose[j[3]]; if (q) { v = [v[0] - j[0], v[1] - j[1], v[2] - j[2]]; v = rz(ry(rx(v, -q[0] * D2R), -q[1] * D2R), q[2] * D2R); v = [v[0] + j[0], v[1] + j[1], v[2] + j[2]]; } }
@@ -155,7 +304,7 @@
       // Alas: aletean desde su bisagra en la espalda (como en el juego).
       const wA = (9 + 7 * Math.sin(t * 2.3)) * D2R;
       const wing = (v, sd) => { const a = sd * wA, dx = v[0] - sd, dz = v[2] - 2.2; return [sd + dx * Math.cos(a) - dz * Math.sin(a), v[1], 2.2 + dx * Math.sin(a) + dz * Math.cos(a)]; };
-      const view = (v) => { v = [v[0], v[1] - this.focus.cy, v[2]]; return rx(ry(v, this.yaw), this.pitch); };
+      const view = (v) => { v = [v[0] - (this.focus.cx || 0), v[1] - this.focus.cy, v[2]]; return rx(ry(v, this.yaw), this.pitch); };
       const viewN = (n, part, seg) => { const p = pose[part]; if (seg && JOINT[part]) { const q = pose[JOINT[part][3]]; if (q) n = rz(ry(rx(n, -q[0] * D2R), -q[1] * D2R), q[2] * D2R); } if (p) n = rz(ry(rx(n, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); return rx(ry(n, this.yaw), this.pitch); };
       for (const b of boxes) {
         if (b.poly) { // malla lisa: cuadrilatero con degradado de color por vertice
@@ -177,13 +326,13 @@
         for (let fi = 0; fi < 6; fi++) {
           if (b.m && (b.m & (1 << [0, 1, 2, 3, 5, 4][fi]))) continue; // cara tapada por otra caja (modelos detallados)
           const f = FACES[fi];
-          const vs = f.v(bb).map(v => { if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part, b.cl, b.seg)); });
-          const n = viewN(ang ? ry(f.n, ang) : f.n, b.part, b.seg);
+          const vs = f.v(bb).map(v => { if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part, b.cl, b.seg, b.mini)); });
+          const n = b.mini ? miniN(f.n, b.part, b.seg) : viewN(ang ? ry(f.n, ang) : f.n, b.part, b.seg);
           const cx = (vs[0][0] + vs[2][0]) / 2, cy = (vs[0][1] + vs[2][1]) / 2, cz = (vs[0][2] + vs[2][2]) / 2;
           if (n[0] * (0 - cx) + n[1] * (0 - cy) + n[2] * (-cam - cz) <= 0) continue; // cara que mira hacia otro lado
           const light = 0.5 + 0.5 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
           const ci = b.img && fi === 1 ? capeImg(b.img) : null;
-          faces.push({ vs, z: cz - late * 0.45 - (b.over ? 0.6 : 0), late, light, ci, cf: ci ? Math.floor(now / ci.ms) % ci.n : 0, rect: b.tex && SK ? texRect(b.tex, fi, b.half) : null, fill: `rgb(${col.map(x => Math.round(x * light)).join(',')})` });
+          faces.push({ vs, z: cz - late * 0.45 - (b.over ? 0.6 : 0), late, light, ci, cf: ci ? Math.floor(now / ci.ms) % ci.n : 0, rect: b.tex && S ? texRect(b.tex, fi, b.half) : null, fill: `rgb(${col.map(x => Math.round(x * light)).join(',')})` });
         }
       }
       // ---- Dibujo con buffer de profundidad: cada pixel muestra lo que de verdad esta mas cerca, asi que las texturas
@@ -194,7 +343,7 @@
         const cx = cv.getContext('2d'); this.buf = { w: bw, h: bh, cv, cx, img: cx.createImageData(bw, bh), z: new Float32Array(bw * bh) };
       }
       const B = this.buf, px = B.img.data, zb = B.z; px.fill(0); zb.fill(0);
-      const sk = SK && SK.px ? SK : null;
+      const sk = S && S.px ? S : null;
       const PV = [[0, 0], [1, 0], [1, 1], [0, 1]];
       const tri = (f, A, Bv, Cv, ia, ib, ic) => { // A,Bv,Cv: [sx, sy, 1/w]; ia.. indices de esquina (0..3)
         const minX = Math.max(0, Math.floor(Math.min(A[0], Bv[0], Cv[0]))), maxX = Math.min(bw - 1, Math.ceil(Math.max(A[0], Bv[0], Cv[0])));
@@ -284,12 +433,14 @@
     if (head) focus = { cy: focus.cy + 0.6, size: focus.size * 0.86 };
     if (cape) focus = { cy: 16, size: 21 };
     if (back) focus = { cy: 18.5, size: 23 };
-    const v = new Viewer(cv, { auto: false, ss: 1.4, yaw: back || cape ? 3.14 + 0.55 : item.view === 'back' ? 3.14 + 0.45 : 0.55, focus, headOnly: head, mannequin: !(item.slot === 'gloves' || item.slot === 'shoes') });
+    const mini = item.mini || (item.cubes || []).some(isMiniMark);
+    if (mini) focus = { cx: 3.4, cy: 26.2, size: 15 };
+    const v = new Viewer(cv, { auto: false, ss: 1.4, yaw: back || cape ? 3.14 + 0.55 : item.view === 'back' ? 3.14 + 0.45 : mini ? 0.62 : 0.55, focus, headOnly: head, mannequin: !(item.slot === 'gloves' || item.slot === 'shoes') });
     if (head) v.pitch = /^halo/.test(item.id) ? 0.42 : 0.26;
     v.set({ items: [item], aura: item.particle ? item.color : null });
-    v.draw(performance.now() + 700, 0);
+    v.draw(mini ? v.t0 + 1000 : performance.now() + 700, 0); // el Mini-Me sale sentado tranquilo
     const url = cv.toDataURL();
-    const miss = (item.cubes || []).some(c => c.img && !capeImg(c.img));
+    const miss = (item.cubes || []).some(c => c.img && !isMiniMark(c) && !capeImg(c.img));
     if (miss) PENDING.push({ key, item, size, url }); else cache.set(key, url);
     return url;
   }

@@ -1,7 +1,7 @@
 // Bonth Client — la tienda (catalogo, precios, tarjetas, ventana de detalle y compra). La usan la portada, la tienda y la cuenta.
 (() => {
   const { t, el, fmt, coinSvg, api, toast, modal, RAW } = Site;
-  const SLOT = { cape: ['Capas', 'Capes', 'Capas'], hat: ['Cabeza', 'Head', 'Cabeça'], face: ['Rostro', 'Face', 'Rosto'], back: ['Espalda', 'Back', 'Costas'], gloves: ['Guantes', 'Gloves', 'Luvas'], shoes: ['Zapatos', 'Shoes', 'Sapatos'], aura: ['Auras', 'Auras', 'Auras'] };
+  const SLOT = { cape: ['Capas', 'Capes', 'Capas'], hat: ['Cabeza', 'Head', 'Cabeça'], face: ['Rostro', 'Face', 'Rosto'], back: ['Espalda', 'Back', 'Costas'], gloves: ['Guantes', 'Gloves', 'Luvas'], shoes: ['Zapatos', 'Shoes', 'Sapatos'], aura: ['Compañeros', 'Companions', 'Companheiros'] };
   const T = {
     free: ['Gratis', 'Free', 'Grátis'], bundle: ['Pack', 'Bundle', 'Pacote'], items: n => [`${n} cosméticos`, `${n} cosmetics`, `${n} cosméticos`],
     animated: ['Animada', 'Animated', 'Animada'], incl: ['Incluye', 'Includes', 'Inclui'], save: ['Ahorras', 'You save', 'Economize'],

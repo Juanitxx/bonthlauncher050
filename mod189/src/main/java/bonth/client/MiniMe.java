@@ -1,0 +1,162 @@
+package bonth.client;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.AbstractClientPlayer;
+import net.minecraft.client.model.ModelBase;
+import net.minecraft.client.model.ModelPlayer;
+import net.minecraft.client.model.ModelRenderer;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.util.ResourceLocation;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Mini-Me (1.8.9): copia pequena del jugador, con SU skin, sentada en su hombro DERECHO (x negativa en el modelo de Minecraft).
+ * Son cajas de modelo normales (como las del jugador: cabeza, cuerpo, brazos y piernas en dos mitades, con las capas de encima)
+ * dibujadas con la textura de la skin; las poses salen de MiniAnim (el mismo archivo que en las otras versiones).
+ */
+public final class MiniMe {
+    private MiniMe() { }
+
+    private static final float SC = 0.38f;
+    private static final Map<UUID, MiniAnim.Brain> BRAINS = new HashMap<UUID, MiniAnim.Brain>();
+    private static final Map<UUID, double[]> LASTPOS = new HashMap<UUID, double[]>();
+    private static final MiniAnim.Pose POSE = new MiniAnim.Pose();
+    private static final MiniAnim.Input IN = new MiniAnim.Input();
+    private static Mini wide, slim;
+
+    /** El modelo del mini (uno para brazos anchos y otro para delgados). */
+    private static final class Mini extends ModelBase {
+        final ModelRenderer head, body, lids;
+        final ModelRenderer[] up = new ModelRenderer[4], lo = new ModelRenderer[4];
+        Mini(boolean thin) {
+            textureWidth = 64; textureHeight = 64;
+            head = new ModelRenderer(this, 0, 0); head.addBox(-4f, -8f, -4f, 8, 8, 8, 0f);
+            head.setTextureOffset(32, 0); head.addBox(-4f, -8f, -4f, 8, 8, 8, 0.5f);
+            // parpados: cuadritos con el color de la piel de su cara (pixel 11,13 de la skin)
+            lids = new ModelRenderer(this, 11, 13);
+            for (float x : new float[]{-3f, -2f, 1f, 2f}) lids.addBox(x, -4f, -4.08f, 1, 1, 0, 0f);
+            body = new ModelRenderer(this, 16, 16); body.addBox(-4f, 0f, -2f, 8, 12, 4, 0f);
+            body.setTextureOffset(16, 32); body.addBox(-4f, 0f, -2f, 8, 12, 4, 0.25f);
+            int w = thin ? 3 : 4;
+            int[][] uv = {{40, 16, 40, 32}, {32, 48, 48, 48}, {0, 16, 0, 32}, {16, 48, 0, 48}};
+            for (int i = 0; i < 4; i++) {
+                boolean arm = i < 2; int dx = arm ? w : 4;
+                float x0 = !arm ? -2f : i == 0 ? (thin ? -2f : -3f) : -1f, y0 = arm ? -2f : 0f, cx = x0 + dx / 2f;
+                ModelRenderer u = new ModelRenderer(this, uv[i][0], uv[i][1]);
+                u.addBox(x0, y0, -2f, dx, 6, 4, 0f);
+                u.setTextureOffset(uv[i][2], uv[i][3]); u.addBox(x0, y0, -2f, dx, 6, 4, 0.25f);
+                ModelRenderer l = new ModelRenderer(this, uv[i][0], uv[i][1] + 6);
+                l.addBox(-dx / 2f, 0f, -2f, dx, 6, 4, 0f);
+                l.setTextureOffset(uv[i][2], uv[i][3] + 6); l.addBox(-dx / 2f, 0f, -2f, dx, 6, 4, 0.25f);
+                l.setRotationPoint(cx, y0 + 6f, 0f);
+                u.addChild(l);
+                up[i] = u; lo[i] = l;
+            }
+            up[0].setRotationPoint(-5f, 2f, 0f); up[1].setRotationPoint(5f, 2f, 0f);
+            up[2].setRotationPoint(-1.9f, 12f, 0f); up[3].setRotationPoint(1.9f, 12f, 0f);
+        }
+    }
+
+    public static void prune(Minecraft mc) {
+        if (mc.theWorld == null) { BRAINS.clear(); LASTPOS.clear(); return; }
+        for (Iterator<UUID> it = BRAINS.keySet().iterator(); it.hasNext(); ) if (mc.theWorld.getPlayerEntityByUUID(it.next()) == null) it.remove();
+        for (Iterator<UUID> it = LASTPOS.keySet().iterator(); it.hasNext(); ) if (mc.theWorld.getPlayerEntityByUUID(it.next()) == null) it.remove();
+    }
+
+    private static void input(AbstractClientPlayer p) {
+        double[] st = LASTPOS.get(p.getUniqueID());
+        if (st == null) { st = new double[]{p.posX, p.posY, p.posZ, p.ticksExisted, 0, 0}; LASTPOS.put(p.getUniqueID(), st); }
+        if (p.ticksExisted != (int) st[3]) {
+            int dt = Math.max(1, Math.min(10, p.ticksExisted - (int) st[3]));
+            st[4] = Math.hypot(p.posX - st[0], p.posZ - st[2]) / dt; st[5] = (p.posY - st[1]) / dt;
+            st[0] = p.posX; st[1] = p.posY; st[2] = p.posZ; st[3] = p.ticksExisted;
+        }
+        IN.fly = false;
+        IN.moving = st[4] > 0.03;
+        IN.swim = p.isInWater() && IN.moving;
+        IN.sneak = p.isSneaking();
+        IN.sprint = p.isSprinting() && st[4] > 0.12 && !IN.swim;
+        IN.air = !p.onGround && Math.abs(st[5]) > 0.08 && !p.isInWater();
+        IN.rising = st[5] > 0;
+        IN.swing = p.isSwingInProgress;
+    }
+
+    /** Desde CosmeticsRender.draw (capa de cosmeticos): el modelo del jugador ya esta colocado. */
+    private static int calls;
+    static void draw(ModelPlayer model, AbstractClientPlayer p) {
+        if (++calls % 3000 == 0) prune(Minecraft.getMinecraft()); // olvida a los que se fueron
+        boolean thin = "slim".equals(p.getSkinType());
+        Mini mm = thin ? (slim != null ? slim : (slim = new Mini(true))) : (wide != null ? wide : (wide = new Mini(false)));
+        MiniAnim.Brain b = BRAINS.get(p.getUniqueID());
+        if (b == null) { b = new MiniAnim.Brain(p.getUniqueID().getLeastSignificantBits()); BRAINS.put(p.getUniqueID(), b); }
+        input(p);
+        MiniAnim.update(b, IN, System.nanoTime() / 1.0e9, POSE);
+        MiniAnim.Pose o = POSE;
+        ResourceLocation skin = p.getLocationSkin();
+        if (skin == null) return;
+
+        GlStateManager.pushMatrix();
+        if (p.isSneaking()) GlStateManager.translate(0f, 0.2f, 0f);
+        model.bipedBody.postRender(0.0625f); // va pegado al torso
+        GlStateManager.translate(-o.sx / 16f, (24f - o.sy - o.bob) / 16f, o.sz / 16f);
+        rot(o.root);
+        GlStateManager.scale(SC, SC, SC);
+        GlStateManager.translate(0f, -12f / 16f, 0f);
+        Minecraft.getMinecraft().getTextureManager().bindTexture(skin);
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        GlStateManager.enableCull();
+
+        set(mm.head, o.a[MiniAnim.HEAD]); mm.head.render(0.0625f);
+        set(mm.body, o.a[MiniAnim.BODY]); mm.body.render(0.0625f);
+        int[][] idx = {{MiniAnim.RARM, MiniAnim.RFORE}, {MiniAnim.LARM, MiniAnim.LFORE}, {MiniAnim.RLEG, MiniAnim.RSHIN}, {MiniAnim.LLEG, MiniAnim.LSHIN}};
+        for (int i = 0; i < 4; i++) { set(mm.up[i], o.a[idx[i][0]]); set(mm.lo[i], o.a[idx[i][1]]); mm.up[i].render(0.0625f); }
+        if (o.lids) { set(mm.lids, o.a[MiniAnim.HEAD]); mm.lids.render(0.0625f); }
+
+        // lo que no es skin (boca, libreta, lapiz): cajas de color, como los demas cosmeticos
+        if (o.mouth) {
+            GlStateManager.pushMatrix(); post(o.a[MiniAnim.HEAD], 0f, 0f);
+            List<Look.Cube> l = new ArrayList<Look.Cube>(); l.add(new Look.Cube(-1f, 25f, -4.09f, 1f, 26.2f, -4.0f, 0xFF3A1D1D, 0f, 0f, 0));
+            CosmeticsRender.boxes(l, 0f, 24f); GlStateManager.popMatrix();
+        }
+        if (o.book > 0.02f) { GlStateManager.pushMatrix(); post(o.a[MiniAnim.BODY], 0f, 0f); CosmeticsRender.boxes(book(o.book), 0f, 24f); GlStateManager.popMatrix(); }
+        if (o.pencil) { // lapiz en la mano derecha (marco de la mitad de abajo del brazo: la mano esta en y = 6)
+            GlStateManager.pushMatrix();
+            mm.up[0].postRender(0.0625f); mm.lo[0].postRender(0.0625f);
+            List<Look.Cube> l = new ArrayList<Look.Cube>(); l.add(new Look.Cube(-0.2f, -7.6f, -0.2f, 0.2f, -4.6f, 0.2f, 0xFFF2C14E, 0f, 0f, 0));
+            CosmeticsRender.boxes(l, 0f, 0f);
+            GlStateManager.popMatrix();
+        }
+        GlStateManager.popMatrix();
+    }
+
+    private static void set(ModelRenderer r, float[] a) { r.rotateAngleX = a[0] * 0.017453292f; r.rotateAngleY = a[1] * 0.017453292f; r.rotateAngleZ = a[2] * 0.017453292f; }
+
+    private static void post(float[] a, float px, float py) {
+        GlStateManager.translate(px / 16f, py / 16f, 0f);
+        rot(a);
+    }
+
+    private static void rot(float[] a) {
+        if (a[2] != 0f) GlStateManager.rotate(a[2], 0f, 0f, 1f);
+        if (a[1] != 0f) GlStateManager.rotate(a[1], 0f, 1f, 0f);
+        if (a[0] != 0f) GlStateManager.rotate(a[0], 1f, 0f, 0f);
+    }
+
+    private static List<Look.Cube> book(float open) {
+        float cx = -0.3f, cy = 16.4f, z = -6.0f, hw = 1.6f * open, hh = 1.25f;
+        List<Look.Cube> l = new ArrayList<Look.Cube>(5);
+        l.add(new Look.Cube(cx - hw - .15f, cy - hh - .15f, z + .05f, cx + hw + .15f, cy + hh + .15f, z + .35f, 0xFF6A3FB5, 0f, 0f, 0));
+        l.add(new Look.Cube(cx - hw, cy - hh, z - .1f, cx + hw, cy + hh, z + .05f, 0xFFF4F1E6, 0f, 0f, 0));
+        if (open > 0.6f) {
+            l.add(new Look.Cube(cx - 1.2f, cy + .5f, z - .14f, cx + 1.1f, cy + .65f, z - .1f, 0xFF8A8A98, 0f, 0f, 0));
+            l.add(new Look.Cube(cx - 1.2f, cy - .1f, z - .14f, cx + .6f, cy + .05f, z - .1f, 0xFF8A8A98, 0f, 0f, 0));
+            l.add(new Look.Cube(cx - .08f, cy - hh, z - .14f, cx + .08f, cy + hh, z - .1f, 0xFFC9C2E6, 0f, 0f, 0));
+        }
+        return l;
+    }
+}

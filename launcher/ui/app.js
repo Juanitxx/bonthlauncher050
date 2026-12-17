@@ -756,7 +756,7 @@ function openShopItem(en) {
   const d = $('#shopDlg'), have = owns(en);
   const cv = el('canvas', { width: 420, height: 470, className: 'shopCv' });
   const me = acc.list.find(a => a.uuid === acc.active);
-  // vista previa: en tu skin (si entraste con tu cuenta) o en el muñeco blanco
+  // vista previa: en tu skin (si entraste con tu cuenta) o en la skin de Bonth
   let white = !me;
   const pick = me ? el('select', { className: 'skinPick', onchange: e => { white = e.target.value === 'w'; if (shopViewer) shopViewer.noSkin = white; } },
     el('option', { value: 'm', textContent: t('shop.skinMine', me.name) }), el('option', { value: 'w', textContent: t('shop.skinWhite') })) : null;

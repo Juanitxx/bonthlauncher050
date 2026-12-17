@@ -1,0 +1,158 @@
+package bonth.client;
+
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Mini-Me: una copia pequena del jugador, con SU skin (la que tenga en ese momento), sentada en su hombro DERECHO.
+ * No es una entidad: se dibuja junto con los cosmeticos del jugador, con las mismas cajas que el modelo de Minecraft
+ * (cabeza, cuerpo, brazos y piernas con codos y rodillas, y las capas de encima de la skin). Las poses salen de MiniAnim.
+ * Hombro derecho: en el modelo de Minecraft el brazo derecho esta en x negativa, asi que el asiento va en x = -7 px.
+ */
+public final class MiniMe {
+    private MiniMe() { }
+
+    private static final float SC = 0.38f;
+    private static final Map<UUID, MiniAnim.Brain> BRAINS = new HashMap<>();
+    private static final Map<UUID, double[]> LASTPOS = new HashMap<>();
+    private static final MiniAnim.Pose POSE = new MiniAnim.Pose();
+    private static final MiniAnim.Input IN = new MiniAnim.Input();
+
+    /** Olvida a los jugadores que ya no estan (lo llama CosmeticsRender.prune). */
+    public static void prune(net.minecraft.client.MinecraftClient mc) {
+        if (mc.world == null) { BRAINS.clear(); LASTPOS.clear(); return; }
+        BRAINS.keySet().removeIf(u -> mc.world.getPlayerByUuid(u) == null);
+        LASTPOS.keySet().removeIf(u -> mc.world.getPlayerByUuid(u) == null);
+    }
+
+    private static void input(AbstractClientPlayerEntity p) {
+        double[] st = LASTPOS.computeIfAbsent(p.getUuid(), k -> new double[]{p.getX(), p.getY(), p.getZ(), p.age, 0, 0});
+        if (p.age != (int) st[3]) {
+            int dt = Math.max(1, Math.min(10, p.age - (int) st[3]));
+            st[4] = Math.hypot(p.getX() - st[0], p.getZ() - st[2]) / dt; st[5] = (p.getY() - st[1]) / dt;
+            st[0] = p.getX(); st[1] = p.getY(); st[2] = p.getZ(); st[3] = p.age;
+        }
+        String pose = p.getPose().name();
+        IN.fly = pose.equals("FALL_FLYING") || pose.equals("GLIDING");
+        IN.swim = p.isSwimming() || pose.equals("SWIMMING");
+        IN.sneak = p.isSneaking();
+        IN.sprint = p.isSprinting() && st[4] > 0.12 && !IN.fly && !IN.swim;
+        IN.moving = st[4] > 0.03;
+        IN.air = !p.isOnGround() && Math.abs(st[5]) > 0.08 && !IN.fly;
+        IN.rising = st[5] > 0;
+        IN.swing = p.handSwinging;
+    }
+
+    /** Dibuja el Mini-Me de p (skin = caras con la skin del jugador, color = libreta, lapiz y boca). */
+    static void draw(PlayerEntityModel model, MatrixStack m, AbstractClientPlayerEntity p, CosmeticsRender.Sink skin, CosmeticsRender.Sink color) {
+        Identifier tex;
+        boolean slim;
+        try { tex = Compat.skinTex(p); slim = Compat.slimArms(p); } catch (Throwable e) { return; }
+        if (tex == null) return;
+        MiniAnim.Brain b = BRAINS.computeIfAbsent(p.getUuid(), u -> new MiniAnim.Brain(u.getLeastSignificantBits()));
+        input(p);
+        MiniAnim.update(b, IN, System.nanoTime() / 1.0e9, POSE);
+        MiniAnim.Pose o = POSE;
+
+        m.push();
+        Compat.applyTransform(model.body, m); // va pegado al torso (se agacha y gira con el)
+        // asiento: del visor (x a la derecha del jugador, y arriba, 24 = hombros) al modelo (x al reves, y hacia abajo)
+        m.translate(-o.sx / 16f, (24f - o.sy - o.bob) / 16f, o.sz / 16f);
+        rot(m, o.root);
+        m.scale(SC, SC, SC);
+        m.translate(0f, -12f / 16f, 0f); // cadera del mini en el asiento
+
+        // cabeza (+ parpados al dormir y boca al bostezar)
+        m.push();
+        part(m, 0f, 0f, 0f, o.a[MiniAnim.HEAD]);
+        List<Look.Cube> h = new ArrayList<>(4);
+        h.add(box(-4, -8, -4, 4, 0, 4, 0, 0, 8, 8, 8));
+        h.add(box(-4.5f, -8.5f, -4.5f, 4.5f, 0.5f, 4.5f, 32, 0, 8, 8, 8));
+        // parpados: cajitas con el color de la piel de su cara (pixel 11,13 de la skin)
+        if (o.lids) { h.add(box(-3f, -4f, -4.08f, -1f, -3f, -4.01f, 11, 13, 1, 1, 0)); h.add(box(1f, -4f, -4.08f, 3f, -3f, -4.01f, 11, 13, 1, 1, 0)); }
+        skin.part(m, h, 0f, 0f);
+        if (o.mouth) color.part(m, List.of(new Look.Cube(-1f, 25f, -4.09f, 1f, 26.2f, -4.0f, 0xFF3A1D1D)), 0f, 24f);
+        m.pop();
+
+        // cuerpo (+ libreta)
+        m.push();
+        part(m, 0f, 0f, 0f, o.a[MiniAnim.BODY]);
+        skin.part(m, List.of(box(-4, 0, -2, 4, 12, 2, 16, 16, 8, 12, 4), box(-4.25f, -0.25f, -2.25f, 4.25f, 12.25f, 2.25f, 16, 32, 8, 12, 4)), 0f, 0f);
+        if (o.book > 0.02f) color.part(m, book(o.book), 0f, 24f);
+        m.pop();
+
+        float aw = slim ? 3f : 4f;
+        limb(m, skin, color, -5f, 2f, slim ? -2f : -3f, 1f, -2f, 40, 16, 40, 32, (int) aw, o.a[MiniAnim.RARM], o.a[MiniAnim.RFORE], o.pencil);
+        limb(m, skin, color, 5f, 2f, -1f, slim ? 2f : 3f, -2f, 32, 48, 48, 48, (int) aw, o.a[MiniAnim.LARM], o.a[MiniAnim.LFORE], false);
+        limb(m, skin, color, -1.9f, 12f, -2f, 2f, 0f, 0, 16, 0, 32, 4, o.a[MiniAnim.RLEG], o.a[MiniAnim.RSHIN], false);
+        limb(m, skin, color, 1.9f, 12f, -2f, 2f, 0f, 16, 48, 0, 48, 4, o.a[MiniAnim.LLEG], o.a[MiniAnim.LSHIN], false);
+        m.pop();
+    }
+
+    /** Brazo o pierna en dos mitades (la de abajo gira en el codo / la rodilla), con la capa de encima. y0 = arriba de la caja. */
+    private static void limb(MatrixStack m, CosmeticsRender.Sink skin, CosmeticsRender.Sink color, float pvx, float pvy, float x0, float x1, float y0,
+                             int u, int v, int ou, int ov, int dx, float[] ang, float[] joint, boolean pencil) {
+        m.push();
+        part(m, pvx, pvy, 0f, ang);
+        float ym = y0 + 6f, y1 = y0 + 12f, cx = (x0 + x1) / 2f;
+        List<Look.Cube> up = new ArrayList<>(2), lo = new ArrayList<>(2);
+        up.add(half(x0, y0, -2f, x1, ym, 2f, u, v, dx, 0));
+        up.add(half(x0 - .25f, y0 - .25f, -2.25f, x1 + .25f, ym, 2.25f, ou, ov, dx, 0));
+        lo.add(half(x0 + .03f, ym - 1f, -1.97f, x1 - .03f, y1, 1.97f, u, v, dx, 6));
+        lo.add(half(x0 - .25f, ym, -2.25f, x1 + .25f, y1 + .25f, 2.25f, ou, ov, dx, 6));
+        skin.part(m, up, 0f, 0f);
+        m.translate(cx / 16f, ym / 16f, 0f);
+        rot(m, joint);
+        m.translate(-cx / 16f, -ym / 16f, 0f);
+        skin.part(m, lo, 0f, 0f);
+        // lapiz en la mano derecha (coordenadas del visor, pivote del brazo derecho 5, 22)
+        if (pencil) color.part(m, List.of(new Look.Cube(5.8f, 11.2f, -0.2f, 6.2f, 14.2f, 0.2f, 0xFFF2C14E)), 5f, 22f);
+        m.pop();
+    }
+
+    /** Libreta violeta delante del pecho (coordenadas del visor, pivote del cuerpo 0, 24); open = 0..1 (se abre y se cierra). */
+    private static List<Look.Cube> book(float open) {
+        float cx = -0.3f, cy = 16.4f, z = -6.0f, hw = 1.6f * open, hh = 1.25f;
+        List<Look.Cube> l = new ArrayList<>(5);
+        l.add(new Look.Cube(cx - hw - .15f, cy - hh - .15f, z + .05f, cx + hw + .15f, cy + hh + .15f, z + .35f, 0xFF6A3FB5));
+        l.add(new Look.Cube(cx - hw, cy - hh, z - .1f, cx + hw, cy + hh, z + .05f, 0xFFF4F1E6));
+        if (open > 0.6f) {
+            l.add(new Look.Cube(cx - 1.2f, cy + .5f, z - .14f, cx + 1.1f, cy + .65f, z - .1f, 0xFF8A8A98));
+            l.add(new Look.Cube(cx - 1.2f, cy - .1f, z - .14f, cx + .6f, cy + .05f, z - .1f, 0xFF8A8A98));
+            l.add(new Look.Cube(cx - .08f, cy - hh, z - .14f, cx + .08f, cy + hh, z - .1f, 0xFFC9C2E6));
+        }
+        return l;
+    }
+
+    /** Pivote (px del modelo) y giro de la parte, como ModelPart (Z, Y, X). */
+    private static void part(MatrixStack m, float px, float py, float pz, float[] a) {
+        m.translate(px / 16f, py / 16f, pz / 16f);
+        rot(m, a);
+    }
+
+    private static void rot(MatrixStack m, float[] a) {
+        if (a[0] == 0f && a[1] == 0f && a[2] == 0f) return;
+        m.multiply(new org.joml.Quaternionf().rotationZYX(a[2] * 0.017453292f, a[1] * 0.017453292f, a[0] * 0.017453292f));
+    }
+
+    /** Caja con la textura de la skin (64x64): 8 esquinas en bloques (orden de las cajas de Minecraft) y {u, v, ancho, alto, fondo}. */
+    private static Look.Cube box(float x0, float y0, float z0, float x1, float y1, float z1, int u, int v, int dx, int dy, int dz) {
+        return new Look.Cube(0, 0, 0, 0, 0, 0, -1, 0f, 0f, 1 << 27, corners(x0, y0, z0, x1, y1, z1), new int[]{u, v, dx, dy, dz});
+    }
+
+    private static Look.Cube half(float x0, float y0, float z0, float x1, float y1, float z1, int u, int v, int dx, int off) {
+        return new Look.Cube(0, 0, 0, 0, 0, 0, -1, 0f, 0f, 1 << 28, corners(x0, y0, z0, x1, y1, z1), new int[]{u, v, dx, 4, off});
+    }
+
+    private static float[] corners(float x0, float y0, float z0, float x1, float y1, float z1) {
+        float a = x0 / 16f, b = y0 / 16f, c = z0 / 16f, d = x1 / 16f, e = y1 / 16f, f = z1 / 16f;
+        return new float[]{a, b, c, d, b, c, d, e, c, a, e, c, a, b, f, d, b, f, d, e, f, a, e, f};
+    }
+}

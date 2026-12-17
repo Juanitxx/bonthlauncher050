@@ -10,7 +10,7 @@ for (const e of EMOTES) { e.cat = EM.catOf(e.id); if (EM.SOUND.includes(e.id)) e
 const PLUS_EMOTES = new Set(['bote']);
 for (const e of EMOTES) if (PLUS_EMOTES.has(e.id)) { e.excl = true; e.plus = true; }
 const COLORS = Object.keys(TEX);
-const SLOTS = { hat: 'Cabeza', face: 'Rostro', back: 'Espalda', cape: 'Capas', gloves: 'Guantes', shoes: 'Zapatos', aura: 'Auras' };
+const SLOTS = { hat: 'Cabeza', face: 'Rostro', back: 'Espalda', cape: 'Capas', gloves: 'Guantes', shoes: 'Zapatos', aura: 'Compañeros' }; // aura: ahi va el Mini-Me (las auras de particulas ya no se venden)
 const PIVOT = { Head: [0, 24, 0], Body: [0, 24, 0], RightArm: [5, 22, 0], LeftArm: [-5, 22, 0], RightLeg: [1.9, 12, 0], LeftLeg: [-1.9, 12, 0] };
 
 const PARTS = Object.keys(PIVOT);
@@ -820,6 +820,10 @@ for (const it of ITEMS) if (it.slot === 'cape') for (const q of it.cubes || []) 
   ITEMS.push({ id: 'bandana-oresama', slot: 'hat', name: 'Bandana 俺様', cubes, tier: 'premium', excl: true, plus: true,
     tr: { en: { name: 'Bandana 俺様' }, pt: { name: 'Bandana 俺様' } } });
 }
+// Mini-Me: una copia pequena del jugador (con SU skin) sentada en su hombro derecho, con animaciones propias.
+// No lleva cubos: la marca "minime" le dice al mod (y al visor) que lo dibuje con la skin de quien lo lleva.
+ITEMS.push({ id: 'mini-me', slot: 'aura', name: 'Mini-Me', mini: true, cubes: [{ part: 'Body', from: [0, 0, 0], to: [0, 0, 0], color: '#000000', img: 'minime:1:1000' }],
+  tr: { en: { name: 'Mini-Me' }, pt: { name: 'Mini-Me' } } });
 // Frost Ribbon (Bonth+): lazo blanco perla con sombras lavanda y gema azul hielo en la parte de atras de la cabeza. Malla lisa
 // (cuadrilateros con color por vertice); las cintas se mecen con el viento en 10 cuadros (af/an/ad: solo se dibuja el cuadro actual).
 try { ITEMS.push({ id: 'frost-ribbon', slot: 'hat', name: 'Frost Ribbon', cubes: require('./frost-ribbon.json'), tier: 'premium', excl: true, plus: true, view: 'back',

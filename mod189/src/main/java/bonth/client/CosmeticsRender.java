@@ -87,6 +87,8 @@ public final class CosmeticsRender {
     public static void draw(ModelPlayer model, AbstractClientPlayer p, Look look, float pt) {
         // emote del bote: el bote de Minecraft debajo del jugador (aunque no lleve cosmeticos)
         if (!p.isInvisible() && BoatEmote.visible(p)) { try { BoatEmote.render(p); } catch (Throwable ignored) { } }
+        // Mini-Me: copia pequena del jugador en su hombro derecho (con su skin)
+        if (look != null && look.minime && !p.isInvisible() && allowed(p)) { try { MiniMe.draw(model, p); } catch (Throwable ignored) { } }
         if (look == null || (look.cubeCount == 0 && look.capeImg == null) || p.isInvisible() || !allowed(p)) return;
         capeMotion(p, pt);
         GlStateManager.pushMatrix();
@@ -132,7 +134,7 @@ public final class CosmeticsRender {
     private static boolean moving;
     private static float tCos, tSin, tDy, tAx;
 
-    private static void boxes(List<Look.Cube> cubes, float px, float py) {
+    static void boxes(List<Look.Cube> cubes, float px, float py) {
         if (budgetFrame != frame) { budgetFrame = frame; budget = 24000; }
         if (cubes.size() > budget) return;
         budget -= cubes.size();

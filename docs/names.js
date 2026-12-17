@@ -233,7 +233,7 @@
     'Saludo militar': ['Salute', 'Continência'], 'Celebrar': ['Celebrate', 'Comemorar'], 'Patada': ['Kick', 'Chute'], 'Robot': ['Robot', 'Robô'], 'Vuelo': ['Flight', 'Voo'], 'Victoria': ['Victory', 'Vitória'],
     'Karate': ['Karate', 'Karatê'], 'Ola': ['Wave (crowd)', 'Ola'], 'Cansado': ['Tired', 'Cansado'], 'Corazon': ['Heart', 'Coração'], 'Mareado': ['Dizzy', 'Tonto'], 'Sentadilla': ['Squat', 'Agachamento'],
     'Disco': ['Disco', 'Disco'], 'Frio': ['Cold', 'Frio'],
-    'Cabeza': ['Head', 'Cabeça'], 'Rostro': ['Face', 'Rosto'], 'Espalda': ['Back', 'Costas'], 'Capas': ['Capes', 'Capas'], 'Guantes': ['Gloves', 'Luvas'], 'Zapatos': ['Shoes', 'Sapatos'], 'Auras': ['Auras', 'Auras'],
+    'Cabeza': ['Head', 'Cabeça'], 'Rostro': ['Face', 'Rosto'], 'Espalda': ['Back', 'Costas'], 'Capas': ['Capes', 'Capas'], 'Guantes': ['Gloves', 'Luvas'], 'Zapatos': ['Shoes', 'Sapatos'], 'Auras': ['Auras', 'Auras'], 'Compañeros': ['Companions', 'Companheiros'],
     'Alas rosas': ['Pink wings', 'Asas rosa'],
     'Alas doradas': ['Golden wings', 'Asas douradas'],
     'Alas esmeralda': ['Emerald wings', 'Asas esmeralda'],

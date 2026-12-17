@@ -47,8 +47,9 @@ public class CosmeticsRender {
 
     /** Olvida a los jugadores que ya se fueron para que el mapa no crezca. */
     public static void prune(net.minecraft.client.Minecraft mc) {
-        if (mc.level == null) { SMOOTH.clear(); return; }
+        if (mc.level == null) { SMOOTH.clear(); MiniMe.prune(mc); return; }
         SMOOTH.keySet().removeIf(u -> mc.level.getPlayerByUUID(u) == null);
+        MiniMe.prune(mc);
     }
 
     private static final Map<java.util.UUID, double[]> SMOOTH = new java.util.HashMap<>();
@@ -113,10 +114,12 @@ public class CosmeticsRender {
 
     /** Antes de dibujar un jugador: hay que dibujar algo? (sus cosmeticos y/o el bote del emote). */
     private static boolean limbsOk;
+    private static net.minecraft.client.player.AbstractClientPlayer miniFor;
     public static boolean wants(net.minecraft.client.player.AbstractClientPlayer p, Look al) {
         BoatEmote.fpNow = false; // ya pasaron el casco, la mano y la capa de este jugador
-        cosOk = al != null && al.cubeCount > 0 && motion(p, al) && !(p == net.minecraft.client.Minecraft.getInstance().player && BoatEmote.firstPerson()); // en primera persona con el bote no se dibujan
+        cosOk = al != null && (al.cubeCount > 0 || al.minime) && motion(p, al) && !(p == net.minecraft.client.Minecraft.getInstance().player && BoatEmote.firstPerson()); // en primera persona con el bote no se dibujan
         boatFor = BoatEmote.visible(p) ? p : null;
+        miniFor = cosOk && al.minime ? p : null; // Mini-Me en el hombro derecho
         limbsOk = Limbs.want(p); // codos y rodillas del emote (se dibujan con la skin)
         return cosOk || boatFor != null || limbsOk;
     }
@@ -135,6 +138,15 @@ public class CosmeticsRender {
         }
         boolean ok = cosOk;
         cosOk = false;
+        net.minecraft.client.player.AbstractClientPlayer mp = miniFor;
+        miniFor = null;
+        if (ok && mp != null) {
+            Identifier st;
+            try { st = mp.getSkin().body().texturePath(); } catch (Throwable e) { st = null; }
+            final Identifier skinTex = st;
+            if (skinTex != null) try { MiniMe.draw(model, matrices, mp, (m, cubes, px, py) -> { override = skinTex; try { sink.part(m, cubes, px, py); } finally { override = null; } }, sink); }
+            catch (Throwable ignored) { }
+        }
         if (!ok || look == null || look.cubeCount == 0) return;
         drawn++;
         for (Map.Entry<String, Look.Parts> e : look.parts().entrySet()) {
@@ -185,6 +197,7 @@ public class CosmeticsRender {
         for (Look.Cube c : cubes) {
             if ((c.kind() & (1 << 29)) != 0) { uvBox(en, vc, light, c); continue; }
             if ((c.kind() & (1 << 28)) != 0) { skinHalf(en, vc, light, c); continue; }
+            if ((c.kind() & (1 << 27)) != 0) { texW = 64f; texH = 64f; try { uvBox(en, vc, light, c); } finally { texW = 128f; texH = 64f; } continue; } // caja con la skin (Mini-Me)
             if ((c.kind() & (1 << 30)) != 0) { imgQuad(en, vc, light, c, px, py, ms); continue; }
             int n = (c.kind() >> 14) & 63;
             if (n > 1 && ((c.kind() >> 8) & 63) != (int) ((ms / (((c.kind() >> 20) & 255) * 25L)) % n)) continue; // capa animada: solo el cuadro actual
