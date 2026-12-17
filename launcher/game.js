@@ -379,6 +379,13 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
     if (legacy) legacyDefaults(dir);
     fs.writeFileSync(initFile, '1');
   }
+  // Una sola vez por instancia (tambien en las que ya existian): opciones que cuestan FPS y casi no se notan. Si luego las cambias, se respetan.
+  // - entityShadows: la sombrita redonda bajo los mobs y jugadores   - biomeBlendRadius 1: mezcla de colores entre biomas (de 5x5 a 3x3)
+  // - renderClouds fast: nubes planas en vez de 3D (siguen viendose)
+  const perfOpts = path.join(dir, '.bonth-perf-opts');
+  if (!legacy && !fs.existsSync(perfOpts)) {
+    try { setOption(dir, 'entityShadows', 'false'); setOption(dir, 'biomeBlendRadius', 1); setOption(dir, 'renderClouds', '"fast"'); fs.writeFileSync(perfOpts, '1'); } catch {}
+  }
   const accountsFile = path.join(dir, 'bonth-accounts.json');
   if (bonth) fs.writeFileSync(accountsFile, JSON.stringify({ accounts }));
   if (prepare) prepare(dir, bonth);

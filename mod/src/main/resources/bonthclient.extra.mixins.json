@@ -5,6 +5,8 @@
   "client": [
     "GammaMixin",
     "GammaOptMixin",
+    "NightVisionMixin",
+    "NightVisionScaleMixin",
     "OptionsSaveMixin",
     "BoatStepMixin",
     "BoatCameraMixin",

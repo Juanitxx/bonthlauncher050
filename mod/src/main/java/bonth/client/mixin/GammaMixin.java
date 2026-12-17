@@ -15,7 +15,7 @@ public class GammaMixin {
     private Object bonth$gamma(SimpleOption<?> option) {
         Object v = option.getValue();
         try {
-            if (bonth.client.Module.FULLBRIGHT.on() && option == MinecraftClient.getInstance().options.getGamma()) return 50.0;
+            if (bonth.client.Module.FULLBRIGHT.on() && !bonth.client.Bright.nightVision() && option == MinecraftClient.getInstance().options.getGamma()) return 50.0;
         } catch (Throwable ignored) { }
         return v;
     }

@@ -175,8 +175,8 @@ public class CosmeticsRender {
     public static void boxes(MatrixStack.Entry en, VertexConsumer vc, int light, List<Look.Cube> cubes, float px, float py) {
         // Presupuesto por fotograma: con muchos jugadores muy detallados juntos, los ultimos se dibujan mas sencillos en vez de bajar los FPS.
         if (budgetFrame != frame) { budgetFrame = frame; budget = 24000; }
-        if (cubes.size() > budget) return;
-        budget -= cubes.size();
+        // Solo cuentan las piezas que se dibujan de verdad: de una pieza animada (como las cintas del Frost Ribbon) solo se dibuja su cuadro actual.
+        if (budget <= 0) return;
         long ms = System.nanoTime() / 1_000_000L;
         for (Look.Cube c : cubes) {
             if ((c.kind() & (1 << 29)) != 0) { uvBox(en, vc, light, c); continue; }
@@ -184,6 +184,7 @@ public class CosmeticsRender {
             if ((c.kind() & (1 << 30)) != 0) { imgQuad(en, vc, light, c, px, py, ms); continue; }
             int n = (c.kind() >> 14) & 63;
             if (n > 1 && ((c.kind() >> 8) & 63) != (int) ((ms / (((c.kind() >> 20) & 255) * 25L)) % n)) continue; // capa animada: solo el cuadro actual
+            if (--budget < 0) return;
             box(en, vc, light, c, px, py);
         }
     }
