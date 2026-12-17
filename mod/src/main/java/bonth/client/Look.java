@@ -160,19 +160,8 @@ public class Look {
             if (o.has("emotes")) {
                 for (JsonElement e : o.getAsJsonArray("emotes")) {
                     if (l.emotes.size() >= 8) break;
-                    JsonObject eo = e.getAsJsonObject();
-                    Map<String, double[][]> tracks = new LinkedHashMap<>();
-                    for (Map.Entry<String, JsonElement> p : eo.getAsJsonObject("parts").entrySet()) {
-                        if (!PARTS.contains(p.getKey())) continue;
-                        JsonArray axes = p.getValue().getAsJsonArray();
-                        double[][] t = new double[3][5];
-                        for (int a = 0; a < 3 && a < axes.size(); a++) { JsonArray ax = axes.get(a).getAsJsonArray(); int len = ax.size() >= 9 ? Math.min(ax.size(), 5 + 2 * 400) : 5; t[a] = new double[len]; for (int k = 0; k < len && k < ax.size(); k++) t[a][k] = num(ax.get(k), 3600f); } // mas de 8 numeros = fotogramas clave
-                        tracks.put(p.getKey(), t);
-                    }
-                    if (tracks.isEmpty()) continue;
-                    double dur = Math.max(0.5, Math.min(30, eo.has("dur") ? eo.get("dur").getAsDouble() : 3));
-                    String name = eo.has("name") ? eo.get("name").getAsString() : eo.get("id").getAsString();
-                    l.emotes.add(new Emote(eo.get("id").getAsString(), name.length() > 24 ? name.substring(0, 24) : name, dur, eo.has("loop") && eo.get("loop").getAsBoolean(), tracks));
+                    Emote em = parseEmote(e.getAsJsonObject()); // mismo lector que el armario: incluye codos y rodillas
+                    if (em != null) l.emotes.add(em);
                 }
             }
         } catch (Exception ex) { System.err.println("[Bonth] Invalid look: " + ex); }
