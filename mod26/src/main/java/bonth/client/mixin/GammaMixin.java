@@ -14,7 +14,7 @@ public class GammaMixin {
     @Redirect(method = {"updateLightTexture", "update"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/OptionInstance;get()Ljava/lang/Object;"), require = 0)
     private Object bonth$gamma(OptionInstance<?> option) {
         Object v = option.get();
-        try { if (bonth.client.Module.FULLBRIGHT.on() && option == Minecraft.getInstance().options.gamma()) return 50.0; } catch (Throwable ignored) { }
+        try { if (bonth.client.Module.FULLBRIGHT.on() && !bonth.client.Bright.nightVision() && option == Minecraft.getInstance().options.gamma()) return 50.0; } catch (Throwable ignored) { }
         return v;
     }
 }

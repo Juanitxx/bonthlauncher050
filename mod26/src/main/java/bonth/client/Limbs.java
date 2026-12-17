@@ -99,7 +99,7 @@ public final class Limbs {
             sink.part(matrices, up, 0f, 0f);
             matrices.pushPose();
             matrices.translate(cx / 16f, ym / 16f, 0f);
-            matrices.mulPose(new org.joml.Quaternionf().rotationZYX(b[2], b[1], b[0]));
+            matrices.mulPose(new org.joml.Matrix4f().rotationZYX(b[2], b[1], b[0]));
             matrices.translate(-cx / 16f, -ym / 16f, 0f);
             sink.part(matrices, lo, 0f, 0f);
             matrices.popPose();

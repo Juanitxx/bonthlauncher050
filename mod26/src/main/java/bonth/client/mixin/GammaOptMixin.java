@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class GammaOptMixin {
     @Inject(method = "get", at = @At("HEAD"), cancellable = true, require = 0)
     private void bonth$gamma(CallbackInfoReturnable<Object> cir) {
-        if (!bonth.client.Bright.on || bonth.client.Bright.saving) return;
+        if (!bonth.client.Bright.on || bonth.client.Bright.saving || bonth.client.Bright.nightVision()) return; // con la vision nocturna ya esta todo iluminado
         Minecraft mc = Minecraft.getInstance();
         if (mc != null && mc.options != null && (Object) this == mc.options.gamma()) cir.setReturnValue(50.0);
     }

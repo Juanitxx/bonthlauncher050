@@ -10,7 +10,7 @@ import java.util.List;
  * en el centro (un clic equipa o quita) y a la derecha tu personaje en 3D con los espacios de lo que llevas puesto. Sin textos de depuracion.
  */
 public class CosmeticsScreen extends PanelScreen {
-    private static final int LX = 10, LW = 104, GX = 122, GW = 270, CARD_W = 86, CARD_H = 98, TOP = 36, BOTTOM = PH - 10, COLS = 3;
+    private static final int LX = 10, LW = 104, GX = 122, GW = 270, CARD_W = 86, CARD_H = 106, TOP = 36, BOTTOM = PH - 10, COLS = 3;
     private static final int RX = 402, RW = 128;
     private String cat = ""; // "" = todo
     private String search = "";
@@ -77,7 +77,7 @@ public class CosmeticsScreen extends PanelScreen {
                 Draw.line(c, cx + CARD_W - 16, cy + 14, cx + CARD_W - 14, cy + 16, 1, -1);
                 Draw.line(c, cx + CARD_W - 14, cy + 16, cx + CARD_W - 10, cy + 11, 1, -1);
             }
-            oneLine(c, it.name(), cx + CARD_W / 2, cy + 85, CARD_W - 8, on ? -1 : 0xFFD6D9E8);
+            twoLines(c, it.name(), cx + CARD_W / 2, cy + 84, CARD_W - 8, on ? -1 : 0xFFD6D9E8);
             if (it.plus()) { // icono de Bonth+ abajo a la derecha de la vista previa
                 plusBadge(c, cx + CARD_W - 21, cy + 65);
                 if (Draw.in(mx, my, cx + CARD_W - 21, cy + 65, 14, 14) && my >= gTop && my < BOTTOM) tip = Tr.t("Disponible con Bonth+");
@@ -143,6 +143,21 @@ public class CosmeticsScreen extends PanelScreen {
         String cnt = String.valueOf(n);
         Draw.textShadow(c, cnt, LX + LW - 6 - Draw.width(cnt), y + 4, on ? 0xFFD8DBEA : 0xFF5E6379);
         hits.add(new Hit(LX, y, LW, 15, () -> { cat = id; scroll = 0; }));
+    }
+
+    /** Nombre entero en la tarjeta: una linea si cabe; si no, dos lineas (parte por espacios) un poco mas chicas. */
+    private void twoLines(GuiGraphicsExtractor c, String raw, int cx, int y, int maxW, int color) {
+        String s = Tr.t(raw);
+        float f = 0.85f;
+        if (Draw.width(s) * f <= maxW) { Draw.scaledText(c, s, cx - (int) (Draw.width(s) * f) / 2, y + 4, f, color); return; }
+        f = 0.75f;
+        int lim = (int) (maxW / f);
+        String a = s, b = "";
+        for (int i = s.length() - 1; i > 0; i--) if (s.charAt(i) == ' ' && Draw.width(s.substring(0, i)) <= lim) { a = s.substring(0, i); b = s.substring(i + 1); break; }
+        if (b.isEmpty()) { a = Draw.trim(s, lim); }
+        b = Draw.trim(b, lim);
+        Draw.scaledText(c, a, cx - (int) (Draw.width(a) * f) / 2, y, f, color);
+        if (!b.isEmpty()) Draw.scaledText(c, b, cx - (int) (Draw.width(b) * f) / 2, y + 9, f, color);
     }
 
     /** Nombre en una sola linea y un poco mas chico, para que se vea mas el cosmetico. */

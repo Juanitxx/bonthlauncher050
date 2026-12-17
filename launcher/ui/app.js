@@ -423,7 +423,8 @@ async function sendSheets() {
   } finally { sheetBusy = false; if (sheetAgain) { sheetAgain = false; queueSheets(); } }
 }
 async function sendThumbs() {
-  try { const c = closet || await api.wardrobe(); const o = {}; for (const i of c.items) if ((i.cubes && i.cubes.length) || i.particle) o[i.id] = thumb3d(i, 96); await api.thumbs(o); } catch {}
+  // fotos del armario del juego: 256 px (antes 96 y se veian pixeladas); las capas, solas y en diagonal como en la tienda
+  try { const c = closet || await api.wardrobe(); const o = {}; for (const i of c.items) if ((i.cubes && i.cubes.length) || i.particle) o[i.id] = i.slot === 'cape' && window.capeThumb3d ? capeThumb3d(i, 256) : thumb3d(i, 256); await api.thumbs(o); } catch {}
   queueSheets();
 }
 async function paintCosmetics() {
