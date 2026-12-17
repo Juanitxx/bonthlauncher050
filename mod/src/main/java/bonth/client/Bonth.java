@@ -152,7 +152,10 @@ public class Bonth implements ClientModInitializer {
         if (Module.SNEAK.on()) { mc.options.sneakKey.setPressed(true); sneaking = true; }
         else if (sneaking) { mc.options.sneakKey.setPressed(false); sneaking = false; }
 
+        boolean brightWas = Bright.on;
         Bright.on = Module.FULLBRIGHT.on();
+        // al prender / apagar el fullbright se reconstruyen los chunks (sombras de las caras y de las esquinas)
+        if (brightWas != Bright.on && mc.worldRenderer != null) try { mc.worldRenderer.reload(); } catch (Throwable ignored) { }
         if (Module.FULLBRIGHT.on()) {
             if (!mc.player.hasStatusEffect(StatusEffects.NIGHT_VISION)) {
                 mc.player.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, StatusEffectInstance.INFINITE, 0, false, false, false));

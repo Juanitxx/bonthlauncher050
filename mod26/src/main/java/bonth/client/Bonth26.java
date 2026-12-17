@@ -142,7 +142,10 @@ public class Bonth26 implements ClientModInitializer {
         if (Module.SNEAK.on()) { R26.call(R26.field(mc.options, "keyShift"), "setDown", true); sneaking = true; }
         else if (sneaking) { R26.call(R26.field(mc.options, "keyShift"), "setDown", false); sneaking = false; }
 
+        boolean brightWas = Bright.on;
         Bright.on = Module.FULLBRIGHT.on();
+        // al prender / apagar el fullbright se reconstruyen los chunks (sombras de las caras y de las esquinas)
+        if (brightWas != Bright.on && mc.levelRenderer != null) try { mc.levelRenderer.allChanged(); } catch (Throwable ignored) { }
         if (Module.FULLBRIGHT.on()) {
             if (!mc.player.hasEffect(MobEffects.NIGHT_VISION)) {
                 mc.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, -1, 0, false, false, false));

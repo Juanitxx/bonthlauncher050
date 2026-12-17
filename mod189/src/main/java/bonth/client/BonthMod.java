@@ -37,6 +37,7 @@ public class BonthMod {
     private static boolean readySaid;
     private boolean shiftDown, sprinting, sneaking, boxes, bright, zooming;
     private float savedGamma = -1;
+    private int savedAo = -1;
     private double lastX, lastZ;
     private int lastHurt; private float lastHp;
 
@@ -205,7 +206,13 @@ public class BonthMod {
         if (Module.FULLBRIGHT.on()) {
             if (savedGamma < 0) savedGamma = Math.min(1f, mc.gameSettings.gammaSetting);
             mc.gameSettings.gammaSetting = 100000f; // al maximo: hasta lo mas oscuro queda iluminado
-        } else if (savedGamma >= 0) { mc.gameSettings.gammaSetting = savedGamma; savedGamma = -1; }
+            // sin sombras en las esquinas (iluminacion suave): todo parejo; se reconstruyen los chunks una vez
+            if (savedAo < 0) { savedAo = mc.gameSettings.ambientOcclusion; if (savedAo != 0) { mc.gameSettings.ambientOcclusion = 0; if (mc.renderGlobal != null) mc.renderGlobal.loadRenderers(); } }
+        } else if (savedGamma >= 0) {
+            mc.gameSettings.gammaSetting = savedGamma; savedGamma = -1;
+            if (savedAo > 0) { mc.gameSettings.ambientOcclusion = savedAo; if (mc.renderGlobal != null) mc.renderGlobal.loadRenderers(); }
+            savedAo = -1;
+        }
 
         // la hitbox ahora la dibuja Hitboxes (con color); si la oficial quedo prendida por la version anterior, se apaga una vez
         if (boxes) { boxes = false; mc.getRenderManager().setDebugBoundingBox(false); }
