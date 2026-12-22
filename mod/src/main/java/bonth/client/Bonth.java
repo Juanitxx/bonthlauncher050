@@ -23,8 +23,9 @@ public class Bonth implements ClientModInitializer {
     private float lastHp;
     private double lastX, lastZ;
 
-    @Override
     private static Boolean packOn;
+
+    @Override
     public void onInitializeClient() {
         Config.load();
         Compat.registerFullbrightPack();

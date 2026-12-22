@@ -121,12 +121,17 @@ public final class Media {
     /** Raton en coordenadas del reproductor, o null si el chat no esta abierto (solo con el chat se puede tocar). */
     private static double[] mouse(GuiGraphicsExtractor c) {
         Minecraft mc = Minecraft.getInstance();
-        if (editingNow || !(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen)) return null;
-        long win = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
-        double[] cx = new double[1], cy = new double[1]; int[] ww = new int[1], wh = new int[1];
-        org.lwjgl.glfw.GLFW.glfwGetCursorPos(win, cx, cy); org.lwjgl.glfw.GLFW.glfwGetWindowSize(win, ww, wh);
-        double gx = cx[0] * c.guiWidth() / Math.max(1, ww[0]), gy = cy[0] * c.guiHeight() / Math.max(1, wh[0]);
-        return new double[]{(gx - boxX) / boxS, (gy - boxY) / boxS, org.lwjgl.glfw.GLFW.glfwGetMouseButton(win, 0) == org.lwjgl.glfw.GLFW.GLFW_PRESS ? 1 : 0};
+        if (editingNow || !(Bonth26.screen(mc) instanceof net.minecraft.client.gui.screens.ChatScreen)) return null;
+        try {
+            Class<?> g = Class.forName("org.lwjgl.glfw.GLFW");
+            long win = (Long) g.getMethod("glfwGetCurrentContext").invoke(null);
+            double[] cx = new double[1], cy = new double[1]; int[] ww = new int[1], wh = new int[1];
+            g.getMethod("glfwGetCursorPos", long.class, double[].class, double[].class).invoke(null, win, cx, cy);
+            g.getMethod("glfwGetWindowSize", long.class, int[].class, int[].class).invoke(null, win, ww, wh);
+            double gx = cx[0] * c.guiWidth() / Math.max(1, ww[0]), gy = cy[0] * c.guiHeight() / Math.max(1, wh[0]);
+            int btn = (Integer) g.getMethod("glfwGetMouseButton", long.class, int.class).invoke(null, win, 0);
+            return new double[]{(gx - boxX) / boxS, (gy - boxY) / boxS, btn == 1 ? 1 : 0};
+        } catch (Throwable t) { return null; }
     }
     private static String time(double s) { int t = (int) Math.max(0, s); return String.format("%02d:%02d", t / 60, t % 60); }
 
