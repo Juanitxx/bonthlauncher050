@@ -50,7 +50,7 @@ public enum Module {
     MOTIONBLUR("Motion Blur", "Estela suave al mover la camara", Category.VISUAL, Items.FEATHER, false, false, 0, 0, true, Opt.slider("amount", "Fuerza", 1, 9, 1, 5)),
     FOG("Fog Changer", "Quita o baja la niebla", Category.VISUAL, Items.COBWEB, false, false, 0, 0, true, Opt.slider("amount", "Niebla % (0 = nada)", 0, 100, 5, 0)),
     HITCOLOR("Hit Color", "El color de los jugadores y mobs al recibir un golpe: cualquier color y transparencia, al momento", Category.VISUAL, Items.REDSTONE, false, false, 0, 0, true,
-        Opt.color("color", "Color", 0), Opt.slider("alpha", "Intensidad %", 10, 100, 5, 70)),
+        Opt.color("color", "Color", 0), Opt.slider("alpha", "Intensidad %", 10, 100, 5, 70), Opt.toggle("armor", "Pintar tambien la armadura", true)),
     ITEMSIZE("Item Size", "Tamano del item en tu mano (primera persona)", Category.VISUAL, Items.GOLDEN_SWORD, false, false, 0, 0, true, Opt.slider("size", "Tamano", 0.3, 2.0, 0.1, 1.0)),
     ANIM17("Animaciones 1.7", "Como en la 1.7: el item no baja despues de golpear y puedes golpear mientras usas un item (blockhit)", Category.VISUAL, Items.FISHING_ROD, false, false, 0, 0, true,
         Opt.toggle("nocool", "El item no baja al golpear", true), Opt.toggle("blockhit", "Golpear mientras usas un item", true)),

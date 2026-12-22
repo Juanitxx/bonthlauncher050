@@ -24,7 +24,9 @@
     "FogNewMixin",
     "HotbarScaleMixin",
     "BobMixin",
-    "HitColorMixin"
+    "HitColorMixin",
+    "HitArmorMixin",
+    "HitOverlayMixin"
   ],
   "injectors": {
     "defaultRequire": 0

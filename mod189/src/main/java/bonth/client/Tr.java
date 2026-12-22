@@ -20,6 +20,7 @@ public class Tr {
         {"CATEGORIAS", "CATEGORIES", "CATEGORIAS"},
         {"La armadura se pone roja al recibir un golpe", "Armor turns red when you get hit", "A armadura fica vermelha ao levar um golpe"},
         {"Blockhit, comer, beber, el arco y la armadura roja al recibir golpes como en 1.7", "Blockhit, eating, drinking, the bow and red armor on hit like in 1.7", "Blockhit, comer, beber, o arco e a armadura vermelha ao levar golpes como na 1.7"},
+        {"Pintar tambien la armadura", "Color the armor too", "Pintar a armadura tambem"},
         {"Mostrar letra", "Show lyrics", "Mostrar letra"},
         {"Letra de la cancion", "Song lyrics", "Letra da musica"},
         {"Mas particulas al golpear, aunque no sea critico", "More particles when you hit, even without a crit", "Mais particulas ao bater, mesmo sem critico"},

@@ -216,6 +216,12 @@ public final class Pvp {
 
     /** Hit Color: el tinte rojo de cuando golpean a alguien, del color e intensidad elegidos. Minecraft lo pinta una vez al
      *  abrir el juego (textura "overlay"), por eso el cambio se ve al reiniciar. abgr: el formato de color de esa version. */
+    /** Overlay del mob que se esta dibujando (lo guarda HitOverlayMixin); su armadura lo usa si "Hit Color > armadura" esta activo. */
+    public static volatile int lastOverlay = 10 << 16;
+    public static int armorOverlay() {
+        try { if (Module.HITCOLOR.on() && Module.HITCOLOR.flag("armor")) return lastOverlay; } catch (Throwable ignored) { }
+        return 10 << 16; // sin color (lo normal de Minecraft)
+    }
     public static int hitColor(int orig, boolean abgr) {
         try {
             if (Config.data.modules == null || Config.data.modules.isEmpty()) Config.load();

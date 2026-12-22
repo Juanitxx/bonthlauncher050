@@ -33,7 +33,7 @@ public class BonthPlayerRenderer extends RenderPlayer {
         }
         // Animaciones 1.7: la armadura tambien se pone roja al recibir un golpe (en 1.8 solo el cuerpo)
         this.addLayer(new net.minecraft.client.renderer.entity.layers.LayerBipedArmor(this) {
-            @Override public boolean shouldCombineTextures() { return Module.ANIM17.on() && Module.ANIM17.flag("armor"); }
+            @Override public boolean shouldCombineTextures() { return (Module.HITCOLOR.on() && Module.HITCOLOR.flag("armor")) || (Module.ANIM17.on() && Module.ANIM17.flag("armor")); }
         });
         this.addLayer(new LayerCustomHead(getMainModel().bipedHead));
         this.addLayer(new CapeLayer(vanillaCape));

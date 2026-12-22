@@ -22,6 +22,8 @@
     "BobMixin",
     "TimeLevelMixin",
     "HitColorMixin",
+    "HitArmorMixin",
+    "HitOverlayMixin",
     "ItemSizeMixin"
   ],
   "injectors": {

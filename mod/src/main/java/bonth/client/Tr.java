@@ -21,6 +21,7 @@ public class Tr {
         {"Particulas", "Particles", "Particulas"},
         {"Lo que suena en tu PC (Spotify, navegador...) con portada, letra, barra y controles", "What's playing on your PC (Spotify, browser...) with cover, lyrics, progress bar and controls", "O que toca no seu PC (Spotify, navegador...) com capa, letra, barra e controles"},
         {"CATEGORIAS", "CATEGORIES", "CATEGORIAS"},
+        {"Pintar tambien la armadura", "Color the armor too", "Pintar a armadura tambem"},
         {"Mostrar letra", "Show lyrics", "Mostrar letra"},
         {"Letra de la cancion", "Song lyrics", "Letra da musica"},
         {"Mas particulas al golpear, aunque no sea critico", "More particles when you hit, even without a crit", "Mais particulas ao bater, mesmo sem critico"},
