@@ -36,6 +36,7 @@
   }
  ],
  "items": {
+  "twinkle-lights": 300,
   "duck-hat": 300,
   "bunny-hat": 300,
   "bunny-hat-pink": 300,
@@ -126,6 +127,7 @@
    "name_en": "Latest",
    "name_pt": "Novidades",
    "ids": [
+    "twinkle-lights",
     "duck-hat",
     "bunny-hat",
     "bunny-hat-pink",
