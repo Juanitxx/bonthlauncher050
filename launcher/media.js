@@ -2,8 +2,11 @@
 // Un solo PowerShell que se queda abierto mientras juegas: cada ~0.7 s escribe una linea JSON con la cancion, y si
 // el mod pide algo (bonth-media-cmd.txt: play / next / prev) se lo pasa a Windows. Solo Windows 10/11.
 // La portada: PowerShell manda los bytes de la imagen (en base64) y aqui se convierte a PNG de 128x128 con Electron.
-// Si Windows no da portada, se busca la de la cancion en iTunes (titulo + artista).
+// Al cambiar de cancion se busca la portada en internet al instante (iTunes / Deezer, comprobando el artista), y la de
+// Windows la reemplaza cuando llega bien (se descarta si es la misma imagen de la cancion anterior: Spotify a veces la repite).
+// La letra sincronizada sale de LRCLIB (base de datos publica de letras con tiempos) y se deja en bonth-media-lyrics.json.
 const { spawn } = require('child_process');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -63,12 +66,12 @@ while ($true) {
               $bytes = New-Object byte[] $size
               $r.ReadBytes($bytes)
               $img = [Convert]::ToBase64String($bytes)
-              $needArt = $false
+              if ($tries -ge 8) { $needArt = $false }
             }
           }
         } catch { Log ('thumb: ' + $_) }
       }
-      $o = [ordered]@{ title = [string]$p.Title; artist = [string]$p.Artist; pos = [double]$pos; dur = [double]$tl.EndTime.TotalSeconds; playing = $playing; app = [string]$s.SourceAppUserModelId; key = $key; img = $img; noArt = ($needArt -and $tries -ge 12) }
+      $o = [ordered]@{ title = [string]$p.Title; artist = [string]$p.Artist; pos = [double]$pos; dur = [double]$tl.EndTime.TotalSeconds; playing = $playing; app = [string]$s.SourceAppUserModelId; key = $key; img = $img; noArt = ($needArt -and $tries -ge 12 -and -not $img) }
     } else { $o = [ordered]@{ title = ''; artist = ''; pos = 0; dur = 0; playing = $false; app = ''; key = ''; img = $null; noArt = $false } }
   } catch { Log ('loop: ' + $_) }
   if ($o) { [Console]::Out.WriteLine(($o | ConvertTo-Json -Compress)); [Console]::Out.Flush() }
@@ -77,6 +80,9 @@ while ($true) {
 `;
 
 let proc = null, dir = null, last = '', buf = '', art = 0, songKey = null, artKey = null, artFrom = null, lookupTimer = null;
+let winHash = null, prevWinHash = null, lyrKey = null;
+const UA = { 'User-Agent': 'Bonth Client (https://bonthclient.site)' };
+const hash = b => crypto.createHash('sha1').update(b).digest('hex');
 const cur = { title: '', artist: '', pos: 0, dur: 0, playing: false, app: '' };
 
 function writeJson() {
@@ -106,19 +112,73 @@ function saveCover(buffer, from, forKey) {
   } catch { return false; }
 }
 
-/** Portada de respaldo: la busca en iTunes por titulo y artista. */
+/** Texto comparable: sin acentos, minusculas, sin "(feat. ...)", "- Remastered", etc. */
+function norm(x) {
+  return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/\s*[\(\[].*?[\)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+const firstArtist = a => String(a || '').split(/,|&| x | feat\.? | ft\.? /i)[0].trim();
+function sameArtist(a, b) { const x = norm(firstArtist(a)), y = norm(b); return !!x && !!y && (y.includes(x) || x.includes(y)); }
+function sameTitle(a, b) { const x = norm(a), y = norm(b); return !!x && !!y && (y.includes(x) || x.includes(y)); }
+
+async function getJson(url) {
+  const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(7000) });
+  if (!r.ok) return null;
+  return r.json();
+}
+
+/** Portada de internet: iTunes y Deezer a la vez; vale la primera que coincida en artista y titulo. */
 async function lookup(forKey, title, artist) {
-  if (!title || forKey !== songKey || (artKey === forKey)) return;
+  if (!title || forKey !== songKey || artKey === forKey) return;
+  const q = `${firstArtist(artist)} ${String(title).replace(/\s*[\(\[].*?[\)\]]/g, '')}`.trim();
+  const itunes = getJson(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=8`).then(j => {
+    const hit = ((j && j.results) || []).find(x => sameArtist(artist, x.artistName) && sameTitle(title, x.trackName));
+    return hit && hit.artworkUrl100 ? hit.artworkUrl100.replace(/100x100bb/, '300x300bb') : null;
+  }).catch(() => null);
+  const deezer = getJson(`https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=8`).then(j => {
+    const hit = ((j && j.data) || []).find(x => x.artist && sameArtist(artist, x.artist.name) && sameTitle(title, x.title));
+    return hit && hit.album ? hit.album.cover_medium || hit.album.cover_big : null;
+  }).catch(() => null);
+  const url = await Promise.any([itunes, deezer].map(p => p.then(u => u || Promise.reject(new Error('none'))))).catch(() => null);
+  if (!url || forKey !== songKey || artKey === forKey) return;
   try {
-    const term = encodeURIComponent(`${String(artist).split(/[,&]/)[0]} ${title}`.trim());
-    const r = await fetch(`https://itunes.apple.com/search?term=${term}&entity=song&limit=1`, { signal: AbortSignal.timeout(8000) });
-    const j = await r.json();
-    const url = j && j.results && j.results[0] && j.results[0].artworkUrl100;
-    if (!url || forKey !== songKey || artKey === forKey) return;
-    const ir = await fetch(url.replace(/100x100bb/, '300x300bb'), { signal: AbortSignal.timeout(8000) });
-    if (!ir.ok) return;
-    saveCover(Buffer.from(await ir.arrayBuffer()), 'itunes', forKey);
+    const ir = await fetch(url, { signal: AbortSignal.timeout(7000) });
+    if (ir.ok && forKey === songKey && artFrom !== 'windows') saveCover(Buffer.from(await ir.arrayBuffer()), 'web', forKey);
   } catch {}
+}
+
+/** Letra con tiempos (LRC) de LRCLIB: primero exacta por artista, titulo y duracion; si no, la mejor busqueda. */
+function parseLrc(txt) {
+  const out = [];
+  for (const line of String(txt || '').split(/\r?\n/)) {
+    const tags = [...line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
+    if (!tags.length) continue;
+    const text = line.replace(/\[[^\]]*\]/g, '').trim();
+    for (const m of tags) out.push([+m[1] * 60 + +m[2], text]);
+  }
+  return out.sort((a, b) => a[0] - b[0]);
+}
+async function lyrics(forKey, title, artist, dur) {
+  if (!dir) return;
+  const file = path.join(dir, 'bonth-media-lyrics.json');
+  try { fs.unlinkSync(file); } catch {}
+  if (!title) return;
+  let synced = null;
+  try {
+    const t = String(title).replace(/\s*[\(\[].*?[\)\]]/g, '').trim(), a = firstArtist(artist);
+    let j = await getJson(`https://lrclib.net/api/get?artist_name=${encodeURIComponent(a)}&track_name=${encodeURIComponent(t)}${dur > 0 ? `&duration=${Math.round(dur)}` : ''}`).catch(() => null);
+    if (j && j.syncedLyrics) synced = j.syncedLyrics;
+    if (!synced) {
+      const list = await getJson(`https://lrclib.net/api/search?q=${encodeURIComponent(`${a} ${t}`)}`).catch(() => null);
+      const hit = (list || []).filter(x => x.syncedLyrics && sameArtist(artist, x.artistName) && sameTitle(title, x.trackName))
+        .sort((x, y) => Math.abs((x.duration || 0) - dur) - Math.abs((y.duration || 0) - dur))[0];
+      if (hit) synced = hit.syncedLyrics;
+    }
+  } catch {}
+  if (forKey !== songKey || !dir) return;
+  const lines = parseLrc(synced);
+  if (!lines.length) return;
+  try { fs.writeFileSync(file + '.tmp', JSON.stringify({ key: forKey, lines })); fs.renameSync(file + '.tmp', file); } catch {}
 }
 
 function onLine(o) {
@@ -126,13 +186,21 @@ function onLine(o) {
   const key = o.key || `${cur.title}|${cur.artist}`;
   if (key !== songKey) {
     songKey = key; artKey = null; artFrom = null;
+    prevWinHash = winHash; winHash = null; lyrKey = null;
     try { fs.unlinkSync(path.join(dir, 'bonth-media.png')); } catch {}
     art++;
     clearTimeout(lookupTimer);
-    // si Windows no da la portada en unos segundos, se busca en internet
-    if (cur.title) { const k = key, t = cur.title, a = cur.artist; lookupTimer = setTimeout(() => lookup(k, t, a), 4000); }
+    // portada de internet al instante (la de Windows la reemplaza si llega bien)
+    if (cur.title) lookup(key, cur.title, cur.artist);
   }
-  if (o.img && artFrom !== 'windows') saveCover(Buffer.from(o.img, 'base64'), 'windows', key);
+  // la letra se pide cuando ya se sabe la duracion (Windows la da un instante despues del titulo)
+  if (cur.title && lyrKey !== key && (cur.dur > 0 || Date.now() - (onLine.at || 0) > 1500)) { lyrKey = key; lyrics(key, cur.title, cur.artist, cur.dur); }
+  if (key !== onLine.k) { onLine.k = key; onLine.at = Date.now(); }
+  if (o.img) {
+    const b = Buffer.from(o.img, 'base64'), h = hash(b);
+    // misma imagen que la cancion anterior = Spotify aun no la cambio: se ignora
+    if (h !== prevWinHash && h !== winHash) { winHash = h; saveCover(b, 'windows', key); }
+  }
   if (o.noArt && artKey !== key) lookup(key, cur.title, cur.artist);
   writeJson();
 }
@@ -140,7 +208,7 @@ function onLine(o) {
 function start(gameDir) {
   if (process.platform !== 'win32' || !gameDir) return;
   stop();
-  dir = gameDir; last = ''; buf = ''; songKey = null; artKey = null;
+  dir = gameDir; last = ''; buf = ''; songKey = null; artKey = null; winHash = null; prevWinHash = null; lyrKey = null;
   try {
     const file = path.join(os.tmpdir(), 'bonth-media.ps1');
     fs.writeFileSync(file, '﻿' + SCRIPT);
@@ -162,7 +230,7 @@ function start(gameDir) {
 function stop() {
   if (proc) { try { proc.kill(); } catch {} proc = null; }
   clearTimeout(lookupTimer);
-  if (dir) { for (const f of ['bonth-media.json', 'bonth-media-cmd.txt']) { try { fs.unlinkSync(path.join(dir, f)); } catch {} } }
+  if (dir) { for (const f of ['bonth-media.json', 'bonth-media-cmd.txt', 'bonth-media-lyrics.json']) { try { fs.unlinkSync(path.join(dir, f)); } catch {} } }
   dir = null;
 }
 

@@ -16,7 +16,7 @@ import org.lwjgl.opengl.GL11;
  */
 public final class HitRange {
     private static final double REACH = 3.0, RANGE = 20.0;
-    private static final int SEG = 48, MAXP = 8;
+    private static final int SEG = 72, MAXP = 8;
     private static final double[] COS = new double[SEG + 1], SIN = new double[SEG + 1];
     static { for (int i = 0; i <= SEG; i++) { COS[i] = Math.cos(i * Math.PI * 2 / SEG); SIN[i] = Math.sin(i * Math.PI * 2 / SEG); } }
 
@@ -33,7 +33,9 @@ public final class HitRange {
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
         GlStateManager.depthMask(false);
+        GlStateManager.enableDepth(); // paredes y jugadores tapan la linea (no se ve a traves)
         GL11.glEnable(GL11.GL_LINE_SMOOTH);
+        GL11.glHint(GL11.GL_LINE_SMOOTH_HINT, GL11.GL_NICEST);
         GL11.glLineWidth(2.5f);
         int shown = 0;
         if (Module.HITRANGE.flag("self")) ring(mc.thePlayer, pt, cx, cy, cz, 0xFF5AB4FF);

@@ -36,7 +36,9 @@ public class CosmeticsScreen extends PanelScreen {
         int accent = Config.color();
 
         // ---- Categorias ----
-        int y = TOP;
+        Draw.round(c, LX - 4, TOP - 4, LW + 8, BOTTOM - TOP + 4, 8, 0xFF141722);
+        Draw.scaledText(c, Tr.t("CATEGORIAS"), LX + 4, TOP + 1, 0.75f, 0xFF5E6379);
+        int y = TOP + 11;
         category(c, "Todo", "", Closet.ITEMS.size(), y, accent); y += 17;
         for (Closet.Cat k : Closet.CATS) {
             int n = count(k.id());
@@ -63,8 +65,9 @@ public class CosmeticsScreen extends PanelScreen {
             if (cy + CARD_H < gTop || cy > BOTTOM) continue;
             boolean on = it.id().equals(Closet.EQUIPPED.get(it.slot()));
             boolean hover = Draw.in(mx, my, cx, Math.max(cy, gTop), CARD_W, CARD_H) && my < BOTTOM && my >= gTop;
-            Draw.round(c, cx, cy, CARD_W, CARD_H, 8, on ? 0xFF1F2B44 : hover ? 0xFF262B3F : 0xFF1A1E2D);
-            if (on) Draw.border(c, cx, cy, CARD_W, CARD_H, accent);
+            // borde redondeado (no cuadrado): del color del cliente si lo llevas puesto, claro al pasar el raton
+            if (on || hover) Draw.round(c, cx - 1, cy - 1, CARD_W + 2, CARD_H + 2, 9, on ? accent | 0xFF000000 : 0x40FFFFFF);
+            Draw.round(c, cx, cy, CARD_W, CARD_H, 8, on ? 0xFF1C2638 : hover ? 0xFF232839 : 0xFF181C29);
             Draw.round(c, cx + 5, cy + 5, CARD_W - 10, 76, 6, 0xFF11131C);
             if (!Skins.drawThumb(c, it.id(), cx + 7, cy + 7, CARD_W - 14, 72)) Draw.center(c, it.name().isEmpty() ? "?" : it.name().substring(0, 1).toUpperCase(), cx + CARD_W / 2, cy + 38, 0xFF55596E);
             if (it.locked()) { // candado: se desbloquea con un codigo (Configuracion del launcher > Codigos)
@@ -108,7 +111,7 @@ public class CosmeticsScreen extends PanelScreen {
             Draw.round(c, sx, yy, sw, sw, 6, has ? 0xFF1F2B44 : hv ? 0xFF222638 : 0xFF1A1D2A);
             if (has) Draw.border(c, sx, yy, sw, sw, Draw.alpha(accent, 0xB0));
             if (has) Skins.drawThumb(c, id, sx + 2, yy + 2, sw - 4, sw - 4);
-            else Draw.center(c, Tr.t(s.name()).substring(0, 1), sx + sw / 2, yy + 10, 0xFF4A4F66);
+            // espacio vacio: sin letra (al pasar el raton sale el nombre abajo)
             if (hv) hoverSlot = Tr.t(s.name());
             final String sid = s.id();
             if (has) hits.add(new Hit(sx, yy, sw, sw, () -> Closet.equip(sid, "")));
@@ -136,12 +139,15 @@ public class CosmeticsScreen extends PanelScreen {
 
     private void category(GuiGraphicsExtractor c, String name, String id, int n, int y, int accent) {
         boolean on = cat.equals(id), hv = Draw.in(mx, my, LX, y, LW, 15);
-        if (on) Draw.round(c, LX, y, LW, 15, 6, Draw.alpha(accent, 0x55));
+        // fila: fondo suave con el color del cliente si esta elegida, puntito a la izquierda y el numero en una pastilla
+        if (on) { Draw.round(c, LX, y, LW, 15, 6, Draw.alpha(accent, 0x40)); Draw.round(c, LX, y + 3, 3, 9, 1, accent); }
         else if (hv) Draw.round(c, LX, y, LW, 15, 6, 0xFF1D2130);
-        if (on) c.fill(LX + 1, y + 3, LX + 3, y + 12, accent);
-        Draw.textShadow(c, Draw.trim(Tr.t(name), LW - 30), LX + 8, y + 4, on ? -1 : 0xFFB4B9CE);
+        Draw.round(c, LX + 8, y + 6, 4, 4, 2, on ? accent : hv ? 0xFF6A7090 : 0xFF3A3F55);
+        Draw.textShadow(c, Draw.trim(Tr.t(name), LW - 42), LX + 16, y + 4, on ? -1 : hv ? 0xFFE0E3EF : 0xFFB4B9CE);
         String cnt = String.valueOf(n);
-        Draw.textShadow(c, cnt, LX + LW - 6 - Draw.width(cnt), y + 4, on ? 0xFFD8DBEA : 0xFF5E6379);
+        int cw = Draw.width(cnt) + 8, px = LX + LW - 4 - cw;
+        Draw.round(c, px, y + 2, cw, 11, 5, on ? Draw.alpha(accent, 0x90) : 0xFF1F2333);
+        Draw.textShadow(c, cnt, px + 4, y + 4, on ? -1 : 0xFF7E849C);
         hits.add(new Hit(LX, y, LW, 15, () -> { cat = id; scroll = 0; }));
     }
 
@@ -170,10 +176,12 @@ public class CosmeticsScreen extends PanelScreen {
 
     /** Icono redondo de Bonth+ (la B con un + morado). */
     private void plusBadge(GuiGraphicsExtractor c, int x, int y) {
-        Draw.round(c, x, y, 14, 14, 7, 0xFF2A1F45);
-        Draw.border(c, x, y, 14, 14, 0xFF7E58C8);
-        Draw.logo(c, x + 2, y + 3, 9);
-        Draw.textShadow(c, "+", x + 8, y, 0xFFC9A2FF);
+        // circulo morado con anillo, la B en el centro y un "+" pequeno en su propia bolita
+        Draw.round(c, x - 1, y - 1, 16, 16, 8, 0xFF9B6BFF);
+        Draw.round(c, x, y, 14, 14, 7, 0xFF1C1530);
+        Draw.logo(c, x + 3, y + 3, 8);
+        Draw.round(c, x + 9, y - 2, 7, 7, 3, 0xFFB98CFF);
+        c.fill(x + 12, y - 1, x + 13, y + 4, 0xFFFFFFFF); c.fill(x + 10, y + 1, x + 15, y + 2, 0xFFFFFFFF);
     }
 
     /** Nombre en hasta dos lineas centradas (parte por espacios). */

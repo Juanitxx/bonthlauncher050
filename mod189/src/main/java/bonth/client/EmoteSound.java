@@ -22,13 +22,14 @@ public final class EmoteSound {
     private static final Set<String> MISSING = Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private static final Set<String> LOADING = Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private static final Map<String, byte[]> CACHE = new ConcurrentHashMap<String, byte[]>();
-    private static final double RANGE = 32;
+    private static final double RANGE = 25; // mas lejos de 25 bloques no se oye
     private EmoteSound() {}
 
     public static void play(UUID who, String emoteId, long start, double dist) {
-        if (MISSING.contains(emoteId)) return;
         Voice v = VOICES.get(who);
         if (v != null && (!v.id.equals(emoteId) || v.start != start)) { close(v); VOICES.remove(who); v = null; }
+        // otro emote sin audio, o ya esta muy lejos: el audio anterior ya se corto y no suena nada
+        if (MISSING.contains(emoteId) || dist > RANGE) { if (v != null) { close(v); VOICES.remove(who); } return; }
         if (v == null) {
             byte[] data = CACHE.get(emoteId);
             if (data == null) { load(emoteId); return; }

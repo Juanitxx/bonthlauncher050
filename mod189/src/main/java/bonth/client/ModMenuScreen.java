@@ -41,7 +41,7 @@ public class ModMenuScreen extends BScreen {
         if (mc.theWorld == null) Draw.background(width, height); else Draw.fill(0, 0, width, height, 0x66000000);
         beginPanel(PW, PH);
         int mx = px(mxs), my = py(mys);
-        Draw.round(0, 0, PW, PH, 10, Config.data.uiTransparent ? 0xE40E1016 : 0xFF0E1016);
+        Draw.frame(PW, PH, 10, Config.data.uiTransparent ? 0xE40E1016 : 0xFF0E1016, Config.color());
         Draw.logo(14, 11, 22);
         Draw.scaledText("BONTH CLIENT", 42, 18, 1.0f, -1);
         for (int i = 0; i < TABS.length; i++) {
@@ -113,7 +113,7 @@ public class ModMenuScreen extends BScreen {
             y += 24;
         }
         int un = Social.unread();
-        button(mx, my, 12, PH - 118, sw, 20, un > 0 ? Tr.t("AMIGOS") + " (" + un + ")" : "AMIGOS", un > 0 ? Draw.alpha(Config.color(), 0xD0) : 0xFF23273A, () -> { Config.save(); mc.displayGuiScreen(new SocialScreen(this)); });
+        button(mx, my, 12, PH - 118, sw, 20, un > 0 ? Tr.t("AMIGOS") + " (" + un + ")" : Social.loaded && Social.online > 0 ? Tr.t("AMIGOS") + " \u00b7 " + Social.online : "AMIGOS", un > 0 ? 0xFFE0761B : 0xFF1E9E63, /* verde (naranja si hay mensajes): que se vea bien */ () -> { Config.save(); mc.displayGuiScreen(new SocialScreen(this)); });
         int hw = (sw - 4) / 2;
         button(mx, my, 12, PH - 92, hw, 18, "COPIAR", 0xFF23273A, () -> { GuiScreen.setClipboardString(Config.export()); say("Perfil copiado al portapapeles"); });
         button(mx, my, 16 + hw, PH - 92, hw, 18, "PEGAR", 0xFF23273A, () -> { String n = Config.importProfile(GuiScreen.getClipboardString()); say(n == null ? "El portapapeles no tiene un perfil valido" : "Perfil importado: " + n); });

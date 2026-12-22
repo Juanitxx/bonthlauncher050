@@ -31,6 +31,7 @@ public final class Media {
         while (Bonth.mediaNextKey != null && Bonth.mediaNextKey.wasPressed()) send("next");
         while (Bonth.mediaPrevKey != null && Bonth.mediaPrevKey.wasPressed()) send("prev");
         if (!Module.MEDIA.on() || ++tick % 10 != 0) return;
+        loadLyrics();
         // la portada a veces llega un poco despues que la cancion: si cambia el archivo (o aun no hay), se vuelve a cargar
         try {
             Path png = dir().resolve("bonth-media.png");
@@ -44,7 +45,9 @@ public final class Media {
             if (m == fileTime) return;
             fileTime = m;
             JsonObject o = JsonParser.parseString(new String(Files.readAllBytes(f), StandardCharsets.UTF_8)).getAsJsonObject();
+            String ot = title + "|" + artist;
             title = str(o, "title"); artist = str(o, "artist");
+            if (!ot.equals(title + "|" + artist)) { lyrTime = -1; lines = null; }
             pos = o.has("pos") ? o.get("pos").getAsDouble() : 0; dur = o.has("dur") ? o.get("dur").getAsDouble() : 0;
             playing = o.has("playing") && o.get("playing").getAsBoolean();
             at = o.has("at") ? o.get("at").getAsLong() : System.currentTimeMillis();
@@ -53,6 +56,35 @@ public final class Media {
         } catch (Throwable t) { }
     }
 
+    // Letra sincronizada (la busca el launcher en LRCLIB y la deja en bonth-media-lyrics.json): [segundo, linea]
+    private static Object[][] lines;
+    private static long lyrTime = -1;
+    private static void loadLyrics() {
+        try {
+            Path f = dir().resolve("bonth-media-lyrics.json");
+            long m = Files.exists(f) ? Files.getLastModifiedTime(f).toMillis() : 0;
+            if (m == lyrTime) return;
+            lyrTime = m;
+            lines = null;
+            if (m == 0) return;
+            JsonObject o = JsonParser.parseString(new String(Files.readAllBytes(f), StandardCharsets.UTF_8)).getAsJsonObject();
+            lines = parseLyrics(o);
+        } catch (Throwable t) { lines = null; }
+    }
+    private static Object[][] parseLyrics(JsonObject o) {
+        if (!o.has("key") || !o.get("key").getAsString().equals(title + "|" + artist) || !o.has("lines")) return null;
+        com.google.gson.JsonArray a = o.getAsJsonArray("lines");
+        Object[][] r = new Object[a.size()][];
+        for (int i = 0; i < a.size(); i++) { com.google.gson.JsonArray e = a.get(i).getAsJsonArray(); r[i] = new Object[]{e.get(0).getAsDouble(), e.get(1).getAsString()}; }
+        return r.length == 0 ? null : r;
+    }
+    /** La linea que toca ahora (-1 si aun no empieza la letra). */
+    private static int lyricAt(double now) {
+        if (lines == null) return -1;
+        int k = -1;
+        for (int i = 0; i < lines.length; i++) { if ((Double) lines[i][0] <= now + 0.25) k = i; else break; }
+        return k;
+    }
     private static String str(JsonObject o, String k) { return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsString() : ""; }
 
     private static void loadCover(MinecraftClient mc) {
@@ -84,23 +116,50 @@ public final class Media {
         double now = pos + (playing ? (System.currentTimeMillis() - at) / 1000.0 : 0);
         if (dur > 0) now = Math.min(now, dur);
         boolean showCover = m.flag("cover"), buttons = m.flag("buttons");
-        int w = 200, h = 52, tx = showCover ? 54 : 8, tw = w - tx - 8;
-        if (bg) Hud.panel(c, m, w, h, 8);
+        int li = lyricAt(now);
+        boolean lyr = m.flag("lyrics") && ((has && lines != null && lines.length > 0) || (editing && !has));
+        int w = 210, top = 54, h = top + (lyr ? 28 : 0), tx = showCover ? 56 : 9, tw = w - tx - 9;
+        int accent = Config.pick(m.num("barcolor"));
+        if (bg) Hud.panel(c, m, w, h, 9);
         if (showCover) {
-            Draw.round(c, 4, 4, 44, 44, 6, 0xFF20232F);
-            if (cover != null) Compat.tex(c, cover, 4, 4, 44, 44, 0f, 0f, 1, 1, 1, 1);
-            else Draw.item(c, net.minecraft.item.Items.JUKEBOX, 14, 14, 1.5f);
+            Draw.round(c, 5, 5, 44, 44, 7, 0xFF1A1C26);
+            if (cover != null) Compat.tex(c, cover, 5, 5, 44, 44, 0f, 0f, 1, 1, 1, 1);
+            else Draw.item(c, net.minecraft.item.Items.JUKEBOX, 15, 15, 1.5f);
+            // ecualizador animado en la esquina de la portada mientras suena
+            Draw.round(c, 35, 37, 12, 10, 3, 0xB0000000);
+            long ms = System.currentTimeMillis();
+            for (int i = 0; i < 3; i++) {
+                int bh = playing ? 2 + (int) Math.round(3 * (1 + Math.sin(ms / (150.0 + i * 47) + i * 1.7))) : 2;
+                c.fill(37 + i * 3, 45 - bh, 39 + i * 3, 45, accent | 0xFF000000);
+            }
         }
-        int bw = buttons ? 46 : 0;
-        Draw.textShadow(c, Draw.trim(t, tw - bw), tx, 7, Config.pick(m.num("color")));
-        Draw.text(c, Draw.trim(a, tw - bw), tx, 18, Config.pick(m.num("acolor")));
-        if (buttons) controls(c, w - 50, 6);
-        int by = 32;
-        Draw.round(c, tx, by, tw, 3, 1, 0x40FFFFFF);
-        if (dur > 0) Draw.round(c, tx, by, Math.max(2, (int) (tw * now / dur)), 3, 1, Config.pick(m.num("barcolor")));
+        int bw = buttons ? 48 : 0;
+        Draw.textShadow(c, Draw.trim(t, tw - bw), tx, 8, Config.pick(m.num("color")));
+        Draw.text(c, Draw.trim(a, tw - bw), tx, 19, Config.pick(m.num("acolor")));
+        if (buttons) controls(c, w - 52, 8);
+        int by = 33;
+        Draw.round(c, tx, by, tw, 3, 1, 0x30FFFFFF);
+        if (dur > 0) {
+            int fw = Math.max(3, (int) (tw * now / dur));
+            Draw.round(c, tx, by, fw, 3, 1, accent);
+            Draw.round(c, tx + fw - 3, by - 1, 5, 5, 2, 0xFFFFFFFF);
+        }
         String l = time(now), r = time(dur);
-        Draw.text(c, l, tx, 39, 0xFFB8BCCB);
-        Draw.text(c, r, tx + tw - Draw.width(r), 39, 0xFFB8BCCB);
+        Draw.text(c, l, tx, 40, 0xFF9AA0B4);
+        Draw.text(c, r, tx + tw - Draw.width(r), 40, 0xFF9AA0B4);
+        if (lyr) {
+            c.fill(9, top - 1, w - 9, top, 0x18FFFFFF);
+            String cur, next;
+            if (!has || lines == null) { cur = Tr.t("Letra de la cancion"); next = "..."; }
+            else { cur = li >= 0 ? (String) lines[li][1] : "..."; next = li + 1 < lines.length ? (String) lines[li + 1][1] : ""; }
+            if (cur.isEmpty()) cur = "...";
+            // la linea nueva entra con un pequeno fundido
+            double since = has && lines != null && li >= 0 ? now - (Double) lines[li][0] : 9;
+            int alpha = (int) (255 * Math.max(0.35, Math.min(1, since / 0.25)));
+            int cw = Draw.width(Draw.trim(cur, w - 18));
+            Draw.textShadow(c, Draw.trim(cur, w - 18), (w - cw) / 2, top + 5, (alpha << 24) | 0xFFFFFF);
+            if (!next.isEmpty()) { String n2 = Draw.trim(next, w - 18); Draw.text(c, n2, (w - Draw.width(n2)) / 2, top + 16, 0x70FFFFFF); }
+        }
         return new int[]{w, h};
     }
 

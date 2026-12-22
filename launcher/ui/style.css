@@ -661,3 +661,31 @@ textarea{font:inherit;color:var(--t);background:rgba(8,9,13,.8);border:1px solid
 .giftRow b{flex:1}
 .giftRow .dot{width:8px;height:8px;border-radius:50%;background:#666}.giftRow .dot.on{background:#3ddc84}
 .giftBtn{white-space:nowrap}
+/* ---- Modpacks ---- */
+.packRow{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.packRow .packLbl{color:var(--m);font-weight:600;white-space:nowrap}
+.packRow select{flex:1;min-width:0}
+.packRow .packBtn{white-space:nowrap}
+.verSide .packRow{margin-top:0;flex-wrap:wrap}.verSide .packRow select{max-width:none}
+.packDlg{width:760px;max-width:94vw;max-height:88vh}
+.packDlg.small{width:460px}
+.packBody{padding:16px 20px 20px;display:flex;flex-direction:column;gap:12px;overflow:auto;max-height:calc(88vh - 60px)}
+.packIntro{font-size:13px;line-height:1.45}
+.packTop{display:grid;grid-template-columns:1.6fr 1fr;gap:12px}
+.packCreate,.packImport{padding:14px;border-radius:14px;background:linear-gradient(160deg,var(--a-soft),transparent 60%),var(--panel2);border:1px solid var(--a-line);display:flex;flex-direction:column;gap:10px}
+.packCreateHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.packCreate .row{display:flex;gap:8px}.packCreate input:not([type]){flex:1}
+.packCopy{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--m);cursor:pointer}
+.packImport{cursor:pointer;justify-content:center;align-items:center;text-align:center;border-style:dashed;transition:background .15s,transform .15s}
+.packImport:hover{background:var(--a-soft);transform:translateY(-1px)}
+.packImport b{font-size:15px}
+.packList{display:flex;flex-direction:column;gap:8px}
+.packCard{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+.packCard.on{border-color:var(--ok);box-shadow:0 0 0 1px rgba(47,208,114,.25) inset}
+.packIco{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:18px;background:linear-gradient(135deg,var(--a),var(--a2));flex:none}
+.packInfo{flex:1;min-width:0;display:flex;flex-direction:column}.packInfo b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.packCard .soft svg{width:16px;height:16px}
+.packUsing{background:rgba(47,208,114,.15)!important;color:#7ee2a8!important}
+.packBody .row.end{display:flex;justify-content:flex-end;gap:8px}
+#cfg189Row select{max-width:170px}
+@media (max-width:700px){.packTop{grid-template-columns:1fr}}

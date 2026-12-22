@@ -56,18 +56,18 @@ public class OldItemRenderer extends ItemRenderer {
         }
     }
 
-    /** Item Size: el item (y la mano) se escala alrededor de donde la mano lo sostiene. */
+    /** Item Size: solo el item se agranda o achica, sobre su propio centro y en el mismo lugar de la mano
+     *  (antes se escalaba todo hacia un punto y el item quedaba torcido, como visto de lado). */
     @Override
-    public void renderItemInFirstPerson(float pt) {
+    public void renderItemInFirstPerson(float pt) { renderInner(pt); }
+
+    @Override
+    public void renderItem(net.minecraft.entity.EntityLivingBase e, ItemStack stack, ItemCameraTransforms.TransformType type) {
         float size = Module.ITEMSIZE.on() ? (float) Module.ITEMSIZE.num("size") : 1f;
-        boolean scaled = Math.abs(size - 1f) > 0.01f;
-        if (scaled) {
-            GlStateManager.pushMatrix();
-            GlStateManager.translate(0.56f, -0.52f, -0.72f);
-            GlStateManager.scale(size, size, size);
-            GlStateManager.translate(-0.56f, 0.52f, 0.72f);
-        }
-        try { renderInner(pt); } finally { if (scaled) GlStateManager.popMatrix(); }
+        if (type != ItemCameraTransforms.TransformType.FIRST_PERSON || Math.abs(size - 1f) < 0.01f) { super.renderItem(e, stack, type); return; }
+        GlStateManager.pushMatrix();
+        GlStateManager.scale(size, size, size);
+        try { super.renderItem(e, stack, type); } finally { GlStateManager.popMatrix(); }
     }
 
     private void renderInner(float pt) {

@@ -166,7 +166,7 @@ public class Look {
             }
             if (o.has("emotes")) {
                 for (JsonElement e : o.getAsJsonArray("emotes")) {
-                    if (l.emotes.size() >= 8) break;
+                    if (l.emotes.size() >= 16) break; // 16 con Bonth+
                     Emote em = parseEmote(e.getAsJsonObject());
                     if (em != null) l.emotes.add(em);
                 }

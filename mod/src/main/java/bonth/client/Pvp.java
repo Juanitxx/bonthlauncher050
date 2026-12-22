@@ -141,9 +141,22 @@ public final class Pvp {
     }
 
     // ---------- Particulas y Hit Sound (al golpear) ----------
+
+    // ---------- Hit Sound: con el sonido propio encendido, se callan los golpes de Minecraft ----------
+    private static long hitAt;
+    private static double hx, hy, hz;
+    /** true si es el sonido de golpe de Minecraft (ataque, o el quejido del que acabas de golpear) y hay que callarlo. */
+    public static boolean muteHit(String id, double x, double y, double z) {
+        if (id == null || !Module.HITSOUND.on()) return false;
+        if (id.contains("player.attack")) return true;                       // ataque fuerte / debil / critico / barrido / empujon
+        if (System.currentTimeMillis() - hitAt > 450 || !(id.endsWith(".hurt") || id.contains(".hurt"))) return false;
+        double dx = x - hx, dy = y - hy, dz = z - hz;
+        return dx * dx + dy * dy + dz * dz < 4.0 * 4.0;                    // el quejido del que golpeaste (no el tuyo)
+    }
     public static void onAttack(Entity target) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || !(target instanceof LivingEntity)) return;
+        hitAt = System.currentTimeMillis(); hx = target.getX(); hy = target.getY(); hz = target.getZ();
         try {
             if (Module.PARTICLES.on()) {
                 int n = (int) Module.PARTICLES.num("mult");
@@ -212,7 +225,26 @@ public final class Pvp {
         } catch (Throwable t) { return orig; }
     }
 
+
+    // Hit Color al momento: si cambias el color o la transparencia, se vuelve a crear la textura del golpe (Minecraft la hace una vez al abrir).
+    private static String hitKey;
+    private static void hitColorLive(MinecraftClient mc) {
+        String k = Module.HITCOLOR.on() + ":" + Module.HITCOLOR.num("color") + ":" + Module.HITCOLOR.num("alpha") + ":" + Config.pick(Module.HITCOLOR.num("color"));
+        if (hitKey == null) { hitKey = k; return; }
+        if (k.equals(hitKey) || mc.gameRenderer == null) return;
+        hitKey = k;
+        try {
+            for (java.lang.reflect.Field f : net.minecraft.client.render.GameRenderer.class.getDeclaredFields()) {
+                if (f.getType() != net.minecraft.client.render.OverlayTexture.class) continue;
+                f.setAccessible(true);
+                Object old = f.get(mc.gameRenderer);
+                f.set(mc.gameRenderer, new net.minecraft.client.render.OverlayTexture());
+                if (old instanceof AutoCloseable c) try { c.close(); } catch (Throwable ignored) { }
+            }
+        } catch (Throwable t) { System.err.println("[Bonth] hit color: " + t); }
+    }
     public static void tick(MinecraftClient mc) {
+        try { hitColorLive(mc); } catch (Throwable t) { }
         try { MotionBlur.tick(mc); } catch (Throwable t) { }
         try { invScale(mc); } catch (Throwable t) { }
         try { Media.tick(mc); } catch (Throwable t) { }

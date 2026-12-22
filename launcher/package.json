@@ -24,6 +24,7 @@
     "files": [
       "main.js",
       "media.js",
+      "modpacks.js",
       "extras-main.js",
       "preload.js",
       "auth.js",
@@ -110,6 +111,15 @@
         "schemes": [
           "bonthclient"
         ]
+      }
+    ],
+    "fileAssociations": [
+      {
+        "ext": "bnt",
+        "name": "Bonth Modpack",
+        "description": "Modpack de Bonth Client",
+        "icon": "build/icon.ico",
+        "role": "Editor"
       }
     ]
   }

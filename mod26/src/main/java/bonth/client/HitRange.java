@@ -12,7 +12,7 @@ import net.minecraft.world.phys.HitResult;
  *  Verde = estas fuera de su alcance (y el del tuyo); rojo = ya estan a distancia de golpe. */
 public class HitRange {
     private static final double REACH = 3.0, RANGE = 20.0; // solo para PvP: mas lejos no se dibuja
-    private static final int SEG = 40, MAXP = 8;
+    private static final int SEG = 72, MAXP = 8;
     private static final double[] COS = new double[SEG + 1], SIN = new double[SEG + 1];
     static { for (int i = 0; i <= SEG; i++) { COS[i] = Math.cos(i * Math.PI * 2 / SEG); SIN[i] = Math.sin(i * Math.PI * 2 / SEG); } }
     private static final double[][] PTS = new double[SEG + 1][];
@@ -21,9 +21,18 @@ public class HitRange {
     private static int lastAge = -1;
     private static long tickAt;
 
+    /** Pixeles reales por pixel del GUI: las lineas se dibujan en pixeles de la ventana (finas y lisas, como el Block Overlay). */
+    private static double px = 1;
+
     public static void render(GuiGraphicsExtractor c) {
         Minecraft mc = Minecraft.getInstance();
         if (!Module.HITRANGE.on() || mc.player == null || mc.level == null || !Waypoints.setupCamera(c, mc)) return;
+        px = Pvp.fbScale(mc, c);
+        Compat.push(c, 0f, 0f, (float) (1.0 / px));
+        try { draw(c, mc); } finally { Compat.pop(c); }
+    }
+
+    private static void draw(GuiGraphicsExtractor c, Minecraft mc) {
         // fraccion del tick actual (para que el circulo siga al jugador suave y no a saltos)
         int age = mc.player.tickCount;
         long now = System.nanoTime();
@@ -57,13 +66,22 @@ public class HitRange {
         // Paredes: un rayo de la camara a cada punto; lo que tapa un bloque no se dibuja
         long now = System.currentTimeMillis();
         Object[] sv = SEEN.get(id);
-        if (sv == null || now - (Long) sv[0] > 100) {
+        if (sv == null || now - (Long) sv[0] > 60) {
             boolean[] ok = new boolean[SEG + 1];
             Vec3 from = new Vec3(cm[0], cm[1], cm[2]);
+            // cuerpos que pueden tapar el circulo (el dueno del circulo incluido, y tu mismo en tercera persona)
+            java.util.List<AABB> bodies = new java.util.ArrayList<>();
+            boolean third = !"FIRST_PERSON".equals(String.valueOf(R26.call(mc.options, "getCameraType")));
+            for (Player q : mc.level.players()) {
+                if ((q == mc.player && !third) || q.isInvisible() || q.isSpectator() || q.distanceToSqr(x, y, z) > (r + 3) * (r + 3)) continue;
+                bodies.add(q.getBoundingBox().inflate(0.05));
+            }
             for (int i = 0; i <= SEG; i++) {
-                double px = x + COS[i] * r, py = y + 0.15, pz = z + SIN[i] * r;
-                if (cm[1] < y) { ok[i] = true; continue; }
-                try { ok[i] = mc.level.clip(new ClipContext(from, new Vec3(px, py, pz), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS; } catch (Throwable t) { ok[i] = true; }
+                double qx = x + COS[i] * r, qy = y + 0.15, qz = z + SIN[i] * r;
+                if (cm[1] < y && bodies.isEmpty()) { ok[i] = true; continue; }
+                Vec3 to = new Vec3(qx, qy, qz);
+                try { ok[i] = mc.level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS; } catch (Throwable t) { ok[i] = true; }
+                if (ok[i]) for (AABB bb : bodies) if (!bb.contains(from) && bb.clip(from, to).isPresent()) { ok[i] = false; break; }
             }
             sv = new Object[]{now, ok};
             if (SEEN.size() > 64) SEEN.clear();
@@ -71,16 +89,16 @@ public class HitRange {
         }
         boolean[] ok = (boolean[]) sv[1];
         int vis = 0;
-        for (int i = 0; i <= SEG; i++) { double[] q = Waypoints.project(x + COS[i] * r, y, z + SIN[i] * r); PTS[i] = q != null && q[2] > 0.3 && ok[i] ? q : null; if (PTS[i] != null) vis++; }
+        for (int i = 0; i <= SEG; i++) { double[] q = Waypoints.project(x + COS[i] * r, y, z + SIN[i] * r); PTS[i] = q != null && q[2] > 0.3 && ok[i] ? new double[]{q[0] * px, q[1] * px, q[2]} : null; if (PTS[i] != null) vis++; }
         if (vis < 2) return;
-        int W = c.guiWidth(), H = c.guiHeight();
+        int W = (int) (c.guiWidth() * px), H = (int) (c.guiHeight() * px), th = Math.max(2, (int) Math.round(1.6 * px)), half = th / 2;
         for (int i = 1; i <= SEG; i++) {
             double[] a = PTS[i - 1], b = PTS[i];
             if (a == null || b == null) continue;
             double dx = b[0] - a[0], dy = b[1] - a[1];
-            if (dx * dx + dy * dy > 160 * 160) continue; // tramo enorme (muy cerca de la camara): no se dibuja
+            if (dx * dx + dy * dy > 160 * 160 * px * px) continue; // tramo enorme (muy cerca de la camara): no se dibuja
             if (Math.max(a[0], b[0]) < -2 || Math.min(a[0], b[0]) > W + 2 || Math.max(a[1], b[1]) < -2 || Math.min(a[1], b[1]) > H + 2) continue;
-            Draw.line(c, (int) a[0], (int) a[1], (int) b[0], (int) b[1], 2, col);
+            Draw.line(c, (int) Math.round(a[0]) - half, (int) Math.round(a[1]) - half, (int) Math.round(b[0]) - half, (int) Math.round(b[1]) - half, th, col);
         }
     }
 }

@@ -367,6 +367,78 @@ http.createServer(async (req, res) => {
       return reply(200, { status: 'ok', token: w.token, name: w.name });
     }
 
+    // --- Cesta de la tienda web (con PayPal): sirve con sesion o como invitado (solo tu nombre de Minecraft) ---
+    // El precio sale SIEMPRE de store.json aqui (100 monedas = 0.99 USD). Invitado: no puede regalar ni usar monedas.
+    if (url.pathname === '/pay/cart') {
+      if (!payReady()) return reply(200, { simulated: true, ok: false, message: 'pagos de prueba' });
+      await ready;
+      const me2 = authed(req), buyer = me2 ? key(me2.name) : null;
+      const guestName = String(b.name || '');
+      if (!buyer && !RE.test(guestName)) return reply(400, { error: 'nombre invalido' });
+      if (limited('cart:' + (buyer || key(guestName)))) return reply(429, { error: 'demasiado rapido' });
+      let target = buyer || key(guestName);
+      if (b.to) {
+        if (!buyer) return reply(403, { error: 'inicia sesion para regalar' });
+        const to = key(String(b.to)), friends = ((state.social || {}).friends || {})[buyer] || [];
+        if (!RE.test(String(b.to)) || to === buyer) return reply(400, { error: 'nombre invalido' });
+        if (!friends.includes(to)) return reply(403, { error: 'no son amigos' });
+        target = to;
+      }
+      const ids = [...new Set((Array.isArray(b.items) ? b.items : []).map(String))].slice(0, 30);
+      const g = grantOf(target), addI = new Set(), addE = new Set();
+      let coins = 0, cents = 0;
+      for (const id of ids) {
+        const bundle = (STORE.bundles || []).find(x => x.id === id && !expired(x.id));
+        let price, ii = [], ee = [];
+        if (bundle) { price = Number(bundle.price); ii = (bundle.items || []).filter(x => items.has(x)); ee = (bundle.emotes || []).filter(x => emoteMap.has(x)); }
+        else if (STORE.items[id] !== undefined && items.has(id)) { price = Number(STORE.items[id]); ii = [id]; }
+        else if (STORE.emotes && STORE.emotes[id] !== undefined && emoteMap.has(id)) { price = Number(STORE.emotes[id]); ee = [id]; }
+        else continue;
+        ii = ii.filter(x => !g.items.includes(x) && !addI.has(x)); ee = ee.filter(x => !g.emotes.includes(x) && !addE.has(x));
+        if (!ii.length && !ee.length) continue; // ya lo tiene: no se cobra
+        if (!Number.isFinite(price) || price <= 0) continue;
+        ii.forEach(x => addI.add(x)); ee.forEach(x => addE.add(x));
+        if (buyer && plusOf(buyer).active) price = Math.ceil(price * (1 - PLUS_DISCOUNT));
+        coins += price; cents += Math.max(0, price - 1); // igual que la tienda: 100 monedas = 0.99, 400 = 3.99
+      }
+      if (!addI.size && !addE.size) return reply(409, { error: target === buyer || !b.to ? 'ya lo tienes' : 'ya lo tiene' });
+      const value = (cents / 100).toFixed(2);
+      if (!(Number(value) > 0) || Number(value) >= 1000) return reply(400, { error: 'precio' });
+      const back = SITE + '/store?cart=paid', cancel = SITE + '/store?cancel=1';
+      const { status, j } = await pp('POST', '/v2/checkout/orders', { intent: 'CAPTURE',
+        purchase_units: [{ reference_id: 'cart', custom_id: 'cart|' + target, description: (addI.size + addE.size) + ' Bonth Client cosmetics', amount: { currency_code: 'USD', value } }],
+        payment_source: { paypal: { experience_context: { brand_name: 'Bonth Client', user_action: 'PAY_NOW', shipping_preference: 'NO_SHIPPING', return_url: back, cancel_url: cancel } } } });
+      const link = (j.links || []).find(l => l.rel === 'payer-action' || l.rel === 'approve');
+      if (status >= 300 || !j.id || !link) { console.log('PayPal cart', status, JSON.stringify(j).slice(0, 400)); return reply(502, { error: 'paypal' }); }
+      const os = state.orders ||= {};
+      os[j.id] = { k: target, by: buyer || 'guest:' + key(guestName), ref: 'cart', items: [...addI], emotes: [...addE], value, at: Date.now(), status: 'created', gift: !!b.to };
+      saveState();
+      return reply(200, { ok: true, url: link.href, order: j.id, usd: value });
+    }
+    if (url.pathname === '/pay/cart/capture') {
+      if (!payReady()) return reply(400, { error: 'pagos de prueba' });
+      await ready;
+      const id = String(b.order || '').slice(0, 40), o = state.orders && state.orders[id];
+      if (!o || o.ref !== 'cart') return reply(404, { error: 'orden no existe' });
+      if (o.status === 'done') return reply(200, { ok: true, already: true, to: o.k, items: o.items, emotes: o.emotes });
+      if (o.busy) return reply(409, { error: 'procesando' });
+      o.busy = true;
+      try {
+        let { status, j } = await pp('POST', '/v2/checkout/orders/' + encodeURIComponent(id) + '/capture', {});
+        if (status === 422 || status === 409) ({ status, j } = await pp('GET', '/v2/checkout/orders/' + encodeURIComponent(id)));
+        const pu = (j.purchase_units || [])[0] || {}, cap = ((pu.payments || {}).captures || [])[0] || {};
+        const okPaid = j.status === 'COMPLETED' && cap.status === 'COMPLETED' && pu.custom_id === 'cart|' + o.k
+          && cap.amount && cap.amount.currency_code === 'USD' && cap.amount.value === o.value;
+        if (!okPaid) { console.log('PayPal cart capture', status, id, JSON.stringify(j).slice(0, 400)); if (j.status === 'VOIDED') o.status = 'void'; return reply(402, { error: 'pago no completado' }); }
+        const bt = state.bought[o.k] ||= { items: [], emotes: [] };
+        bt.items = [...new Set([...bt.items, ...(o.items || [])])]; bt.emotes = [...new Set([...bt.emotes, ...(o.emotes || [])])];
+        state.log.push({ who: o.k, id: 'paypal:cart', by: o.by, usd: o.value, items: o.items, emotes: o.emotes, at: Date.now() }); if (state.log.length > 5000) state.log.splice(0, state.log.length - 5000);
+        o.status = 'done'; o.capture = cap.id; o.done = Date.now();
+        saveState();
+        return reply(200, { ok: true, to: o.k, items: o.items, emotes: o.emotes, gift: !!o.gift });
+      } finally { delete o.busy; }
+    }
+
     // --- todo lo demas exige sesion verificada ---
     const who = authed(req);
     if (!who) return reply(401, { error: 'sin sesion' });

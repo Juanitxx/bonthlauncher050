@@ -88,7 +88,7 @@
     if (!o) return null;
     const pic = o.kind === 'b' ? el('div', { className: 'pic multi' }, o.items.slice(0, 4).map(x => thumbOf(x, 140))) : el('div', { className: 'pic' }, o.x.slot === 'cape' ? capeOf(o.x) : thumbOf(o.x));
     const have = owned(o), r = rest(o);
-    return el('button', { className: 'card' + (have ? ' have' : ''), onclick: () => open(o) }, pic,
+    return el('button', { className: 'card' + (have ? ' have' : ''), onclick: () => (window.Shop && Shop.route ? Shop.route(o) : open(o)) }, pic,
       have ? el('i', { className: 'owned', textContent: '✓ ' + tt('owned') }) : r.have ? el('i', { className: 'owned part', textContent: '✓ ' + r.have + '/' + r.total }) : o.kind === 'b' && o.worth > o.price ? el('i', { className: 'save', textContent: '-' + Math.round((1 - o.price / o.worth) * 100) + '%' }) : null,
       o.kind === 'i' && o.x.anim ? el('i', { className: 'anim', textContent: '✦ ' + tt('animated') }) : null,
       el('div', { className: 'meta' }, el('span', { className: 'nm', textContent: nameOf(o) }), el('span', { className: 'kind', textContent: kindOf(o) }), have ? el('span', { className: 'price owned', textContent: '✓ ' + tt('owned') }) : priceEl(r.price, r.have ? o.price : o.worth)));
@@ -215,5 +215,5 @@
     return box;
   }
 
-  window.Shop = { load, entry, card, open, coins, plusShow, rest, liveViewer, nameOf, priceEl, thumbOf, kindOf, owned, SLOT, itemById, get CAT() { return CAT; }, get ST() { return ST; } };
+  window.Shop = { load, entry, card, open, coins, plusShow, rest, liveViewer, nameOf, priceEl, thumbOf, kindOf, owned, SLOT, itemById, gift, tt, capeImg: capeOf, TN: x => TN(x.name, x.tr), T_bundles: () => t(['Packs', 'Bundles', 'Pacotes']), route: null, get CAT() { return CAT; }, get ST() { return ST; } };
 })();

@@ -202,4 +202,18 @@ public final class Draw {
         Gui.drawScaledCustomSizeModalRect(x, y, 8, 8, 8, 8, size, size, 64, 64);
         Gui.drawScaledCustomSizeModalRect(x, y, 40, 8, 8, 8, size, size, 64, 64);
     }
+
+    /** Marco de los menus de Bonth: sombra suave, borde fino, panel y un brillo del color del cliente arriba. */
+    public static void frame(int w, int h, int r, int bg, int accent) {
+        round(-7, -6, w + 14, h + 14, r + 6, 0x22000000);
+        round(-3, -2, w + 6, h + 6, r + 3, 0x38000000);
+        round(-1, -1, w + 2, h + 2, r + 1, 0x24FFFFFF);
+        round(0, 0, w, h, r, bg);
+        int rgb = accent & 0xFFFFFF;
+        for (int i = 0; i < 12; i++) {
+            int a = (int) (0x30 * (1 - i / 12.0));
+            fill(i < 3 ? r - i * 2 : 1, 1 + i * 4, i < 3 ? w - r + i * 2 : w - 1, 5 + i * 4, (a << 24) | rgb);
+        }
+        fill(r, 0, w - r, 1, 0x30FFFFFF);
+    }
 }

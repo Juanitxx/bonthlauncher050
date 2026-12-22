@@ -391,6 +391,7 @@ handle('load', async () => {
   await Promise.all([grantsReady(4000), emoteList().catch(() => {}), closet().catch(() => {})]); // la primera pantalla ya trae todo
   const all = (await game.versions()).map(v => ({ ...v, bonth: !!game.modJar(bundled(), v.id) }));
   const withMod = all.filter(v => v.bonth);
+  applyPack(read());
   return { settings: read(), versions: withMod.length ? withMod : all, bonthVersion: game.BONTH_VERSION, appVersion: app.getVersion(), ramGb: Math.max(2, Math.floor(require('os').totalmem() / 2 ** 30)) };
 });
 
@@ -441,6 +442,7 @@ handle('openLogs', (v, l) => shell.openPath(path.join(game.instanceDir(root(), v
 let lastLookKey = '';
 handle('save', s => {
   writeJson('settings.json', s);
+  applyPack(s);
   const key = JSON.stringify([s.equipped, s.emotes]);
   if (gameDir) writeGameSettings(gameDir, s, false);
   if (gameDir && key !== lastLookKey) syncGame(s).catch(() => {});
@@ -455,6 +457,67 @@ handle('removeAccount', uuid => {
   if (store.active === uuid) { const nx = store.list.length ? store.list[0].uuid : null; store.active = nx; try { const st = read(); if (st.perAccount) delete st.perAccount[uuid]; writeJson('settings.json', st); } catch {} switchAccountDataFrom(null, nx); }
   saveStore(); return publicAccounts();
 });
+// ---- Modpacks (.bnt) ----
+const modpacks = require('./modpacks');
+function applyPack(st) {
+  try {
+    const p = st && st.modpack ? modpacks.get(root(), st.modpack) : null;
+    game.setActivePack(p && p.version === st.version && p.loader === st.loader ? { dir: modpacks.dirOf(root(), p.id), version: p.version, loader: p.loader } : null);
+  } catch { game.setActivePack(null); }
+}
+handle('modpacks', safe(() => modpacks.list(root())));
+handle('modpackCreate', safe(o => {
+  o = o || {};
+  if (!game.validVersion(o.version, o.loader)) throw new Error('Version o cargador invalido');
+  const acc = store.list.find(a => a.uuid === store.active);
+  return modpacks.create(root(), { name: o.name, version: o.version, loader: o.loader, author: acc ? acc.name : '', copyFrom: o.copy ? game.baseInstanceDir(root(), o.version, o.loader) : null });
+}));
+handle('modpackRename', safe((id, name) => modpacks.rename(root(), id, name)));
+handle('modpackRemove', safe(id => { if (busy) throw new Error('Cierra el juego primero'); modpacks.remove(root(), id); return true; }));
+handle('modpackOpen', safe(id => shell.openPath(modpacks.dirOf(root(), id))));
+handle('modpackExport', safe(async id => {
+  const p = modpacks.get(root(), id); if (!p) throw new Error('No existe ese modpack');
+  const r = await dialog.showSaveDialog(win, { title: 'Exportar modpack', defaultPath: path.join(app.getPath('downloads'), `${p.name.replace(/[^\w\- ]+/g, '').trim() || 'modpack'}.bnt`), filters: [{ name: 'Modpack de Bonth Client', extensions: ['bnt'] }] });
+  if (r.canceled || !r.filePath) return null;
+  const out = await modpacks.exportTo(root(), id, /\.bnt$/i.test(r.filePath) ? r.filePath : r.filePath + '.bnt');
+  shell.showItemInFolder(out);
+  return out;
+}));
+handle('modpackImport', safe(async file => {
+  if (!file) {
+    const r = await dialog.showOpenDialog(win, { title: 'Importar modpack', properties: ['openFile'], filters: [{ name: 'Modpack de Bonth Client', extensions: ['bnt'] }] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    file = r.filePaths[0];
+  }
+  return modpacks.importFrom(root(), String(file), game.validVersion);
+}));
+// .bnt abierto con doble clic (asociacion de archivos) o pasado al launcher ya abierto
+let pendingBnt = null;
+function bntArg(argv) {
+  const f = (argv || []).find(a => /\.bnt$/i.test(String(a)) && fs.existsSync(String(a)));
+  if (!f) return;
+  if (win && uiReadyBnt) send('modpackFile', f); else pendingBnt = f;
+}
+let uiReadyBnt = false;
+handle('modpackPending', () => { uiReadyBnt = true; const f = pendingBnt; pendingBnt = null; return f; });
+// 1.8.9: config propia (por defecto) o la misma que en las otras versiones (se copia la de la ultima version que usaste)
+function config189(st) {
+  if (st.version !== '1.8.9' || st.cfg189 !== 'copy') return;
+  try {
+    const inst = path.join(root(), 'instances');
+    let best = null;
+    for (const d of fs.readdirSync(inst)) {
+      if (d.startsWith('1.8.9')) continue;
+      const f = path.join(inst, d, 'config', 'bonth', 'config.json');
+      try { const m = fs.statSync(f).mtimeMs; if (!best || m > best.m) best = { f, m }; } catch {}
+    }
+    if (!best) return;
+    const to = path.join(game.instanceDir(root(), st.version, st.loader), 'config', 'bonth');
+    fs.mkdirSync(to, { recursive: true });
+    fs.copyFileSync(best.f, path.join(to, 'config.json'));
+    send('log', 'Config de Bonth copiada de ' + path.basename(path.dirname(path.dirname(path.dirname(best.f)))));
+  } catch (e) { send('log', 'No se pudo copiar la config: ' + e.message); }
+}
 handle('play', async settings => {
   await Promise.all([emoteList(), closet(), grantsReady(5000)]); // todo cargado (gratis y exclusivos) antes de abrir el juego
   if (!store.active) throw new Error('Primero agrega una cuenta (arriba a la derecha)');
@@ -471,6 +534,8 @@ handle('play', async settings => {
     const current = await ensure(useAcc);
     const accounts = await gameAccounts();
     afterGame = { quit: !!win2.v, show: show.v !== false };
+    applyPack(settings);
+    config189(settings);
     send('progress', { label: 'Preparando...', pct: 2 });
     await game.play({
       root: root(), auth: current, accounts, settings, bundled: bundled(),
@@ -712,8 +777,9 @@ function webLink(argv) {
   try { const q = new URL(u); const code = (q.searchParams.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (code) { pendingWebLogin = code; if (uiReady) { send('webLogin', { code }); pendingWebLogin = null; } } } catch {}
 }
 webLink(process.argv);
+bntArg(process.argv);
 app.on('open-url', (e, u) => { e.preventDefault(); webLink([u]); if (win) { win.show(); win.focus(); } });
-if (!gotLock) app.quit(); else app.on('second-instance', (e, argv) => { webLink(argv); if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+if (!gotLock) app.quit(); else app.on('second-instance', (e, argv) => { webLink(argv); bntArg(argv); if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
 // El launcher confirma el inicio de sesion de la web con la cuenta abierta
 handle('webApprove', safe(async code => { const acc = await cloudAcc(); if (!acc) throw new Error('sin cuenta'); return cloud.call(acc, '/web/login/approve', { code: String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) }); }));
 handle('webLoginPending', () => { uiReady = true; const c = pendingWebLogin; pendingWebLogin = null; return c; });

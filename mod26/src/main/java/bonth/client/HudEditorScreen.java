@@ -26,7 +26,7 @@ public class HudEditorScreen extends BScreen {
         c.fill(0, 0, width, height, 0x70000000);
         c.fill(width / 2, 0, width / 2 + 1, height, 0x30FFFFFF);
         c.fill(0, height / 2, width, height / 2 + 1, 0x30FFFFFF);
-        Draw.center(c, "Arrastra los elementos. Shift der. = mas grande, Ctrl der. = mas pequeno, Supr = quitar, clic derecho = menu. ESC para guardar.", width / 2, 10, -1);
+        Draw.center(c, "Arrastra los elementos. Shift der. = mas grande, Ctrl der. = mas pequeno, Supr o la X = quitar, clic derecho = menu. ESC para guardar.", width / 2, 10, -1);
         // Inicio al estilo Lunar: logo y acceso directo a Emotes, Mods y Cosmeticos.
         int cx = width / 2, cy = height / 2;
         Draw.logo(c, cx - 28, cy - 78, 56);
@@ -47,6 +47,13 @@ public class HudEditorScreen extends BScreen {
             boolean over = mx >= st.x && mx <= st.x + s[0] && my >= st.y && my <= st.y + s[1];
             if (over) hover = m;
             Draw.border(c, st.x - 1, st.y - 1, s[0] + 2, s[1] + 2, m == dragging || over ? 0xFFFFFFFF : Config.color());
+            // X en la esquina de abajo a la derecha: quita el elemento del HUD con un clic
+            int qx = st.x + s[0] - 5, qy = st.y + s[1] - 5;
+            boolean ox = Draw.in(mx, my, qx, qy, 10, 10);
+            Draw.round(c, qx, qy, 10, 10, 3, ox ? 0xFFE04848 : (over ? 0xE0B83A3A : 0x90802A2A));
+            Draw.line(c, qx + 3, qy + 3, qx + 6, qy + 6, 1, 0xFFFFFFFF); Draw.line(c, qx + 6, qy + 3, qx + 3, qy + 6, 1, 0xFFFFFFFF);
+            final Module mm = m;
+            hits.add(new Hit(qx, qy, 10, 10, () -> { mm.state().enabled = false; sizes.remove(mm); if (menu == mm) menu = null; dragging = null; }));
         }
         if (hover != null) Draw.center(c, hover.label + "  (x" + String.format("%.1f", hover.num("scale")) + ")", width / 2, 24, Config.color());
         if (menu != null && menu.on()) drawMenu(c, mx, my);

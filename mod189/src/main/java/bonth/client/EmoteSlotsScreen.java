@@ -32,9 +32,13 @@ public class EmoteSlotsScreen extends PanelScreen {
     }
     private int count(String id) { int n = 0; for (Closet.Emo e : Closet.EMOTES) if (id.equals(e.cat)) n++; return n; }
     private int slotOf(String id) { for (int i = 0; i < Closet.MAX; i++) if (Closet.SLOTS8[i].equals(id)) return i; return -1; }
-    private static int slotX(int i) { return RX + 4 + (i % 2) * (SLOT_W + 4); }
-    private static int slotY(int i) { return TOP + 14 + (i / 2) * (SLOT_H + 4); }
-    private int slotAt(int px, int py) { for (int i = 0; i < Closet.MAX; i++) if (Draw.in(px, py, slotX(i), slotY(i), SLOT_W, SLOT_H)) return i; return -1; }
+    /** Con Bonth+ (16 espacios) la rueda va en 2 paginas de 8, igual que en el juego. */
+    private static int page;
+    private static int first() { return Closet.MAX > 8 ? Math.min(page, 1) * 8 : 0; }
+    private static int shown() { return Math.min(8, Closet.MAX - first()); }
+    private static int slotX(int i) { return RX + 4 + ((i - first()) % 2) * (SLOT_W + 4); }
+    private static int slotY(int i) { return TOP + 14 + ((i - first()) / 2) * (SLOT_H + 4); }
+    private int slotAt(int px, int py) { for (int i = first(); i < first() + shown(); i++) if (Draw.in(px, py, slotX(i), slotY(i), SLOT_W, SLOT_H)) return i; return -1; }
 
     @Override
     public void drawScreen(int mxs, int mys, float pt) {
@@ -68,8 +72,8 @@ public class EmoteSlotsScreen extends PanelScreen {
             int at = slotOf(e.id);
             boolean hover = free && Draw.in(mx, my, cx, Math.max(cy, gTop), CARD_W, CARD_H) && my < BOTTOM && my >= gTop;
             if (hover) nowHover = e.id;
-            Draw.round(cx, cy, CARD_W, CARD_H, 8, at >= 0 ? 0xFF1F2B44 : hover ? 0xFF262B3F : 0xFF1A1E2D);
-            if (at >= 0) Draw.border(cx, cy, CARD_W, CARD_H, accent);
+            if (at >= 0 || hover) Draw.round(cx - 1, cy - 1, CARD_W + 2, CARD_H + 2, 9, at >= 0 ? accent | 0xFF000000 : 0x40FFFFFF);
+            Draw.round(cx, cy, CARD_W, CARD_H, 8, at >= 0 ? 0xFF1C2638 : hover ? 0xFF232839 : 0xFF181C29);
             double t = hover && e.id.equals(hoverId) ? (System.currentTimeMillis() - hoverSince) / 1000.0 : 0;
             boolean shown = hover && Skins.drawSheet("sheet-emo-" + e.id, 4, 3, Skins.emoteFrame(e.anim, t), cx + 4, cy + 4, CARD_W - 8, 76);
             if (!shown && !Skins.drawThumb("emo-" + e.id, cx + 4, cy + 4, CARD_W - 8, 76)) Icons.dance(cx + CARD_W / 2 - 12, cy + 28, 24, accent);
@@ -92,11 +96,21 @@ public class EmoteSlotsScreen extends PanelScreen {
 
         // Rueda
         Draw.round(RX, TOP - 8, RW, BOTTOM - TOP + 8, 8, 0xFF14161F);
-        Draw.center("TU RUEDA", RX + RW / 2, TOP - 3, accent);
-        SLOT_H = Closet.MAX > 8 ? 26 : 52;
-        boolean compact = Closet.MAX > 8;
+        Draw.center(Closet.MAX > 8 ? Tr.t("TU RUEDA") + "  " + (Math.min(page, 1) + 1) + "/2" : "TU RUEDA", RX + RW / 2, TOP - 3, 0xFFE6E8F0);
+        if (page > 0 && Closet.MAX <= 8) page = 0;
+        SLOT_H = 52;
+        boolean compact = false;
+        if (Closet.MAX > 8) {
+            // flechas de pagina (al arrastrar un emote encima tambien cambian de pagina)
+            int py = BOTTOM - 16;
+            boolean l = Draw.in(mx, my, RX + 6, py, 26, 14), r = Draw.in(mx, my, RX + RW - 32, py, 26, 14);
+            if (dragging && (l && page == 1 || r && page == 0)) page = 1 - page;
+            pageBtn(RX + 6, py, "<", page == 1, l, accent, () -> page = 0);
+            pageBtn(RX + RW - 32, py, ">", page == 0, r, accent, () -> page = 1);
+            for (int k = 0; k < 2; k++) Draw.round(RX + RW / 2 - 7 + k * 9, py + 5, 5, 5, 2, k == page ? accent | 0xFF000000 : 0xFF3A3F52);
+        }
         int over = dragging ? slotAt(mx, my) : -1;
-        for (int i = 0; i < Closet.MAX; i++) {
+        for (int i = first(); i < first() + shown(); i++) {
             int sx = slotX(i), sy = slotY(i);
             String id = Closet.SLOTS8[i];
             boolean on = i == sel, hv = Draw.in(mx, my, sx, sy, SLOT_W, SLOT_H) && free;
@@ -129,6 +143,12 @@ public class EmoteSlotsScreen extends PanelScreen {
     }
 
     private String catName(String id) { for (Closet.Cat k : Closet.EMOTE_CATS) if (k.id.equals(id)) return k.name; return id; }
+
+    private void pageBtn(int x, int y, String lbl, boolean on, boolean hv, int accent, Runnable a) {
+        Draw.round(x, y, 26, 14, 5, on ? (hv ? Draw.alpha(accent, 0xC0) : 0xFF262B3F) : 0xFF1A1D2A);
+        Draw.center(lbl, x + 13, y + 3, on ? -1 : 0xFF4A4F66);
+        if (on) hits.add(new Hit(x, y, 26, 14, a));
+    }
 
     private void category(String name, final String id, int n, int y, int accent) {
         boolean on = cat.equals(id), hv = Draw.in(mx, my, LX, y, LW, 15);

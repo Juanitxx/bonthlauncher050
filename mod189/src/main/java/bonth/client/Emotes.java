@@ -81,7 +81,7 @@ public final class Emotes {
             if (!(ep instanceof AbstractClientPlayer)) continue;
             AbstractClientPlayer p = (AbstractClientPlayer) ep;
             double d2 = p.getDistanceSqToEntity(mc.thePlayer);
-            if (d2 > 32 * 32) continue;
+            if (d2 > 25 * 25) continue; // los emotes se oyen hasta 25 bloques
             Look.Emote e = of(p);
             if (e == null) continue;
             long st = start(p);

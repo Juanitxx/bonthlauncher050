@@ -22,14 +22,16 @@
     const me = Site.me, parts = [];
     parts.push(el('div', { className: 'storeTop' }, el('h1', { textContent: t(T.store) }),
       me ? el('div', { className: 'balance' }, coinSvg(), fmt(me.coins)) : null,
-      el('button', { className: 'btn soft', textContent: '＋ ' + t(T.coins), onclick: Shop.coins })));
+      el('button', { className: 'btn soft', textContent: '＋ ' + t(T.coins), onclick: Shop.coins }), ShopPage.basketButton()));
+    // categorias con su cosmetico (como Lunar): filtran el catalogo y bajan hasta el
+    parts.push(ShopPage.catStrip(k => { filter = k; paint(); const a = document.getElementById('all'); if (a) a.scrollIntoView({ behavior: 'smooth' }); }));
     const feat = ST.featured.map(entry).filter(Boolean), hero = feat[0];
     if (hero) {
       const cv = el('canvas', { width: 480, height: 640 });
       parts.push(el('div', { className: 'storeHero' },
         el('div', { className: 'info' }, el('span', { className: 'tag', textContent: t(T.featured) }), el('h1', { textContent: nameOf(hero) }),
           el('p', { textContent: hero.kind === 'b' ? t(['{0} cosméticos', '{0} cosmetics', '{0} cosméticos'], hero.items.length) : t(T.heroTxt) }),
-          el('div', { className: 'row' }, priceEl(hero.price, hero.worth, true), el('button', { className: 'btn main', textContent: t(T.view), onclick: () => open(hero) }))),
+          el('div', { className: 'row' }, priceEl(hero.price, hero.worth, true), el('button', { className: 'btn main', textContent: t(T.view), onclick: () => Shop.route(hero) }))),
         el('div', { className: 'stage' }, cv)));
       requestAnimationFrame(() => { heroV = liveViewer(cv, hero); });
     }
@@ -56,10 +58,16 @@
     fill();
     parts.push(el('section', { className: 'st', id: 'all' }, el('div', { className: 'sh' }, el('h2', { textContent: t(T.catalog) })), mineBar, el('div', { className: 'tools' }, chips, search), grid));
     main.replaceChildren(...parts.filter(Boolean));
-    // /store?item=id abre directo ese cosmetico (asi lo abre el launcher)
-    const want = new URLSearchParams(location.search).get('item');
-    if (want && !paint.opened) { paint.opened = true; const o = entry(want); if (o) open(o); }
   }
-  Shop.load().then(x => { paint(x); try { if (new URLSearchParams(location.search).get('coins')) { history.replaceState(null, '', location.pathname); Shop.coins(); } } catch {} }).catch(e => { console.error(e); main.replaceChildren(el('div', { className: 'loading', textContent: t(T.error) })); });
-  ['bonth:lang', 'bonth:me', 'bonth:bought'].forEach(ev => document.addEventListener(ev, paint));
+  // /store?item=id: pagina propia de ese cosmetico (asi tambien lo abre el launcher)
+  function render() {
+    const want = new URLSearchParams(location.search).get('item'), o = want && Shop.ST ? Shop.entry(want) : null;
+    if (o) { if (heroV) heroV.stop(); ShopPage.page(o, main, () => { history.pushState(null, '', 'store'); render(); }); document.title = Shop.nameOf(o) + ' — Bonth Client'; return; }
+    document.title = t(T.store) + ' — Bonth Client';
+    paint();
+  }
+  Shop.route = o => { history.pushState({ item: o.id }, '', 'store?item=' + encodeURIComponent(o.id)); render(); };
+  addEventListener('popstate', render);
+  Shop.load().then(x => { render(x); try { if (new URLSearchParams(location.search).get('coins')) { history.replaceState(null, '', location.pathname); Shop.coins(); } } catch {} }).catch(e => { console.error(e); main.replaceChildren(el('div', { className: 'loading', textContent: t(T.error) })); });
+  ['bonth:lang', 'bonth:me', 'bonth:bought'].forEach(ev => document.addEventListener(ev, () => { if (!new URLSearchParams(location.search).get('item')) paint(); }));
 })();

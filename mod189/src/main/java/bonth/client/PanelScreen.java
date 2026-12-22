@@ -16,7 +16,7 @@ public abstract class PanelScreen extends BScreen {
         if (mc.theWorld == null) Draw.background(width, height); else Draw.fill(0, 0, width, height, 0x66000000);
         beginPanel(PW, PH);
         mx = px(mxs); my = py(mys);
-        Draw.round(0, 0, PW, PH, 8, 0xD2101016);
+        Draw.frame(PW, PH, 10, Config.data.uiTransparent ? 0xDC0E1016 : 0xFF0E1016, Config.color());
         Draw.logo(10, 7, 20);
         Draw.scaledText(heading, 36, 12, 1.0f, -1);
         button(mx, my, PW - 30, 8, 22, 18, "X", 0xFF4A2630, () -> close());

@@ -67,7 +67,7 @@ public class Emotes {
         java.util.Set<java.util.UUID> on = new java.util.HashSet<>();
         for (AbstractClientPlayer p : mc.level.players()) {
             double d2 = p.distanceToSqr(mc.player);
-            if (d2 > 32 * 32) continue;
+            if (d2 > 25 * 25) continue; // los emotes se oyen hasta 25 bloques
             Active a = of(p);
             if (a == null) continue;
             double t = (System.currentTimeMillis() - a.start) / 1000.0;

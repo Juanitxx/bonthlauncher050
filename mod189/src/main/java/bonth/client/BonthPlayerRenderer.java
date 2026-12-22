@@ -29,7 +29,12 @@ public class BonthPlayerRenderer extends RenderPlayer {
             LayerRenderer<AbstractClientPlayer> l = it.next();
             if (l instanceof LayerCape) { vanillaCape = (LayerCape) l; it.remove(); }
             else if ((Object) l instanceof LayerCustomHead) it.remove(); // se vuelve a crear con la cabeza del modelo nuevo
+            else if ((Object) l instanceof net.minecraft.client.renderer.entity.layers.LayerBipedArmor) it.remove(); // se vuelve a poner abajo (armadura roja de 1.7)
         }
+        // Animaciones 1.7: la armadura tambien se pone roja al recibir un golpe (en 1.8 solo el cuerpo)
+        this.addLayer(new net.minecraft.client.renderer.entity.layers.LayerBipedArmor(this) {
+            @Override public boolean shouldCombineTextures() { return Module.ANIM17.on() && Module.ANIM17.flag("armor"); }
+        });
         this.addLayer(new LayerCustomHead(getMainModel().bipedHead));
         this.addLayer(new CapeLayer(vanillaCape));
         this.addLayer(new CosmeticLayer());
@@ -51,7 +56,7 @@ public class BonthPlayerRenderer extends RenderPlayer {
 
     private class CosmeticLayer implements LayerRenderer<AbstractClientPlayer> {
         @Override public void doRenderLayer(AbstractClientPlayer p, float a, float b, float pt, float c, float d, float e, float scale) {
-            CosmeticsRender.draw(getMainModel(), p, Looks.accessories(p), pt);
+            try { CosmeticsRender.draw(getMainModel(), p, Looks.accessories(p), pt); } catch (Throwable t) { fail(t); }
         }
         @Override public boolean shouldCombineTextures() { return false; }
     }
@@ -158,6 +163,16 @@ public class BonthPlayerRenderer extends RenderPlayer {
         }
     }
 
+    /** El render de Bonth para ese jugador (normal o brazos finos); null si no se pudo crear. */
+    public static BonthPlayerRenderer forPlayer(AbstractClientPlayer p) {
+        if (def == null) install(Minecraft.getMinecraft().getRenderManager());
+        if (def == null) return null;
+        return "slim".equals(p.getSkinType()) ? slim : def;
+    }
+    private static int fails;
+    /** Errores del render: se escriben enteros en el log (solo los primeros, para no llenarlo). */
+    static void fail(Throwable t) { if (fails++ < 5) { System.err.println("[Bonth] player render error:"); t.printStackTrace(); } }
+
     public static void install(RenderManager rm) {
         try {
             if (def == null) { def = new BonthPlayerRenderer(rm, false); slim = new BonthPlayerRenderer(rm, true); System.out.println("[Bonth] player renderer ready"); }
@@ -166,6 +181,6 @@ public class BonthPlayerRenderer extends RenderPlayer {
             for (java.lang.reflect.Field f : RenderManager.class.getDeclaredFields()) {
                 if (f.getType() == RenderPlayer.class) { f.setAccessible(true); f.set(rm, def); }
             }
-        } catch (Throwable t) { System.err.println("[Bonth] Could not install player renderer: " + t); }
+        } catch (Throwable t) { System.err.println("[Bonth] Could not install player renderer:"); t.printStackTrace(); }
     }
 }

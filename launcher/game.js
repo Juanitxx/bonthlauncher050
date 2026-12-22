@@ -31,11 +31,18 @@ const VERSIONS = [...IDS.map(id => ({ id, loaders: F })), { id: '1.8.9', loaders
 
 async function versions() { return VERSIONS; }
 
+// Modpack en uso: si es de esta version y cargador, su carpeta reemplaza a la de la instancia (mods, configs, mundos...)
+let activePack = null;
+function setActivePack(p) { activePack = p && p.dir && p.version && p.loader ? p : null; }
 function instanceDir(root, version, loader) {
   const v = VERSIONS.find(x => x.id === version);
   if (!v || !v.loaders.includes(loader)) throw new Error('Version o cargador invalido');
+  if (activePack && activePack.version === version && activePack.loader === loader) return activePack.dir;
   return path.join(root, 'instances', `${version}-${loader}`);
 }
+/** La carpeta normal de la instancia (sin modpack): para copiar mods al crear un modpack. */
+function baseInstanceDir(root, version, loader) { return path.join(root, 'instances', `${version}-${loader}`); }
+const validVersion = (version, loader) => { const v = VERSIONS.find(x => x.id === version); return !!(v && v.loaders.includes(loader)); };
 
 async function forgeInstaller(root, version) {
   const p = (await json('https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json')).promos;
@@ -240,14 +247,14 @@ function legacySplash(dir, accent) {
   try {
     const tex = path.join(dir, 'resources', 'assets', 'bonthclient', 'textures');
     fs.mkdirSync(tex, { recursive: true });
-    fs.copyFileSync(path.join(__dirname, 'ui', 'logo.png'), path.join(tex, 'splash_logo.png'));
+    fs.copyFileSync(path.join(__dirname, 'ui', 'splash189.png'), path.join(tex, 'splash_logo.png'));
     fs.writeFileSync(path.join(tex, 'blank.png'), Buffer.from(BLANK_PNG, 'base64'));
     fs.mkdirSync(path.join(dir, 'config'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'config', 'splash.properties'), [
       'enabled=true', 'rotate=false', 'showMemory=false', 'logoOffset=0',
-      // todo del color del fondo: no se ven barras ni textos de Forge, solo la pantalla oscura mientras el launcher muestra su carga
-      'background=0x0D0D16', 'font=0x0D0D16', 'barBorder=0x0D0D16', 'bar=0x0D0D16', 'barBackground=0x0D0D16',
-      'resourcePackPath=resources', 'logoTexture=bonthclient:textures/blank.png', 'forgeTexture=bonthclient:textures/blank.png'
+      // Pantalla de Bonth: logo y "BONTH CLIENT" en el centro, barras rojas finas y textos apagados (nada de Forge)
+      'background=0x0D0D16', 'font=0x5A5F78', 'barBorder=0x22263A', 'bar=0xE0261B', 'barBackground=0x151827',
+      'resourcePackPath=resources', 'logoTexture=bonthclient:textures/splash_logo.png', 'forgeTexture=bonthclient:textures/blank.png'
     ].join('\n') + '\n');
   } catch {}
 }
@@ -411,4 +418,4 @@ async function play({ root, auth, accounts, settings, bundled, uploads, log, pro
 }
 
 const loadersFor = v => (VERSIONS.find(x => x.id === v) || { loaders: [] }).loaders;
-module.exports = { setOption, readMeta, versions, instanceDir, installMod, installPack, search, project, play, loadersFor, BONTH_VERSION, modJar };
+module.exports = { setOption, readMeta, versions, instanceDir, setActivePack, baseInstanceDir, validVersion, installMod, installPack, search, project, play, loadersFor, BONTH_VERSION, modJar };

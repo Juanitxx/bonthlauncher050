@@ -666,6 +666,7 @@ window.extraInit = () => {
   document.addEventListener('mouseup', e => { if (e.button === 3) $('#navBack').click(); if (e.button === 4) $('#navFwd').click(); });
   paintCrumb('launchpad'); navBtns();
   // Botones de configuracion de la version
+  try { initPacks(); } catch (e) { console.error(e); }
   for (const id of ['#heroInstSet', '#verInstSet']) { const b = $(id); if (b) { b.replaceChildren(icon('settings'), el('span', { textContent: ' ' + t('inst.settings') })); b.title = t('inst.settingsTip'); b.onclick = () => openInstance(); } }
   // Amigos: al iniciar y cada 25 s (solo con la ventana visible y sin jugar)
   paintFriends(); loadSocial().catch(() => {});
@@ -674,3 +675,97 @@ window.extraInit = () => {
   api.on('accounts', () => { skinState.profile = null; setTimeout(() => loadSocial().catch(() => {}), 1500); });
 };
 if (window.__bootDone) { try { window.extraInit(); } catch (e) { console.error(e); } }
+
+// =================== Modpacks (.bnt) ===================
+// Un modpack es como una instancia propia: sus mods, configs, resource packs y shaders para una version.
+// Se elige en "Modpack" (inicio y versiones), se crea / importa / exporta en el boton Modpacks y se pasa como archivo .bnt.
+let packs = [];
+async function loadPacks() { const r = await api.modpacks(); packs = Array.isArray(r) ? r : []; paintPackRow(); return packs; }
+const packFits = p => p && p.version === s.version && p.loader === s.loader;
+function paintPackRow() {
+  if (s.modpack && !packFits(packs.find(p => p.id === s.modpack))) { s.modpack = ''; save(); }
+  for (const host of ['#packRowHero', '#packRowVer']) {
+    const box = $(host); if (!box) continue;
+    const mine = packs.filter(packFits);
+    const sel = el('select', { className: 'packSel', title: t('mp.pick'), onchange: e => { s.modpack = e.target.value; save(); paintPackRow(); paint(); } },
+      el('option', { value: '', textContent: t('mp.none') }), ...mine.map(p => el('option', { value: p.id, textContent: p.name, selected: p.id === s.modpack })));
+    box.replaceChildren(el('span', { className: 'packLbl' }, '📦 ', t('mp.title')), sel, el('button', { className: 'soft packBtn', onclick: () => openPacks() }, t('mp.manage')));
+  }
+  // 1.8.9: config propia o la misma de las otras versiones
+  const cfg = $('#cfg189Row');
+  if (cfg) {
+    cfg.hidden = s.version !== '1.8.9';
+    cfg.replaceChildren(el('span', { textContent: t('mp.cfg') }), el('select', { onchange: e => { s.cfg189 = e.target.value; save(); } },
+      el('option', { value: 'own', textContent: t('mp.cfgOwn'), selected: s.cfg189 !== 'copy' }), el('option', { value: 'copy', textContent: t('mp.cfgCopy'), selected: s.cfg189 === 'copy' })));
+  }
+  const sub = $('#playSub'); const cur = packs.find(p => p.id === s.modpack);
+  if (sub && cur && !sub.textContent.includes(cur.name)) sub.textContent += ' · 📦 ' + cur.name;
+}
+window.paintPackRow = paintPackRow;
+
+function openPacks() {
+  const d = modal('packDlg', t('mp.title'));
+  const body = el('div', { className: 'packBody' });
+  d.append(body); d.showModal();
+  const draw = async () => {
+    await loadPacks();
+    const name = el('input', { placeholder: t('mp.name'), maxLength: 40 });
+    const copy = el('input', { type: 'checkbox', checked: true });
+    const create = el('div', { className: 'packCreate' },
+      el('div', { className: 'packCreateHead' }, el('b', { textContent: t('mp.new') }), el('small', { className: 'muted', textContent: `Minecraft ${s.version} · ${NAMES[s.loader]}` })),
+      el('div', { className: 'row' }, name, el('button', { className: 'primary', onclick: run(async () => {
+        const r = await api.modpackCreate({ name: name.value, version: s.version, loader: s.loader, copy: copy.checked });
+        if (r && r.error) throw new Error(r.error);
+        s.modpack = r.id; save(); toast(t('mp.created', r.name)); draw(); paint();
+      }) }, '+ ', t('mp.create'))),
+      el('label', { className: 'packCopy' }, copy, ' ', t('mp.copy')));
+    const imp = el('div', { className: 'packImport', onclick: run(() => importPack()) }, el('b', { textContent: '⬇ ' + t('mp.import') }), el('small', { className: 'muted', textContent: t('mp.importTip') }));
+    const list = packs.length ? packs.map(p => el('div', { className: 'packCard' + (p.id === s.modpack ? ' on' : '') },
+      el('div', { className: 'packIco', textContent: (p.name[0] || '?').toUpperCase() }),
+      el('div', { className: 'packInfo' }, el('b', { textContent: p.name }), el('small', { className: 'muted', textContent: `${p.version} · ${NAMES[p.loader] || p.loader} · ${t('mp.mods', p.mods)}${p.author ? ' · ' + p.author : ''}` })),
+      p.id === s.modpack ? el('span', { className: 'tag packUsing', textContent: '✓ ' + t('mp.using') })
+        : el('button', { className: 'primary', onclick: () => { s.version = p.version; s.loader = p.loader; s.modpack = p.id; save(); paint(); if (window.paintVersionsPub) paintVersionsPub(); paintPackRow(); d.close(); toast(t('mp.nowUsing', p.name)); } }, t('mp.use')),
+      el('button', { className: 'soft', title: t('mp.folder'), onclick: () => api.modpackOpen(p.id) }, icon('folder')),
+      el('button', { className: 'soft', onclick: run(async () => { const r = await api.modpackExport(p.id); if (r && r.error) throw new Error(r.error); if (r) toast(t('mp.exported')); }) }, '⬆ ', t('mp.export')),
+      el('button', { className: 'x', title: t('mp.remove'), textContent: '✕', onclick: run(async () => { if (!confirm(t('mp.removeQ', p.name))) return; const r = await api.modpackRemove(p.id); if (r && r.error) throw new Error(r.error); if (s.modpack === p.id) { s.modpack = ''; save(); } draw(); paint(); }) })))
+      : [el('div', { className: 'empty' }, el('p', { className: 'muted', textContent: t('mp.empty') }))];
+    body.replaceChildren(el('p', { className: 'muted packIntro', textContent: t('mp.intro') }), el('div', { className: 'packTop' }, create, imp), el('h4', { textContent: t('mp.yours') }), el('div', { className: 'packList' }, ...list));
+  };
+  draw();
+}
+window.openPacks = openPacks;
+
+async function importPack(file) {
+  const r = await api.modpackImport(file || null);
+  if (!r) return;
+  if (r.error) throw new Error(r.error);
+  await loadPacks();
+  // al pasarlo: aviso para usarlo ya
+  const d = modal('packDlg small', t('mp.importedT'));
+  d.append(el('div', { className: 'packBody' }, el('div', { className: 'packCard on' }, el('div', { className: 'packIco', textContent: (r.name[0] || '?').toUpperCase() }),
+    el('div', { className: 'packInfo' }, el('b', { textContent: r.name }), el('small', { className: 'muted', textContent: `${r.version} · ${NAMES[r.loader] || r.loader} · ${t('mp.mods', r.mods)}` }))),
+    el('div', { className: 'row end' }, el('button', { className: 'soft', onclick: () => d.close() }, t('mp.later')),
+      el('button', { className: 'primary', onclick: () => { s.version = r.version; s.loader = r.loader; s.modpack = r.id; save(); paint(); if (window.paintVersionsPub) paintVersionsPub(); paintPackRow(); d.close(); } }, '📦 ', t('mp.useNow')))));
+  d.showModal();
+  document.querySelectorAll('.packDlg:not(.small)').forEach(x => x.close());
+}
+
+function initPacks() {
+  for (const [host, where] of [['packRowHero', '.launchRow'], ['packRowVer', '#verPlay']]) {
+    if ($('#' + host)) continue;
+    const box = el('div', { id: host, className: 'packRow' });
+    const anchor = document.querySelector(where); if (!anchor) continue;
+    if (where === '.launchRow') anchor.after(box); else anchor.before(box);
+  }
+  if (!$('#cfg189Row')) { const v = $('#verPlay'); if (v) v.before(el('div', { id: 'cfg189Row', className: 'kv', hidden: true })); }
+  loadPacks().catch(() => {});
+  // arrastrar un .bnt a la ventana lo importa
+  document.addEventListener('dragover', e => { if ([...(e.dataTransfer.items || [])].some(i => i.kind === 'file')) e.preventDefault(); });
+  document.addEventListener('drop', e => {
+    const f = [...(e.dataTransfer.files || [])].find(x => /\.bnt$/i.test(x.name)); if (!f) return;
+    e.preventDefault(); run(() => importPack(api.pathOf(f)))();
+  });
+  api.on('modpackFile', f => run(() => importPack(f))());
+  api.modpackPending().then(f => { if (f) run(() => importPack(f))(); }).catch(() => {});
+}
+window.initPacks = initPacks;

@@ -125,6 +125,7 @@ function setVersion(id, loader) {
   const ap = s.profiles.find(p => p.id === s.profile); if (ap) { ap.version = s.version; ap.loader = s.loader; }
   save(); paint(); paintVersions();
 }
+window.paintVersionsPub = () => paintVersions();
 function paintVersions() {
   const q = $('#verSearch').value.trim().toLowerCase();
   $('#loaderFilter').replaceChildren(...['all', 'fabric', 'optifine', 'forge', 'vanilla'].map(l => el('button', { className: 'chipBtn' + (loaderFilter === l ? ' on' : ''), textContent: l === 'all' ? t('ver.all') : NAMES[l], onclick: () => { loaderFilter = l; paintVersions(); } })));
@@ -152,6 +153,7 @@ function paintVersions() {
   $('#verSel').replaceChildren(...all.filter(x => groupOf(x.id) === g).map(x => el('option', { value: x.id, textContent: x.id, selected: x.id === v.id })));
   $('#verSel').onchange = e2 => setVersion(e2.target.value);
   $('#loaders').replaceChildren(...v.loaders.map(l => el('button', { className: 'chipBtn' + (s.loader === l ? ' on' : ''), textContent: NAMES[l], onclick: () => { s.loader = l; const ap = s.profiles.find(p => p.id === s.profile); if (ap) ap.loader = l; save(); paint(); paintVersions(); } })));
+  if (window.paintPackRow) paintPackRow();
 }
 
 // ---------- Inicio ----------
@@ -163,6 +165,7 @@ function paint() {
   $('#play').classList.toggle('maint', inMaint(s.version));
   $('#heroSub').textContent = t('hero.mod');
   paintOnline();
+  if (window.paintPackRow) paintPackRow();
 }
 // Usuarios de Bonth Client en linea (como Lunar). Se pide al servidor como mucho cada 60 s.
 let onlineAt = 0, onlineN = null;

@@ -161,9 +161,28 @@ public final class Pvp {
     }
 
     // ---------- Particulas y Hit Sound (al golpear) ----------
+
+    // ---------- Hit Sound: con el sonido propio encendido, se callan los golpes de Minecraft ----------
+    private static long hitAt;
+    private static double hx, hy, hz;
+    /** Nombre del sonido (el metodo cambia de nombre entre versiones). */
+    public static String soundId(Object s) {
+        Object id = R26.call(s, "getIdentifier");
+        if (id == null) id = R26.call(s, "getLocation");
+        return String.valueOf(id);
+    }
+    /** true si es el sonido de golpe de Minecraft (ataque, o el quejido del que acabas de golpear) y hay que callarlo. */
+    public static boolean muteHit(String id, double x, double y, double z) {
+        if (id == null || !Module.HITSOUND.on()) return false;
+        if (id.contains("player.attack")) return true;                       // ataque fuerte / debil / critico / barrido / empujon
+        if (System.currentTimeMillis() - hitAt > 450 || !(id.endsWith(".hurt") || id.contains(".hurt"))) return false;
+        double dx = x - hx, dy = y - hy, dz = z - hz;
+        return dx * dx + dy * dy + dz * dz < 4.0 * 4.0;                    // el quejido del que golpeaste (no el tuyo)
+    }
     public static void onAttack(Entity target) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !(target instanceof LivingEntity)) return;
+        hitAt = System.currentTimeMillis(); hx = target.getX(); hy = target.getY(); hz = target.getZ();
         try {
             if (Module.PARTICLES.on()) {
                 int n = (int) Module.PARTICLES.num("mult");
@@ -231,7 +250,26 @@ public final class Pvp {
         } catch (Throwable t) { return orig; }
     }
 
+
+    // Hit Color al momento: si cambias el color o la transparencia, se vuelve a crear la textura del golpe (Minecraft la hace una vez al abrir).
+    private static String hitKey;
+    private static void hitColorLive(Minecraft mc) {
+        String k = Module.HITCOLOR.on() + ":" + Module.HITCOLOR.num("color") + ":" + Module.HITCOLOR.num("alpha") + ":" + Config.pick(Module.HITCOLOR.num("color"));
+        if (hitKey == null) { hitKey = k; return; }
+        if (k.equals(hitKey) || mc.gameRenderer == null) return;
+        hitKey = k;
+        try {
+            for (java.lang.reflect.Field f : mc.gameRenderer.getClass().getDeclaredFields()) {
+                if (!f.getType().getSimpleName().equals("OverlayTexture")) continue;
+                f.setAccessible(true);
+                Object old = f.get(mc.gameRenderer);
+                f.set(mc.gameRenderer, f.getType().getDeclaredConstructor().newInstance());
+                if (old instanceof AutoCloseable c) try { c.close(); } catch (Throwable ignored) { }
+            }
+        } catch (Throwable t) { System.err.println("[Bonth] hit color: " + t); }
+    }
     public static void tick(Minecraft mc) {
+        try { hitColorLive(mc); } catch (Throwable t) { }
         try { invScale(mc); } catch (Throwable t) { }
         try { Media.tick(mc); } catch (Throwable t) { }
         try { Ping.tick(mc); } catch (Throwable t) { }
@@ -280,7 +318,7 @@ public final class Pvp {
         }
     }
 
-    private static double fbScale(Minecraft mc, GuiGraphicsExtractor c) {
+    static double fbScale(Minecraft mc, GuiGraphicsExtractor c) {
         try {
             int[] fb = R26.framebuffer(mc);
             if (fb[0] > 0) return fb[0] / (double) Math.max(1, c.guiWidth());

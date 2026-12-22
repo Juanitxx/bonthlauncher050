@@ -78,9 +78,22 @@ public final class Pvp {
 
     // ---------- Particulas y Hit Sound ----------
     private static final String[] SOUNDS = {"random.successful_hit", "random.orb", "random.bowhit"};
+
+    // ---------- Hit Sound: con el sonido propio encendido, se callan los golpes de Minecraft ----------
+    private static long hitAt;
+    private static double hx, hy, hz;
+    /** true si es el sonido de golpe de Minecraft (ataque, o el quejido del que acabas de golpear) y hay que callarlo. */
+    public static boolean muteHit(String id, double x, double y, double z) {
+        if (id == null || !Module.HITSOUND.on()) return false;
+        if (id.contains("player.attack")) return true;                       // ataque fuerte / debil / critico / barrido / empujon
+        if (System.currentTimeMillis() - hitAt > 450 || !(id.endsWith(".hurt") || id.contains(".hurt"))) return false;
+        double dx = x - hx, dy = y - hy, dz = z - hz;
+        return dx * dx + dy * dy + dz * dz < 4.0 * 4.0;                    // el quejido del que golpeaste (no el tuyo)
+    }
     public static void onAttack(Entity target) {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.thePlayer == null || !(target instanceof EntityLivingBase)) return;
+        hitAt = System.currentTimeMillis(); hx = target.posX; hy = target.posY; hz = target.posZ;
         try {
             if (Module.PARTICLES.on()) {
                 int n = (int) Module.PARTICLES.num("mult");

@@ -19,8 +19,6 @@ const LIST = [
   // Secreta: no sale en la tienda; solo el owner y quien canjee un codigo que la incluya
   ['valentine-2026', 'capa-valentine-2026', "Valentine's Day 2026", { secret: true }],
   // Capas con imagen de verdad (ilustracion animada): la tira de cuadros esta en ui/capes/<img>.png
-  ['', 'capa-angel-sakura', 'Capa angel sakura', { img: 'anime-sakura-angel', frames: 9, d: 180 }],
-  ['', 'capa-tarde-sakura', 'Capa tarde de sakura', { img: 'anime-sakura-school', frames: 9, d: 180 }],
   ['', 'capa-egirl-carry', 'Capa egirl uwu', { img: 'egirl-uwu', frames: 1, d: 1000, lining: '#0a0a0a' }]
   // Secreta: solo para el owner y quien canjee un codigo (no sale en la tienda)
 ];

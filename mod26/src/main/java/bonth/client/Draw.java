@@ -165,4 +165,18 @@ public class Draw {
         while (!s.isEmpty() && f.width(s) > w) s = s.substring(0, s.length() - 1);
         return s;
     }
+
+    /** Marco de los menus de Bonth: sombra suave, borde fino, panel y un brillo del color del cliente arriba. */
+    public static void frame(GuiGraphicsExtractor c, int w, int h, int r, int bg, int accent) {
+        round(c, -7, -6, w + 14, h + 14, r + 6, 0x22000000);
+        round(c, -3, -2, w + 6, h + 6, r + 3, 0x38000000);
+        round(c, -1, -1, w + 2, h + 2, r + 1, 0x24FFFFFF);
+        round(c, 0, 0, w, h, r, bg);
+        int rgb = accent & 0xFFFFFF;
+        for (int i = 0; i < 12; i++) {
+            int a = (int) (0x30 * (1 - i / 12.0));
+            c.fill(i < 3 ? r - i * 2 : 1, 1 + i * 4, i < 3 ? w - r + i * 2 : w - 1, 5 + i * 4, (a << 24) | rgb);
+        }
+        c.fill(r, 0, w - r, 1, 0x30FFFFFF);
+    }
 }

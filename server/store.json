@@ -76,8 +76,6 @@
   "capa-calavera": 300,
   "capa-rosa": 300,
   "capa-gato-lunar": 300,
-  "capa-angel-sakura": 300,
-  "capa-tarde-sakura": 300,
   "capa-egirl-carry": 0
  },
  "emotes": {
@@ -95,21 +93,9 @@
     "halo",
     "halo-oscuro"
    ]
-  },
-  {
-   "id": "sakura",
-   "name": "Pack Sakura",
-   "name_en": "Sakura Pack",
-   "name_pt": "Pacote Sakura",
-   "price": 500,
-   "items": [
-    "capa-angel-sakura",
-    "capa-tarde-sakura"
-   ]
   }
  ],
  "featured": [
-  "capa-angel-sakura",
   "capa-rosa",
   "capa-calavera"
  ],
@@ -125,8 +111,6 @@
     "jamal",
     "scooba",
     "capa-midnight-dreams",
-    "capa-angel-sakura",
-    "capa-tarde-sakura",
     "capa-egirl-carry",
     "capa-rosa",
     "capa-espada-serpiente",
@@ -179,7 +163,11 @@
   "price": "$2.99",
   "period": "mes",
   "available": false,
-  "exclusive": ["frost-ribbon", "bandana-oresama", "bote"],
+  "exclusive": [
+   "frost-ribbon",
+   "bandana-oresama",
+   "bote"
+  ],
   "biweekly": []
  }
 }

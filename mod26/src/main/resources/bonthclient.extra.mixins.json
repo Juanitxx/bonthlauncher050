@@ -9,6 +9,7 @@
     "GammaOptMixin",
     "NightVisionMixin",
     "ShadeMixin",
+    "HitSoundMixin",
     "OptionsSaveMixin",
     "BoatStepMixin",
     "BoatCameraMixin",

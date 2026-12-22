@@ -106,10 +106,36 @@ public class BonthMod {
         if (mc.theWorld == null) Notify.render(new ScaledResolution(mc));
     }
 
+    /** Hit Sound: con el sonido propio encendido, no suenan los golpes de Minecraft (el quejido del que golpeaste). */
+    @SubscribeEvent
+    public void onSound(net.minecraftforge.client.event.sound.PlaySoundEvent e) {
+        try { if (e.sound != null && Pvp.muteHit(e.name, e.sound.getXPosF(), e.sound.getYPosF(), e.sound.getZPosF())) e.result = null; } catch (Throwable ignored) { }
+    }
+
+    /** Si algo (OptiFine, otro mod) dibuja a un jugador con el render de Minecraft, se dibuja con el de Bonth:
+     *  sin esto no se ven los emotes (ni el bote) ni los cosmeticos en la 1.8.9. */
+    private static boolean redirecting;
+    @SubscribeEvent
+    public void onRenderPlayer(net.minecraftforge.client.event.RenderPlayerEvent.Pre e) {
+        if (redirecting || e.renderer instanceof BonthPlayerRenderer || !(e.entityPlayer instanceof net.minecraft.client.entity.AbstractClientPlayer)) return;
+        BonthPlayerRenderer r = BonthPlayerRenderer.forPlayer((net.minecraft.client.entity.AbstractClientPlayer) e.entityPlayer);
+        if (r == null) return;
+        e.setCanceled(true);
+        redirecting = true;
+        try {
+            net.minecraft.entity.player.EntityPlayer p = e.entityPlayer;
+            float pt = e.partialRenderTick, yaw = p.prevRotationYaw + (p.rotationYaw - p.prevRotationYaw) * pt;
+            r.doRender((net.minecraft.client.entity.AbstractClientPlayer) p, e.x, e.y, e.z, yaw, pt);
+        } catch (Throwable t) { BonthPlayerRenderer.fail(t); }
+        finally { redirecting = false; }
+    }
+
     /** El menu principal de Minecraft/Forge se cambia por el de Bonth. */
     @SubscribeEvent
     public void onGui(GuiOpenEvent e) {
         if (e.gui instanceof GuiMainMenu && !BonthTitleScreen.failed) e.gui = new BonthTitleScreen();
+        // resource packs como en Lunar (sin la tierra de fondo)
+        if (e.gui instanceof net.minecraft.client.gui.GuiScreenResourcePacks && !(e.gui instanceof PacksScreen)) e.gui = PacksScreen.wrap((net.minecraft.client.gui.GuiScreenResourcePacks) e.gui);
         if (!readySaid && (e.gui instanceof BonthTitleScreen || e.gui instanceof GuiMainMenu)) { readySaid = true; System.out.println("[Bonth] ready"); BonthPlayerRenderer.ensure(Minecraft.getMinecraft().getRenderManager()); }
     }
 
