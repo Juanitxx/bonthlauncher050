@@ -36,6 +36,7 @@
   }
  ],
  "items": {
+  "gafas-3d": 300,
   "capa-job-application": 300,
   "brown-bear": 300,
   "panda-bear": 300,
@@ -121,6 +122,7 @@
    "name_en": "Latest",
    "name_pt": "Novidades",
    "ids": [
+    "gafas-3d",
     "osos",
     "panda-bear",
     "polar-bear",
