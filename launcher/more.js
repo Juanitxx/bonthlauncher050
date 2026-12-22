@@ -107,7 +107,7 @@ const CATS = [
 ];
 function catOf(it) {
   const id = String(it.id || ''), slot = it.slot;
-  if (slot === 'face') return 'rostro';
+  if (slot === 'face') return 'sombreros'; // lo de la cara va junto con lo de la cabeza
   if (slot === 'gloves') return 'guantes';
   if (slot === 'shoes') return 'zapatos';
   if (/(^|-)pais(-|$)/.test(id)) return 'paises'; // todo lo de paises (capas y lo que venga) va en su propio apartado

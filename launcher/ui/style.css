@@ -701,3 +701,48 @@ textarea{font:inherit;color:var(--t);background:rgba(8,9,13,.8);border:1px solid
 .packBody .row.end{display:flex;justify-content:flex-end;gap:8px}
 #cfg189Row select{max-width:170px}
 @media (max-width:700px){.packTop{grid-template-columns:1fr}}
+
+/* ---- Tienda como la web: tira de categorias, tarjetas oscuras limpias, catalogo con filtros ---- */
+#store .catStrip{display:flex;justify-content:center;gap:10px;overflow-x:auto;padding:6px 2px 16px;margin:4px 0 18px;border-bottom:1px solid var(--line);scrollbar-width:thin}
+#store .catTile{flex:0 0 104px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px 10px;border-radius:14px;background:transparent;border:1px solid transparent;cursor:pointer;color:inherit;transition:.15s}
+#store .catTile:hover{background:rgba(255,255,255,.05);transform:translateY(-2px)}
+#store .catTile.on{background:rgba(255,255,255,.07);border-color:var(--a)}
+#store .catTile .ctImg{width:74px;height:74px;display:grid;place-items:center;border-radius:12px}
+#store .catTile .ctImg.light{background:linear-gradient(160deg,#f2f2f4,#cfd0d6)}
+#store .catTile .ctImg img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+#store .catTile .ctImg.light img{width:86%;height:86%}
+#store .catTile .ctStar{font-size:38px;color:#ffd860;text-shadow:0 4px 14px rgba(255,200,60,.4)}
+#store .catTile b{font-size:13px;white-space:nowrap}
+#store .shopSec{margin-top:28px}
+#store .shopSec .sectionHead{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+#store .shopSec .sectionHead h2{font-size:24px;margin:0}
+#store .shopGrid{grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:14px}
+#store .shopGrid.packs{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+#store .shopCard,#store .shopCard.bundle{grid-column:auto;background:linear-gradient(165deg,rgba(255,255,255,.045),transparent 55%),#11141c!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:16px}
+#store .shopCard:hover{transform:translateY(-3px);border-color:rgba(224,38,27,.6)!important;box-shadow:0 14px 34px -18px var(--a)}
+#store .shopCard.have{border-color:rgba(47,208,114,.4)!important}
+#store .shopCard.have .artBox{opacity:1}
+#store .shopCard .artBox{height:auto;aspect-ratio:1;background:radial-gradient(60% 60% at 50% 55%,rgba(255,255,255,.07),transparent 70%)}
+#store .shopCard .art{width:86%;height:86%}
+#store .shopCard .art.emo{width:66%;height:88%}
+#store .shopCard .lightSq{width:78%;height:78%}
+#store .shopCard .meta{background:transparent;border-top:1px solid rgba(255,255,255,.07);gap:3px;padding:10px 12px 12px}
+#store .shopCard .kind{font-size:12px;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#store .shopCard .priceRow{margin-top:3px}
+#store .shopCard .ownedTag{position:absolute;top:10px;right:10px;z-index:3;background:#2fd072;color:#06210f;font-style:normal;font-weight:800;font-size:11px;padding:3px 9px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.55)}
+#store .shopCard .animTag{position:absolute;top:10px;left:10px;z-index:3;background:rgba(0,0,0,.55);font-style:normal;font-size:11px;font-weight:700;padding:3px 7px;border-radius:999px;color:#fff;border:1px solid rgba(255,255,255,.12)}
+#store .shopCard.have .save{display:none}
+#store .bundleArt.n3,#store .bundleArt.n4{grid-template-columns:repeat(2,1fr)}
+#store .shopTools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+#store .shopTools .chips{display:flex;gap:7px;flex-wrap:wrap}
+#store .shopTools .chipBtn.mine{border-style:dashed}
+#store .shopSearch{flex:1;min-width:180px;max-width:300px;margin-left:auto;background:#11141c;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 13px;color:inherit;outline:none}
+#store .shopSearch:focus{border-color:var(--a)}
+#store .emptyMsg{grid-column:1/-1;padding:20px 0}
+#store .shopHero{background:linear-gradient(110deg,rgba(224,38,27,.22),rgba(17,20,28,.9) 55%),#11141c;border:1px solid rgba(224,38,27,.35)}
+#store .heroArt.live{display:grid;place-items:center}
+#store .heroArt.live canvas{width:340px;height:372px;cursor:grab}
+#store .plusBanner{margin-top:28px}
+#store .coinBanner{margin-top:28px}
+#store .catStrip{flex:none;min-height:122px}
+#store .catTile{height:auto;min-height:0;box-shadow:none}

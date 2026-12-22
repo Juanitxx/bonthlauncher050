@@ -47,7 +47,7 @@
       s.bundles = (s.bundles || []).filter(b => live(b.id) && (b.items || []).length); s.sections = (s.sections || []).filter(x => live(x.id)); s.featured = (s.featured || []).filter(live);
       s.items = Object.fromEntries(Object.entries(s.items || {}).filter(([id]) => !id.startsWith('_') && c.items.some(i => i.id === id)));
       s.emotes = Object.fromEntries(Object.entries(s.emotes || {}).filter(([id]) => !id.startsWith('_') && (c.emotes || []).some(e => e.id === id)));
-      for (const it of c.items) if (/(^|-)pais(-|$)/.test(it.id)) it.group = 'country'; // lo de paises va en su propio apartado
+      for (const it of c.items) if (/(^|-)pais(-|$)/.test(it.id)) it.group = 'country'; else if (it.slot === 'face') it.group = 'hat'; // cara y cabeza: un solo apartado // lo de paises va en su propio apartado
       CAT = c; ST = s; return { CAT, ST };
     });
     return ready;

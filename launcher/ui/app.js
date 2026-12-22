@@ -669,7 +669,9 @@ function priceTag(en) {
 }
 function shopCard(en) {
   const c = el('div', { className: 'shopCard ' + (en.kind === 'b' ? 'bundle' : '') + (owns(en) ? ' have' : '') }, el('div', { className: 'artBox' }, entryArt(en)),
-    el('div', { className: 'meta' }, el('span', { className: 'nm', textContent: en.name }), el('div', { className: 'priceRow' }, !owns(en) && en.price > 0 ? el('span', { className: 'usdTxt', textContent: usd(payPrice(en)) + ' ' + t('shop.or') }) : null, priceTag(en))));
+    owns(en) ? el('i', { className: 'ownedTag', textContent: '✓ ' + t('shop.owned') }) : null,
+    en.kind === 'i' && en.it.anim ? el('i', { className: 'animTag', textContent: '✦ ' + t('shop.animated') }) : null,
+    el('div', { className: 'meta' }, el('span', { className: 'nm', textContent: en.name }), el('span', { className: 'kind', textContent: kindLabel(en) }), el('div', { className: 'priceRow' }, !owns(en) && en.price > 0 ? el('span', { className: 'usdTxt', textContent: usd(payPrice(en)) + ' ' + t('shop.or') }) : null, priceTag(en))));
   if (en.kind === 'b') { const worth = [...en.items.map(i => shop.items[i.id] || 0), ...en.emotes.map(e => shop.emotes[e.id] || 0)].reduce((a, b) => a + b, 0); if (worth > en.price) c.append(el('i', { className: 'save', textContent: '-' + Math.round((1 - en.price / worth) * 100) + '%' })); }
   c.onclick = () => openShopItem(en);
   return c;
@@ -679,29 +681,78 @@ function shopRow(title, ids) {
   if (!list.length) return null;
   return el('div', { className: 'shopSec' }, el('div', { className: 'sectionHead' }, el('h3', { textContent: title }), el('small', { className: 'muted', textContent: list.length })), el('div', { className: 'shopGrid' }, ...list.map(shopCard)));
 }
+// ---- Tienda (como la web): tira de categorias con su cosmetico, destacado en 3D, secciones y catalogo completo con filtros ----
+// Grupo de cada cosa para la tira y los filtros: packs, emotes, paises (aparte de las capas) y cada slot.
+const SHOP_GROUPS = [['bundles', 'shop.c.bundles'], ['aura', 'shop.c.auras'], ['cape', 'shop.c.capes'], ['country', 'shop.c.countries'], ['hat', 'shop.c.hats'], ['back', 'shop.c.back'], ['gloves', 'shop.c.gloves'], ['shoes', 'shop.c.shoes'], ['emotes', 'shop.c.emotes']];
+const shopGroup = en => en.kind === 'b' ? 'bundles' : en.kind === 'e' ? 'emotes' : /(^|-)pais(-|$)/.test(en.id) ? 'country' : en.it.slot === 'face' ? 'hat' : en.it.slot; // cara y cabeza van juntos
+const kindLabel = en => en.kind === 'b' ? t('shop.c.bundles') + ' · ' + t('shop.nItems', en.items.length + en.emotes.length) : t((SHOP_GROUPS.find(g => g[0] === shopGroup(en)) || [0, 'shop.k.item'])[1]);
+let shopQ = '', shopNotMine = false, shopHeroV = null;
+function shopAllIds() { return [...(shop.bundles || []).map(b => b.id), ...Object.keys(shop.items || {}), ...Object.keys(shop.emotes || {})]; }
+function shopStrip() {
+  const all = shopAllIds().map(shopEntry).filter(Boolean), tiles = [['featured', t('shop.c.featured'), null]];
+  for (const [g, k] of SHOP_GROUPS) { const en = all.find(x => shopGroup(x) === g); if (en) tiles.push([g, t(k), en]); }
+  return tiles.map(([g, name, en]) => el('button', { className: 'catTile' + (shopCat === g ? ' on' : ''), onclick: () => { shopCat = g; shopQ = ''; run(async () => { await paintStore(); try { $('#store').scrollTop = 0; $('#store').scrollIntoView({ block: 'start' }); } catch {} })(); } },
+    el('div', { className: 'ctImg' + (en && (shopGroup(en) === 'cape' || shopGroup(en) === 'country' || en.kind === 'e') ? ' light' : '') },
+      !en ? el('span', { className: 'ctStar', textContent: '★' }) : en.kind === 'b' ? el('img', { src: thumb3d(en.items[1] || en.items[0], 120), alt: '' }) : en.kind === 'e' ? el('img', { src: emoteThumb(en.e, 90, 120), alt: '' })
+        : el('img', { src: en.it.slot === 'cape' && window.capeThumb3d ? capeThumb3d(en.it, 120) : thumb3d(en.it, 120), alt: '' })),
+    el('b', { textContent: name })));
+}
+function shopGrid(list, packs) { return el('div', { className: 'shopGrid' + (packs ? ' packs' : '') }, ...list.map(shopCard)); }
+function shopSection(title, ids, packs) {
+  const list = ids.map(shopEntry).filter(Boolean);
+  if (!list.length) return null;
+  return el('div', { className: 'shopSec' }, el('div', { className: 'sectionHead' }, el('h2', { textContent: title }), el('small', { className: 'muted', textContent: list.length })), shopGrid(list, packs));
+}
+// Catalogo con buscador, "lo que no tengo" y filtros por grupo (en Destacado) o solo el grupo elegido
+function shopCatalog(only) {
+  const grid = el('div', { className: 'shopGrid' }), all = shopAllIds().map(shopEntry).filter(Boolean);
+  let filter = only || '';
+  const fill = () => {
+    const q = shopQ.trim().toLowerCase();
+    const list = all.filter(en => (!filter || shopGroup(en) === filter) && (!q || en.name.toLowerCase().includes(q)) && (!shopNotMine || !owns(en)));
+    grid.replaceChildren(...(list.length ? list.map(shopCard) : [el('p', { className: 'muted emptyMsg', textContent: t('shop.empty') })]));
+  };
+  const chips = only ? null : el('div', { className: 'chips' }, ...[['', t('shop.all')], ...SHOP_GROUPS.filter(([g]) => all.some(en => shopGroup(en) === g)).map(([g, k]) => [g, t(k)])].map(([g, n]) =>
+    el('button', { className: 'chipBtn' + (filter === g ? ' on' : ''), textContent: n, onclick: e => { filter = g; chips.querySelectorAll('.chipBtn').forEach(c => c.classList.toggle('on', c === e.currentTarget)); fill(); } })));
+  const mine = el('button', { className: 'chipBtn mine' + (shopNotMine ? ' on' : ''), textContent: t('shop.notMine'), onclick: e => { shopNotMine = !shopNotMine; e.currentTarget.classList.toggle('on', shopNotMine); fill(); } });
+  const q = el('input', { className: 'shopSearch', type: 'search', placeholder: t('shop.search'), value: shopQ, oninput: e => { shopQ = e.target.value; fill(); } });
+  const pool = only ? all.filter(en => shopGroup(en) === only) : all, ownN = pool.filter(owns).length;
+  fill();
+  return el('div', { className: 'shopSec catalog' }, el('div', { className: 'sectionHead' }, el('h2', { textContent: only ? t((SHOP_GROUPS.find(g => g[0] === only) || [0, 'shop.c.featured'])[1]) : t('shop.catalog') }),
+    el('small', { className: 'muted', textContent: t('shop.ownCount', ownN, pool.length) })),
+    el('div', { className: 'shopTools' }, chips, mine, q), grid);
+}
+function shopHero(hero) {
+  if (shopHeroV) { try { shopHeroV.stop(); } catch {} shopHeroV = null; }
+  const cv = el('canvas', { width: 420, height: 460 });
+  const items = hero.kind === 'b' ? hero.items : hero.kind === 'i' ? [hero.it] : [];
+  const back = items.length === 1 && (items[0].slot === 'cape' || items[0].slot === 'back');
+  const h = el('div', { className: 'shopHero' }, el('div', { className: 'heroCopy' }, el('span', { className: 'tag', textContent: t('shop.featured') }), el('h1', { textContent: hero.name }),
+    el('p', { className: 'muted', textContent: hero.kind === 'b' ? t('shop.bundleOf', hero.items.length + hero.emotes.length) : t('shop.heroTxt') }),
+    el('div', { className: 'row' }, priceTag(hero), el('button', { className: 'primary', textContent: owns(hero) ? t('shop.view') : t('shop.buy'), onclick: () => openShopItem(hero) }))),
+    el('div', { className: 'heroArt live' }, cv));
+  requestAnimationFrame(() => { try { shopHeroV = new Viewer(cv, { interactive: true, yaw: back ? 3.64 : 0.5, focus: { cy: 18, size: 44 } }); shopHeroV.set({ items, emote: hero.kind === 'e' ? hero.e : null }); shopHeroV.start(); } catch {} });
+  return h;
+}
 async function paintStore() {
   shop = await api.shop();
   if (shop.error) { $('#storeBody').replaceChildren(el('p', { className: 'muted', textContent: t('shop.offline') })); return; }
   s.coins = shop.coins; if (shop.unlocked) s.unlocked = shop.unlocked; paintCoins();
   $('#storeBal').replaceChildren(coin('big'), el('div', {}, el('small', { className: 'muted', textContent: t('shop.balance') }), el('b', { textContent: fmtCoins(s.coins) })));
-  $('#shopCats').replaceChildren(...SHOP_CATS.map(([id, k]) => el('button', { className: 'chipBtn' + (shopCat === id ? ' on' : ''), textContent: t(k), onclick: () => { shopCat = id; run(paintStore)(); } })));
+  if (!['featured', ...SHOP_GROUPS.map(g => g[0])].includes(shopCat)) shopCat = 'featured';
+  if (shopHeroV) { try { shopHeroV.stop(); } catch {} shopHeroV = null; }
+  $('#shopCats').className = 'catStrip'; $('#shopCats').replaceChildren(...shopStrip());
   const body = [];
-  const allItems = Object.keys(shop.items || {}), byCat = cat => allItems.filter(id => { const it = shop.catalog.find(i => i.id === id); return it && it.cat === cat; });
   if (shopCat === 'featured') {
-    body.push(plusBanner());
     const f = (shop.featured || []).map(shopEntry).filter(Boolean), hero = f[0];
-    if (hero) {
-      const h = el('div', { className: 'shopHero' }, el('div', { className: 'heroCopy' }, el('span', { className: 'tag', textContent: t('shop.featured') }), el('h1', { textContent: hero.name }),
-        el('p', { className: 'muted', textContent: hero.kind === 'b' ? t('shop.bundleOf', hero.items.length + hero.emotes.length) : t('shop.limited') }), el('div', { className: 'row' }, priceTag(hero), el('button', { className: 'primary', textContent: owns(hero) ? t('shop.view') : t('shop.buy'), onclick: () => openShopItem(hero) }))),
-        el('div', { className: 'heroArt' }, entryArt(hero, true)));
-      body.push(h);
-    }
-    if (f.length > 1) body.push(shopRow(t('shop.trending'), f.slice(1).map(x => x.id)));
-    for (const sec of shop.sections || []) body.push(shopRow(trName(sec), sec.ids || []));
+    if (hero) body.push(shopHero(hero));
+    if (f.length > 1) body.push(shopSection(t('shop.trending'), f.slice(1).map(x => x.id)));
+    body.push(shopSection(t('shop.c.bundles'), (shop.bundles || []).map(b => b.id), true));
+    for (const sec of shop.sections || []) if (sec.id !== 'paises') body.push(shopSection(trName(sec), sec.ids || []));
+    body.push(plusBanner());
+    body.push(shopCatalog(''));
     body.push(el('div', { className: 'coinBanner', onclick: openCoins }, coin('huge'), el('div', {}, el('h3', { textContent: t('shop.getCoins') }), el('p', { className: 'muted', textContent: t('shop.getCoinsSub') })), el('button', { className: 'primary', textContent: t('shop.seePacks') })));
-  } else if (shopCat === 'bundles') body.push(shopRow(t('shop.c.bundles'), (shop.bundles || []).map(b => b.id)));
-  else if (shopCat === 'emotes') body.push(shopRow(t('shop.c.emotes'), Object.keys(shop.emotes || {})));
-  else body.push(shopRow(t(SHOP_CATS.find(c => c[0] === shopCat)[1]), byCat(shopCat)));
+  } else body.push(shopCatalog(shopCat));
   const b = body.filter(Boolean);
   $('#storeBody').replaceChildren(...(b.length ? b : [el('p', { className: 'muted', textContent: t('shop.empty') })]));
 }

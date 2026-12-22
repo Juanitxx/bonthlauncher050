@@ -185,6 +185,7 @@
   "period": "mes",
   "available": false,
   "exclusive": [
+   "shark-hat",
    "frost-ribbon",
    "bandana-oresama",
    "bote"

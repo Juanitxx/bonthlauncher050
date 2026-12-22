@@ -209,7 +209,7 @@
     'Breakdance': ['Breakdance', 'Breakdance'],
     'Twist': ['Twist', 'Twist'],
     'Pollito': ['Little chick', 'Pintinho'],
-    'Gratis': ['Free', 'Gratis'], 'Todos': ['All', 'Todos'], 'Navidad': ['Christmas', 'Natal'], 'Virales': ['Viral', 'Virais'], 'Exclusivos': ['Exclusive', 'Exclusivos'],
+    'Gratis': ['Free', 'Gratis'], 'Países': ['Countries', 'Países'], 'Paises': ['Countries', 'Paises'], 'Todos': ['All', 'Todos'], 'Navidad': ['Christmas', 'Natal'], 'Virales': ['Viral', 'Virais'], 'Exclusivos': ['Exclusive', 'Exclusivos'],
     'Baile de Club Penguin': ['Club Penguin Dance', 'Danca do Club Penguin'],
     'Zombi': ['Zombie', 'Zumbi'],
     'Hip hop': ['Hip hop', 'Hip hop'],
