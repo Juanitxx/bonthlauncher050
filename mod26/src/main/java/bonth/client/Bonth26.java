@@ -145,7 +145,7 @@ public class Bonth26 implements ClientModInitializer {
         boolean brightWas = Bright.on;
         Bright.on = Module.FULLBRIGHT.on();
         // al prender / apagar el fullbright se reconstruyen los chunks (sombras de las caras y de las esquinas)
-        if (brightWas != Bright.on && mc.levelRenderer != null) try { mc.levelRenderer.allChanged(); } catch (Throwable ignored) { }
+        if (brightWas != Bright.on && mc.levelRenderer != null) try { if (R26.call(mc.levelRenderer, "allChanged") == null) R26.call(mc.levelRenderer, "invalidateAll"); } catch (Throwable ignored) { } // el nombre cambia entre versiones 26.x
         if (Module.FULLBRIGHT.on()) {
             if (!mc.player.hasEffect(MobEffects.NIGHT_VISION)) {
                 mc.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, -1, 0, false, false, false));
