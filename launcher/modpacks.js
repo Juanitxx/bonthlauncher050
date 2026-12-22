@@ -1,14 +1,15 @@
 // Modpacks de Bonth Client: cada modpack es como una instancia propia (su carpeta de juego con mods, configs,
 // resource packs y shaders) para una version y un cargador. Se pueden crear, usar, exportar a un archivo .bnt y
 // pasarselo a un amigo, que lo importa (boton, arrastrando el archivo a la ventana o abriendolo con doble clic).
-// Un .bnt es un .zip con bonth-modpack.json (nombre, version, cargador) y las carpetas del modpack.
+// Un .bnt es un .zip con bonth-modpack.json (nombre, version, cargador), los mods y la config de Bonth Client. Nada mas:
+// ni mundos, ni resource packs, ni ajustes de Minecraft (esos se toman de tu propia instancia de esa version).
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { execFile } = require('child_process');
 
-const DIRS = ['mods', 'config', 'resourcepacks', 'shaderpacks']; // lo que viaja en el .bnt
-const FILES = ['options.txt', 'optionsof.txt', 'optionsshaders.txt', 'servers.dat'];
+const DIRS = ['mods', path.join('config', 'bonth')]; // lo unico que viaja en el .bnt: los mods y la config de Bonth Client
+const LOCAL = ['options.txt', 'optionsof.txt', 'servers.dat']; // al crear / importar se copian de tu instancia (teclas, ajustes, servidores); no se exportan
 const MANIFEST = 'bonth-modpack.json';
 
 const base = root => { const d = path.join(root, 'modpacks'); fs.mkdirSync(d, { recursive: true }); return d; };
@@ -51,16 +52,20 @@ function copyDir(from, to) {
 }
 
 /** Crea un modpack nuevo para esa version; con copyFrom copia los mods / configs de esa carpeta (la instancia actual). */
-function create(root, { name, version, loader, author, copyFrom }) {
+function create(root, { name, version, loader, author, copyFrom, base }) {
   name = clean(name); if (!name) throw new Error('Ponle un nombre al modpack');
   const id = uniqueId(root, name), dir = dirOf(root, id);
   fs.mkdirSync(path.join(dir, 'mods'), { recursive: true });
-  if (copyFrom && fs.existsSync(copyFrom)) {
-    for (const d of DIRS) copyDir(path.join(copyFrom, d), path.join(dir, d));
-    for (const f of FILES) { try { fs.copyFileSync(path.join(copyFrom, f), path.join(dir, f)); } catch {} }
-  }
+  if (copyFrom && fs.existsSync(copyFrom)) for (const d of DIRS) copyDir(path.join(copyFrom, d), path.join(dir, d));
+  seedLocal(base || copyFrom, dir);
   fs.writeFileSync(path.join(dir, MANIFEST), JSON.stringify({ format: 1, name, version, loader, author: clean(author), created: Date.now() }, null, 2));
   return get(root, id);
+}
+
+/** Tus teclas, ajustes de Minecraft y servidores (de tu instancia normal de esa version), para que el modpack no empiece de cero. */
+function seedLocal(from, dir) {
+  if (!from || !fs.existsSync(from)) return;
+  for (const f of LOCAL) { try { if (!fs.existsSync(path.join(dir, f))) fs.copyFileSync(path.join(from, f), path.join(dir, f)); } catch {} }
 }
 
 function rename(root, id, name) {
@@ -79,7 +84,6 @@ async function exportTo(root, id, file) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bnt-'));
   try {
     for (const d of DIRS) copyDir(path.join(dir, d), path.join(tmp, d));
-    for (const f of FILES) { try { fs.copyFileSync(path.join(dir, f), path.join(tmp, f)); } catch {} }
     fs.writeFileSync(path.join(tmp, MANIFEST), JSON.stringify({ ...m, format: 1, exported: Date.now() }, null, 2));
     const entries = fs.readdirSync(tmp);
     const zip = path.join(tmp, '..', path.basename(tmp) + '.zip');
@@ -90,7 +94,7 @@ async function exportTo(root, id, file) {
 }
 
 /** Importa un .bnt: lo descomprime en una carpeta temporal, revisa el manifiesto y lo mueve a modpacks/. */
-async function importFrom(root, file, versionsOk) {
+async function importFrom(root, file, versionsOk, baseOf) {
   if (!/\.bnt$/i.test(file) || !fs.existsSync(file)) throw new Error('Elige un archivo .bnt');
   if (fs.statSync(file).size > 1024 * 1024 * 1024) throw new Error('El modpack es demasiado grande (max. 1 GB)');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bnt-in-'));
@@ -102,9 +106,9 @@ async function importFrom(root, file, versionsOk) {
     if (versionsOk && !versionsOk(String(m.version), String(m.loader))) throw new Error(`Bonth Client no tiene Minecraft ${m.version} con ${m.loader}`);
     const name = clean(m.name) || 'Modpack', id = uniqueId(root, name), dir = dirOf(root, id);
     fs.mkdirSync(dir, { recursive: true });
-    for (const d of DIRS) copyDir(path.join(tmp, d), path.join(dir, d));
-    for (const f of FILES) { try { fs.copyFileSync(path.join(tmp, f), path.join(dir, f)); } catch {} }
+    for (const d of DIRS) copyDir(path.join(tmp, d), path.join(dir, d)); // solo mods y config de Bonth, aunque el archivo traiga mas
     fs.mkdirSync(path.join(dir, 'mods'), { recursive: true });
+    if (baseOf) seedLocal(baseOf(String(m.version), String(m.loader)), dir);
     fs.writeFileSync(path.join(dir, MANIFEST), JSON.stringify({ format: 1, name, version: String(m.version), loader: String(m.loader), author: clean(m.author), created: Date.now(), imported: true }, null, 2));
     return get(root, id);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }

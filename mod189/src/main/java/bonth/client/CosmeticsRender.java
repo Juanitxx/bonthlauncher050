@@ -135,8 +135,9 @@ public final class CosmeticsRender {
     private static boolean moving;
     private static float tCos, tSin, tDy, tAx;
 
+    private static final float[] PX = new float[4], PY = new float[4], PZ = new float[4];
     static void boxes(List<Look.Cube> cubes, float px, float py) {
-        if (budgetFrame != frame) { budgetFrame = frame; budget = 24000; }
+        if (budgetFrame != frame) { budgetFrame = frame; budget = 16000; }
         if (cubes.size() > budget) return;
         budget -= cubes.size();
         long ms = System.nanoTime() / 1000000L;
@@ -168,7 +169,7 @@ public final class CosmeticsRender {
 
     private static void poly(Look.Cube c, float px, float py) {
         float[] v = c.poly; int[] col = c.pcol;
-        float[] X = new float[4], Y = new float[4], Z = new float[4];
+        float[] X = PX, Y = PY, Z = PZ; // sin crear arreglos en cada pieza (menos tirones)
         for (int i = 0; i < 4; i++) { X[i] = -(v[i * 3] - px) / 16f; Y[i] = (py - v[i * 3 + 1]) / 16f; Z[i] = v[i * 3 + 2] / 16f; }
         float ax = X[1] - X[0], ay = Y[1] - Y[0], az = Z[1] - Z[0], bx = X[3] - X[0], by = Y[3] - Y[0], bz = Z[3] - Z[0];
         float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;

@@ -472,7 +472,7 @@ handle('modpackCreate', safeMp(o => {
   o = o || {};
   if (!game.validVersion(o.version, o.loader)) throw new Error('Version o cargador invalido');
   const acc = store.list.find(a => a.uuid === store.active);
-  return modpacks.create(root(), { name: o.name, version: o.version, loader: o.loader, author: acc ? acc.name : '', copyFrom: o.copy ? game.baseInstanceDir(root(), o.version, o.loader) : null });
+  return modpacks.create(root(), { name: o.name, version: o.version, loader: o.loader, author: acc ? acc.name : '', copyFrom: o.copy ? game.baseInstanceDir(root(), o.version, o.loader) : null, base: game.baseInstanceDir(root(), o.version, o.loader) });
 }));
 handle('modpackRename', safeMp((id, name) => modpacks.rename(root(), id, name)));
 handle('modpackRemove', safeMp(id => { if (busy) throw new Error('Cierra el juego primero'); modpacks.remove(root(), id); return true; }));
@@ -491,7 +491,7 @@ handle('modpackImport', safeMp(async file => {
     if (r.canceled || !r.filePaths[0]) return null;
     file = r.filePaths[0];
   }
-  return modpacks.importFrom(root(), String(file), game.validVersion);
+  return modpacks.importFrom(root(), String(file), game.validVersion, (v, l) => game.baseInstanceDir(root(), v, l));
 }));
 // .bnt abierto con doble clic (asociacion de archivos) o pasado al launcher ya abierto
 let pendingBnt = null;

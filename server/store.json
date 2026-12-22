@@ -36,6 +36,7 @@
   }
  ],
  "items": {
+  "capa-job-application": 300,
   "brown-bear": 300,
   "mini-me": 400,
   "capa-midnight-dreams": 300,
@@ -106,6 +107,7 @@
    "name_en": "Latest",
    "name_pt": "Novidades",
    "ids": [
+    "capa-job-application",
     "brown-bear",
     "mini-me",
     "jamal",

@@ -149,4 +149,30 @@ public class Compat {
     public static void registerImage(Identifier id, net.minecraft.client.texture.NativeImage img) {
         MinecraftClient.getInstance().getTextureManager().registerTexture(id, new net.minecraft.client.texture.NativeImageBackedTexture(() -> "bonth_skin", img));
     }
+
+    /** Desde 1.21.2 la tabla de luz la dibuja un shader: el paquete "fullbright" del mod lo cambia por uno que da todo blanco
+     *  (como Fullbright UB). Se registra una vez y se prende / apaga con el modulo (recarga los recursos al cambiarlo). */
+    public static void registerFullbrightPack() {
+        try {
+            net.fabricmc.loader.api.ModContainer mod = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("bonthclient").orElse(null);
+            if (mod == null) return;
+            Identifier id = Identifier.tryParse("bonthclient:fullbright");
+            for (java.lang.reflect.Method m : net.fabricmc.fabric.api.resource.ResourceManagerHelper.class.getMethods()) {
+                if (!m.getName().equals("registerBuiltinResourcePack")) continue;
+                Class<?>[] p = m.getParameterTypes();
+                if (p.length == 3 && p[1] == net.fabricmc.loader.api.ModContainer.class) { m.invoke(null, id, mod, net.fabricmc.fabric.api.resource.ResourcePackActivationType.NORMAL); return; }
+                if (p.length == 4 && p[1] == net.fabricmc.loader.api.ModContainer.class && p[2] != String.class) { m.invoke(null, id, mod, net.minecraft.text.Text.literal("Bonth Fullbright"), net.fabricmc.fabric.api.resource.ResourcePackActivationType.NORMAL); return; }
+            }
+        } catch (Throwable t) { System.err.println("[Bonth] fullbright pack: " + t); }
+    }
+    public static void fullbrightPack(net.minecraft.client.MinecraftClient mc, boolean on) {
+        try {
+            net.minecraft.resource.ResourcePackManager m = mc.getResourcePackManager();
+            String id = null;
+            for (String x : m.getIds()) if (x.contains("bonthclient") && x.contains("fullbright")) id = x;
+            if (id == null || m.getEnabledIds().contains(id) == on) return;
+            if (on) m.enable(id); else m.disable(id);
+            mc.options.refreshResourcePacks(m);
+        } catch (Throwable t) { System.err.println("[Bonth] fullbright pack: " + t); }
+    }
 }

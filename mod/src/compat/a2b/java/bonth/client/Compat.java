@@ -147,4 +147,8 @@ public class Compat {
     public static void registerImage(Identifier id, net.minecraft.client.texture.NativeImage img) {
         MinecraftClient.getInstance().getTextureManager().registerTexture(id, new net.minecraft.client.texture.NativeImageBackedTexture(img));
     }
+
+    /** Fullbright por paquete de recursos: solo hace falta desde 1.21.2 (antes lo hace FullbrightLightmapMixin). */
+    public static void registerFullbrightPack() { }
+    public static void fullbrightPack(net.minecraft.client.MinecraftClient mc, boolean on) { }
 }

@@ -66,7 +66,7 @@ public class HitRange {
         // Paredes: un rayo de la camara a cada punto; lo que tapa un bloque no se dibuja
         long now = System.currentTimeMillis();
         Object[] sv = SEEN.get(id);
-        if (sv == null || now - (Long) sv[0] > 60) {
+        if (sv == null || now - (Long) sv[0] > 120) { // cada 120 ms (antes 60): mismos resultados, mucho menos trabajo
             boolean[] ok = new boolean[SEG + 1];
             Vec3d from = new Vec3d(cm[0], cm[1], cm[2]);
             // cuerpos que pueden tapar el circulo (el dueno del circulo incluido, y tu mismo en tercera persona)
@@ -76,13 +76,16 @@ public class HitRange {
                 if ((q == mc.player && !third) || q.isInvisible() || q.isSpectator() || q.squaredDistanceTo(x, y, z) > (r + 3) * (r + 3)) continue;
                 bodies.add(q.getBoundingBox().expand(0.05));
             }
-            for (int i = 0; i <= SEG; i++) {
+            // rayos solo a 1 de cada 3 puntos (25 en vez de 73); los de en medio toman lo de sus vecinos
+            final int STEP = 3;
+            for (int i = 0; i <= SEG; i += STEP) {
                 double qx = x + COS[i] * r, qy = y + 0.15, qz = z + SIN[i] * r;
                 if (cm[1] < y && bodies.isEmpty()) { ok[i] = true; continue; }
                 Vec3d to = new Vec3d(qx, qy, qz);
                 try { ok[i] = mc.world.raycast(new RaycastContext(from, to, RaycastContext.ShapeType.VISUAL, RaycastContext.FluidHandling.NONE, mc.player)).getType() == HitResult.Type.MISS; } catch (Throwable t) { ok[i] = true; }
                 if (ok[i]) for (Box bb : bodies) if (!bb.contains(from) && bb.raycast(from, to).isPresent()) { ok[i] = false; break; }
             }
+            for (int i = 0; i <= SEG; i++) if (i % STEP != 0) { int a = i - i % STEP, b = Math.min(SEG, a + STEP); ok[i] = ok[a] && ok[b]; }
             sv = new Object[]{now, ok};
             if (SEEN.size() > 64) SEEN.clear();
             SEEN.put(id, sv);

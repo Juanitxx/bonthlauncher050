@@ -127,7 +127,10 @@ public class Look {
                         if (xs.length == 3 && xs[0].matches("[a-z0-9-]{1,40}")) {
                             try {
                                 l.capeImg = xs[0]; l.capeFrames = Math.max(1, Math.min(64, Integer.parseInt(xs[1]))); l.capeMs = Math.max(30, Math.min(5000, Integer.parseInt(xs[2])));
-                                l.imgCube = java.util.List.of(new Cube(-5f, 8f, 4.05f, 5f, 24f, 4.06f, 0xFFFFFFFF, l.capeFrames, l.capeMs, 1 | (1 << 30)));
+                                // Tamano de la imagen: el que trae la capa (f/t) o el de una capa normal
+                                float ix0 = -5f, iy0 = 8f, ix1 = 5f, iy1 = 24f;
+                                if (c.has("f") && c.has("t") && c.getAsJsonArray("f").size() >= 2 && c.getAsJsonArray("t").size() >= 2) { JsonArray jf = c.getAsJsonArray("f"), jt = c.getAsJsonArray("t"); float a0 = num(jf.get(0), 16), b0 = num(jf.get(1), 32), a1 = num(jt.get(0), 16), b1 = num(jt.get(1), 32); if (a1 - a0 > 1f && b1 - b0 > 1f) { ix0 = a0; iy0 = b0; ix1 = a1; iy1 = b1; } }
+                                l.imgCube = java.util.List.of(new Cube(ix0, iy0, 4.05f, ix1, iy1, 4.06f, 0xFFFFFFFF, l.capeFrames, l.capeMs, 1 | (1 << 30)));
                             } catch (NumberFormatException ignored) { l.capeImg = null; }
                         }
                         continue;

@@ -144,19 +144,21 @@ public final class Pvp {
 
     // ---------- Hit Sound: con el sonido propio encendido, se callan los golpes de Minecraft ----------
     private static long hitAt;
-    private static double hx, hy, hz;
+    private static double hx, hy, hz, mx, my, mz;
     /** true si es el sonido de golpe de Minecraft (ataque, o el quejido del que acabas de golpear) y hay que callarlo. */
     public static boolean muteHit(String id, double x, double y, double z) {
-        if (id == null || !Module.HITSOUND.on()) return false;
-        if (id.contains("player.attack")) return true;                       // ataque fuerte / debil / critico / barrido / empujon
-        if (System.currentTimeMillis() - hitAt > 450 || !(id.endsWith(".hurt") || id.contains(".hurt"))) return false;
-        double dx = x - hx, dy = y - hy, dz = z - hz;
-        return dx * dx + dy * dy + dz * dz < 4.0 * 4.0;                    // el quejido del que golpeaste (no el tuyo)
+        if (id == null || !Module.HITSOUND.on() || System.currentTimeMillis() - hitAt > 450) return false; // solo justo despues de TU golpe
+        // tu golpe suena donde estas tu; el de otro jugador que te pega suena donde esta el (eso si se escucha)
+        if (id.contains("player.attack")) { double ax = x - mx, ay = y - my, az = z - mz; return ax * ax + ay * ay + az * az < 1.6 * 1.6; }
+        if (!id.contains(".hurt")) return false;
+        // el quejido del que golpeaste (pegado a el) si se calla; el tuyo cuando te pegan, no
+        double dx = x - hx, dy = y - hy, dz = z - hz, ox = x - mx, oy = y - my, oz = z - mz;
+        return dx * dx + dy * dy + dz * dz < 1.6 * 1.6 && ox * ox + oy * oy + oz * oz > 1.0;
     }
     public static void onAttack(Entity target) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || !(target instanceof LivingEntity)) return;
-        hitAt = System.currentTimeMillis(); hx = target.getX(); hy = target.getY(); hz = target.getZ();
+        mx = mc.player.getX(); my = mc.player.getY(); mz = mc.player.getZ(); hitAt = System.currentTimeMillis(); hx = target.getX(); hy = target.getY(); hz = target.getZ();
         try {
             if (Module.PARTICLES.on()) {
                 int n = (int) Module.PARTICLES.num("mult");
@@ -218,6 +220,8 @@ public final class Pvp {
      *  abrir el juego (textura "overlay"), por eso el cambio se ve al reiniciar. abgr: el formato de color de esa version. */
     /** Overlay del mob que se esta dibujando (lo guarda HitOverlayMixin); su armadura lo usa si "Hit Color > armadura" esta activo. */
     public static volatile int lastOverlay = 10 << 16;
+    /** Item Size: tamano del item que se esta dibujando en primera persona (0 = normal). */
+    public static float fpScale;
     public static int armorOverlay() {
         try { if (Module.HITCOLOR.on() && Module.HITCOLOR.flag("armor")) return lastOverlay; } catch (Throwable ignored) { }
         return 10 << 16; // sin color (lo normal de Minecraft)
@@ -226,7 +230,9 @@ public final class Pvp {
         try {
             if (Config.data.modules == null || Config.data.modules.isEmpty()) Config.load();
             if (!Module.HITCOLOR.on()) return orig;
-            int rgb = Config.pick(Module.HITCOLOR.num("color")) & 0xFFFFFF, a = (int) Math.round(Module.HITCOLOR.num("alpha") * 2.55);
+            // el shader de Minecraft mezcla: color final = mezcla(color del golpe, color del jugador, alfa) -> el alfa es cuanto
+            // se ve del jugador. Intensidad 100% = alfa 0 = todo del color elegido (solido); 30% = casi el jugador normal.
+            int rgb = Config.pick(Module.HITCOLOR.num("color")) & 0xFFFFFF, a = (int) Math.round((100 - Module.HITCOLOR.num("alpha")) * 2.55);
             return abgr ? (a << 24) | ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF) : (a << 24) | rgb;
         } catch (Throwable t) { return orig; }
     }

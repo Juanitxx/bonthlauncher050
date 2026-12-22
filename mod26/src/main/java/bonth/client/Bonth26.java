@@ -41,6 +41,7 @@ public class Bonth26 implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Config.load();
+        FullbrightPack.register();
         Bonth.menuKey = menuKey = reg("Abrir menu", InputConstants.KEY_RSHIFT);
         Bonth.zoomKey = reg("Zoom", InputConstants.KEY_C);
         Bonth.lookKey = reg("Free look", InputConstants.KEY_V);
@@ -146,6 +147,7 @@ public class Bonth26 implements ClientModInitializer {
         Bright.on = Module.FULLBRIGHT.on();
         // al prender / apagar el fullbright se reconstruyen los chunks (sombras de las caras y de las esquinas)
         if (brightWas != Bright.on && mc.levelRenderer != null) try { if (R26.call(mc.levelRenderer, "allChanged") == null) R26.call(mc.levelRenderer, "invalidateAll"); } catch (Throwable ignored) { } // el nombre cambia entre versiones 26.x
+        FullbrightPack.tick(mc);
         if (Module.FULLBRIGHT.on()) {
             if (!mc.player.hasEffect(MobEffects.NIGHT_VISION)) {
                 mc.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, -1, 0, false, false, false));

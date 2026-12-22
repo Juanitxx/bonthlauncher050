@@ -114,7 +114,11 @@ public class CosmeticsRender {
     /** Antes de dibujar un jugador: hay que dibujar algo? (sus cosmeticos y/o el bote del emote). */
     public static boolean wants(net.minecraft.client.network.AbstractClientPlayerEntity p, Look al) {
         BoatEmote.fpNow = false; // ya pasaron el casco, la mano y la capa de este jugador
-        cosOk = al != null && (al.cubeCount > 0 || al.minime || al.bear) && motion(p, al) && !(p == net.minecraft.client.MinecraftClient.getInstance().player && BoatEmote.firstPerson()); // en primera persona con el bote no se dibujan (estarian en la camara)
+        // Lejos no se ven los detalles: a mas de 48 bloques los cosmeticos de otros no se dibujan, y a mas de 16 llevan menos piezas
+        var me = net.minecraft.client.MinecraftClient.getInstance().player;
+        double far2 = me == null || p == me ? 0 : p.squaredDistanceTo(me);
+        pBudget = p == me ? Integer.MAX_VALUE : far2 > 16 * 16 ? 2500 : 7000;
+        cosOk = al != null && far2 < 48 * 48 && (al.cubeCount > 0 || al.minime || al.bear) && motion(p, al) && !(p == net.minecraft.client.MinecraftClient.getInstance().player && BoatEmote.firstPerson()); // en primera persona con el bote no se dibujan (estarian en la camara)
         boatFor = BoatEmote.visible(p) ? p : null;
         miniFor = cosOk && (al.minime || al.bear) ? p : null; // Mini-Me en el hombro derecho
         limbsOk = Limbs.want(p); // codos y rodillas del emote (se dibujan con la skin)
@@ -187,7 +191,7 @@ public class CosmeticsRender {
 
     public static void boxes(MatrixStack.Entry en, VertexConsumer vc, int light, List<Look.Cube> cubes, float px, float py) {
         // Presupuesto por fotograma: con muchos jugadores muy detallados juntos, los ultimos se dibujan mas sencillos en vez de bajar los FPS.
-        if (budgetFrame != frame) { budgetFrame = frame; budget = 24000; }
+        if (budgetFrame != frame) { budgetFrame = frame; budget = 16000; }
         // Solo cuentan las piezas que se dibujan de verdad: de una pieza animada (como las cintas del Frost Ribbon) solo se dibuja su cuadro actual.
         if (budget <= 0) return;
         long ms = System.nanoTime() / 1_000_000L;
@@ -198,14 +202,15 @@ public class CosmeticsRender {
             if ((c.kind() & (1 << 30)) != 0) { imgQuad(en, vc, light, c, px, py, ms); continue; }
             int n = (c.kind() >> 14) & 63;
             if (n > 1 && ((c.kind() >> 8) & 63) != (int) ((ms / (((c.kind() >> 20) & 255) * 25L)) % n)) continue; // capa animada: solo el cuadro actual
-            if (--budget < 0) return;
+            if (--budget < 0 || --pBudget < 0) return;
             box(en, vc, light, c, px, py);
         }
     }
 
     /** Pasa de coordenadas Blockbench (x a la derecha del jugador, y arriba) a las del modelo de Minecraft (x al reves, y abajo), relativas al pivote de la parte. */
     // Giro y flotacion del cubo que se esta dibujando (los accesorios que levitan, como el platillo).
-    private static int budgetFrame = -1, budget;
+    private static final float[] PX = new float[4], PY = new float[4], PZ = new float[4];
+    private static int budgetFrame = -1, budget, pBudget = Integer.MAX_VALUE;
     private static boolean moving;
     private static float tCos, tSin, tDy, tAx;
 
@@ -225,7 +230,7 @@ public class CosmeticsRender {
     /** Poligono con color por vertice (superficies lisas: plumas, telas, gorros). Se dibuja una sola vez; la capa no usa culling. */
     private static void polyRaw(MatrixStack.Entry en, VertexConsumer vc, int light, Look.Cube c, float px, float py) {
         float[] v = c.poly(); int[] col = c.pcol();
-        float[] X = new float[4], Y = new float[4], Z = new float[4];
+        float[] X = PX, Y = PY, Z = PZ; // sin crear arreglos en cada pieza (menos basura = menos tirones)
         for (int i = 0; i < 4; i++) { X[i] = -(v[i * 3] - px) / 16f; Y[i] = (py - v[i * 3 + 1]) / 16f; Z[i] = v[i * 3 + 2] / 16f; }
         float ax = X[1] - X[0], ay = Y[1] - Y[0], az = Z[1] - Z[0], bx = X[3] - X[0], by = Y[3] - Y[0], bz = Z[3] - Z[0];
         float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;

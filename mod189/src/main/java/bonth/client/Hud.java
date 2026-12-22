@@ -70,6 +70,7 @@ public final class Hud {
         int[] last = LAST.containsKey(m) ? LAST.get(m) : new int[]{20, 20};
         int x = Math.max(0, Math.min(st.x, sr.getScaledWidth() - Math.max(1, last[0]))), y = Math.max(0, Math.min(st.y, sr.getScaledHeight() - Math.max(1, last[1])));
         if (editing) { st.x = x; st.y = y; }
+        if (m == Module.MEDIA) Media.at(x, y, sc, editing); // para poder tocarlo con el chat abierto
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, 0);
         GlStateManager.scale(sc, sc, 1);

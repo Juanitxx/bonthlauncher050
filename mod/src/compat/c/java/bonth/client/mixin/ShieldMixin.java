@@ -21,15 +21,13 @@ public class ShieldMixin {
     @Inject(method = "renderFirstPersonItem", at = @At("HEAD"), require = 0)
     private void bonth$size(CallbackInfo ci, @Local(argsOnly = true) AbstractClientPlayerEntity player, @Local(argsOnly = true) Hand hand,
                             @Local(argsOnly = true) ItemStack item, @Local(argsOnly = true) MatrixStack matrices) {
+        bonth.client.Pvp.fpScale = 0f;
         if (item == null || item.isEmpty() || matrices == null) return;
         Module m = item.isOf(Items.SHIELD) ? Module.SHIELDSIZE : Module.ITEMSIZE;
         if (!m.on()) return;
         float s = (float) m.num("size");
         if (Math.abs(s - 1f) < 0.01f) return;
-        float side = (hand == Hand.MAIN_HAND) == (player.getMainArm() == Arm.RIGHT) ? 1f : -1f;
-        double px = 0.56 * side, py = -0.52, pz = -0.72;
-        matrices.translate(px, py, pz);
-        matrices.scale(s, s, s);
-        matrices.translate(-px, -py, -pz);
+        // el tamano se aplica justo antes de dibujar el item (HeldItemScaleMixin): crece o se achica en su sitio, sin moverse
+        bonth.client.Pvp.fpScale = s;
     }
 }

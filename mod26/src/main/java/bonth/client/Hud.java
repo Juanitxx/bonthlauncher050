@@ -81,6 +81,7 @@ public class Hud {
         int[] last = LAST.getOrDefault(m, new int[]{20, 20});
         int x = Math.max(0, Math.min(st.x, c.guiWidth() - Math.max(1, last[0]))), y = Math.max(0, Math.min(st.y, c.guiHeight() - Math.max(1, last[1])));
         if (editing) { st.x = x; st.y = y; }
+        if (m == Module.MEDIA) Media.at(x, y, sc, editing); // para poder tocarlo con el chat abierto
         Compat.push(c, x, y, sc);
         int[] size = content(c, m, editing);
         Compat.pop(c);

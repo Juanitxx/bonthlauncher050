@@ -24,8 +24,10 @@ public class Bonth implements ClientModInitializer {
     private double lastX, lastZ;
 
     @Override
+    private static Boolean packOn;
     public void onInitializeClient() {
         Config.load();
+        Compat.registerFullbrightPack();
         menuKey = KeyBindingHelper.registerKeyBinding(Compat.key("Abrir menu", GLFW.GLFW_KEY_RIGHT_SHIFT));
         zoomKey = KeyBindingHelper.registerKeyBinding(Compat.key("Zoom", GLFW.GLFW_KEY_C));
         lookKey = KeyBindingHelper.registerKeyBinding(Compat.key("Free look", GLFW.GLFW_KEY_V));
@@ -156,6 +158,8 @@ public class Bonth implements ClientModInitializer {
         Bright.on = Module.FULLBRIGHT.on();
         // al prender / apagar el fullbright se reconstruyen los chunks (sombras de las caras y de las esquinas)
         if (brightWas != Bright.on && mc.worldRenderer != null) try { mc.worldRenderer.reload(); } catch (Throwable ignored) { }
+        // 1.21.2+: el paquete de luz blanca va con el modulo (se revisa con el juego ya cargado)
+        if ((packOn == null || packOn != Bright.on) && mc.getOverlay() == null) { packOn = Bright.on; Compat.fullbrightPack(mc, Bright.on); }
         if (Module.FULLBRIGHT.on()) {
             if (!mc.player.hasStatusEffect(StatusEffects.NIGHT_VISION)) {
                 mc.player.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, StatusEffectInstance.INFINITE, 0, false, false, false));

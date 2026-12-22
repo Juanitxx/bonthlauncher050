@@ -81,19 +81,21 @@ public final class Pvp {
 
     // ---------- Hit Sound: con el sonido propio encendido, se callan los golpes de Minecraft ----------
     private static long hitAt;
-    private static double hx, hy, hz;
+    private static double hx, hy, hz, mx, my, mz;
     /** true si es el sonido de golpe de Minecraft (ataque, o el quejido del que acabas de golpear) y hay que callarlo. */
     public static boolean muteHit(String id, double x, double y, double z) {
-        if (id == null || !Module.HITSOUND.on()) return false;
-        if (id.contains("player.attack")) return true;                       // ataque fuerte / debil / critico / barrido / empujon
-        if (System.currentTimeMillis() - hitAt > 450 || !(id.endsWith(".hurt") || id.contains(".hurt"))) return false;
-        double dx = x - hx, dy = y - hy, dz = z - hz;
-        return dx * dx + dy * dy + dz * dz < 4.0 * 4.0;                    // el quejido del que golpeaste (no el tuyo)
+        if (id == null || !Module.HITSOUND.on() || System.currentTimeMillis() - hitAt > 450) return false; // solo justo despues de TU golpe
+        // tu golpe suena donde estas tu; el de otro jugador que te pega suena donde esta el (eso si se escucha)
+        if (id.contains("player.attack")) { double ax = x - mx, ay = y - my, az = z - mz; return ax * ax + ay * ay + az * az < 1.6 * 1.6; }
+        if (!id.contains(".hurt")) return false;
+        // el quejido del que golpeaste (pegado a el) si se calla; el tuyo cuando te pegan, no
+        double dx = x - hx, dy = y - hy, dz = z - hz, ox = x - mx, oy = y - my, oz = z - mz;
+        return dx * dx + dy * dy + dz * dz < 1.6 * 1.6 && ox * ox + oy * oy + oz * oz > 1.0;
     }
     public static void onAttack(Entity target) {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.thePlayer == null || !(target instanceof EntityLivingBase)) return;
-        hitAt = System.currentTimeMillis(); hx = target.posX; hy = target.posY; hz = target.posZ;
+        mx = mc.thePlayer.posX; my = mc.thePlayer.posY; mz = mc.thePlayer.posZ; hitAt = System.currentTimeMillis(); hx = target.posX; hy = target.posY; hz = target.posZ;
         try {
             if (Module.PARTICLES.on()) {
                 int n = (int) Module.PARTICLES.num("mult");

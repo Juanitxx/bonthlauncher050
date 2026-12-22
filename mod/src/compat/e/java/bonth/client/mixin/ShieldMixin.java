@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class ShieldMixin {
     @Inject(method = "renderFirstPersonItem", at = @At("HEAD"), require = 0)
     private void bonth$shield(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand, float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
+        bonth.client.Pvp.fpScale = 0f;
         if (item == null || item.isEmpty()) return;
         // Escudo: su propio tamano (Tamano del escudo). Lo demas: Item Size.
         boolean shield = item.isOf(Items.SHIELD);
@@ -26,10 +27,7 @@ public class ShieldMixin {
         if (!m.on()) return;
         float s = (float) m.num("size");
         if (Math.abs(s - 1f) < 0.01f) return;
-        float side = (hand == Hand.MAIN_HAND) == (player.getMainArm() == Arm.RIGHT) ? 1f : -1f;
-        double px = 0.56 * side, py = -0.52, pz = -0.72;
-        matrices.translate(px, py, pz);
-        matrices.scale(s, s, s);
-        matrices.translate(-px, -py, -pz);
+        // el tamano se aplica justo antes de dibujar el item (HeldItemScaleMixin): crece o se achica en su sitio, sin moverse
+        bonth.client.Pvp.fpScale = s;
     }
 }

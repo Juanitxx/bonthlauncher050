@@ -19,7 +19,9 @@ const LIST = [
   // Secreta: no sale en la tienda; solo el owner y quien canjee un codigo que la incluya
   ['valentine-2026', 'capa-valentine-2026', "Valentine's Day 2026", { secret: true }],
   // Capas con imagen de verdad (ilustracion animada): la tira de cuadros esta en ui/capes/<img>.png
-  ['', 'capa-egirl-carry', 'Capa egirl uwu', { img: 'egirl-uwu', frames: 1, d: 1000, lining: '#0a0a0a' }]
+  ['', 'capa-egirl-carry', 'Capa egirl uwu', { img: 'egirl-uwu', frames: 1, d: 1000, lining: '#0a0a0a' }],
+  // Job Application (dic 2026): la foto del formulario tal cual, sin borde, sobre tela blanca; mas ancha (12) y del largo de la hoja
+  ['', 'capa-job-application', 'Job Application', { img: 'job-application', frames: 1, d: 1000, lining: '#f2f2f2', w: 12, top: 23.4, h: 15.53 }]
   // Secreta: solo para el owner y quien canjee un codigo (no sale en la tienda)
 ];
 const NAMES = {
@@ -30,7 +32,7 @@ const NAMES = {
   'Capa aurora navidena 2026': ['Christmas aurora cape 2026', 'Capa aurora natalina 2026'],
   "Valentine's Day 2026": ["Valentine's Day 2026", "Valentine's Day 2026"],
   'Capa angel sakura': ['Moonlit Sakura Angel cape', 'Capa anjo sakura'], 'Capa tarde de sakura': ['Sakura Afternoon cape', 'Capa tarde de sakura'],
-  'Capa egirl uwu': ['Egirl uwu cape', 'Capa egirl uwu'], 'Midnight Dreams': ['Midnight Dreams', 'Midnight Dreams']
+  'Capa egirl uwu': ['Egirl uwu cape', 'Capa egirl uwu'], 'Job Application': ['Job Application', 'Job Application'], 'Midnight Dreams': ['Midnight Dreams', 'Midnight Dreams']
 };
 const r3 = n => Math.round(n * 1000) / 1000;
 const dark = (h, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
@@ -49,10 +51,14 @@ function capeOf(key, src = ART) {
   return out;
 }
 // Tela lisa por dentro y una cara con la imagen por fuera (el mod y el visor la pintan con la textura).
-const imgCape = o => [
-  { part: 'Body', from: [-5, 8, 3.0], to: [5, 24, 4.0], color: o.lining || '#2a2030', m: 2, thin: 1 },
-  { part: 'Body', from: [-5, 8, 4.02], to: [5, 24, 4.04], color: '#ffffff', thin: 1, img: `${o.img}:${o.frames || 1}:${o.d || 180}` }
-];
+// w = ancho, top = borde de arriba, h = alto (por defecto la capa normal de 10x16).
+const imgCape = o => {
+  const w = o.w || 10, top = o.top || 24, y0 = r3(top - (o.h || 16));
+  return [
+    { part: 'Body', from: [-w / 2, y0, 3.0], to: [w / 2, top, 4.0], color: o.lining || '#2a2030', m: 2, thin: 1 },
+    { part: 'Body', from: [-w / 2, y0, 4.02], to: [w / 2, top, 4.04], color: '#ffffff', thin: 1, img: `${o.img}:${o.frames || 1}:${o.d || 180}` }
+  ];
+};
 const ITEMS = LIST.map(([key, id, name, o = {}]) => ({ id, slot: 'cape', name, cubes: o.img ? imgCape(o) : capeOf(key), tier: o.secret ? 'secret' : 'premium', excl: true, ...(o.secret ? { secret: true } : {}), ...((ART[key] && ART[key].f) || o.frames > 1 ? { anim: 1 } : {}) }));
 // Capas de paises en alta definicion (60x96, banderas redibujadas con escudos suaves).
 const FLAGS = require('./flags-art.json');

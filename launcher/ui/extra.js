@@ -684,12 +684,21 @@ async function loadPacks() { const r = await api.modpacks(); packs = Array.isArr
 const packFits = p => p && p.version === s.version && p.loader === s.loader;
 function paintPackRow() {
   if (s.modpack && !packFits(packs.find(p => p.id === s.modpack))) { s.modpack = ''; save(); }
-  for (const host of ['#packRowHero', '#packRowVer']) {
-    const box = $(host); if (!box) continue;
-    const mine = packs.filter(packFits);
-    const sel = el('select', { className: 'packSel', title: t('mp.pick'), onchange: e => { s.modpack = e.target.value; save(); paintPackRow(); paint(); } },
-      el('option', { value: '', textContent: t('mp.none') }), ...mine.map(p => el('option', { value: p.id, textContent: p.name, selected: p.id === s.modpack })));
-    box.replaceChildren(el('span', { className: 'packLbl' }, '📦 ', t('mp.title')), sel, el('button', { className: 'soft packBtn', onclick: () => openPacks() }, t('mp.manage')));
+  // Versiones: una sola linea chiquita (icono + modpack elegido); al tocarla se abre un menu con los modpacks de esta version
+  const box = $('#packRowVer');
+  if (box) {
+    const mine = packs.filter(packFits), cur = mine.find(p => p.id === s.modpack);
+    box.classList.toggle('on', !!cur);
+    const menu = el('div', { className: 'packMenu', hidden: true },
+      ...[{ id: '', name: t('mp.none') }, ...mine].map(p => el('button', { className: 'packOpt' + ((p.id || '') === (s.modpack || '') ? ' on' : ''), onclick: e => { e.stopPropagation(); s.modpack = p.id; save(); paintPackRow(); paint(); } },
+        el('i', { className: 'dot' }), el('span', { textContent: p.name }), p.id ? el('small', { textContent: t('mp.mods', p.mods) }) : '')),
+      el('div', { className: 'packSep' }),
+      el('button', { className: 'packOpt manage', onclick: e => { e.stopPropagation(); menu.hidden = true; openPacks(); } }, '⚙ ', t('mp.manage'), '…'));
+    box.replaceChildren(el('button', { className: 'packChip', title: t('mp.pick'), onclick: e => { e.stopPropagation(); menu.hidden = !menu.hidden; } },
+      el('span', { className: 'packIcoS', textContent: cur ? (cur.name[0] || '?').toUpperCase() : '📦' }),
+      el('span', { className: 'packTxt' }, el('small', { textContent: t('mp.title') }), el('b', { textContent: cur ? cur.name : t('mp.noneShort') })),
+      el('span', { className: 'chev', textContent: '▾' })), menu);
+    if (!paintPackRow.closer) { paintPackRow.closer = true; document.addEventListener('click', () => document.querySelectorAll('.packMenu').forEach(m => { m.hidden = true; })); }
   }
   // 1.8.9: config propia o la misma de las otras versiones
   const cfg = $('#cfg189Row');
@@ -751,12 +760,8 @@ async function importPack(file) {
 }
 
 function initPacks() {
-  for (const [host, where] of [['packRowHero', '.launchRow'], ['packRowVer', '#verPlay']]) {
-    if ($('#' + host)) continue;
-    const box = el('div', { id: host, className: 'packRow' });
-    const anchor = document.querySelector(where); if (!anchor) continue;
-    if (where === '.launchRow') anchor.after(box); else anchor.before(box);
-  }
+  // solo en Versiones (en el inicio no)
+  if (!$('#packRowVer')) { const a = $('#verPlay'); if (a) a.before(el('div', { id: 'packRowVer', className: 'packRow' })); }
   if (!$('#cfg189Row')) { const v = $('#verPlay'); if (v) v.before(el('div', { id: 'cfg189Row', className: 'kv', hidden: true })); }
   loadPacks().catch(() => {});
   // arrastrar un .bnt a la ventana lo importa

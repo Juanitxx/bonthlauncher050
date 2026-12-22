@@ -32,7 +32,12 @@ public final class Closet {
 
     private static String s(JsonObject o, String k, String def) { return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsString() : def; }
 
+    private static long checkedAt;
     public static void reloadIfChanged() {
+        // las pantallas lo llaman en cada cuadro: se mira el archivo como mucho 2 veces por segundo
+        long now = System.currentTimeMillis();
+        if (now - checkedAt < 500 && !EMOTES.isEmpty()) return;
+        checkedAt = now;
         try {
             File f = Files2.game("bonth-closet.json");
             if (!f.exists() || f.lastModified() == loadedAt) return;

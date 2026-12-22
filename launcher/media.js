@@ -35,12 +35,19 @@ while ($true) {
     $s = $null
     if ($mgr) { $s = $mgr.GetCurrentSession() }
     if (Test-Path -LiteralPath $cmdFile) {
-      $c = ((Get-Content -LiteralPath $cmdFile -Raw) + '').Trim().Split(' ')[0]
+      $parts = ((Get-Content -LiteralPath $cmdFile -Raw) + '').Trim().Split(' ')
+      $c = $parts[0]; $arg = if ($parts.Count -gt 1) { $parts[1] } else { '' }
       Remove-Item -LiteralPath $cmdFile -Force
       if ($s) {
         if ($c -eq 'play') { $null = Await ($s.TryTogglePlayPauseAsync()) ([bool]) }
         elseif ($c -eq 'next') { $null = Await ($s.TrySkipNextAsync()) ([bool]) }
         elseif ($c -eq 'prev') { $null = Await ($s.TrySkipPreviousAsync()) ([bool]) }
+        elseif ($c -eq 'seek') {
+          # adelantar / atrasar (la barra del reproductor del juego); en 100 ns, como lo pide Windows
+          $sec = 0.0; [void][double]::TryParse($arg, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$sec)
+          $ok = Await ($s.TryChangePlaybackPositionAsync([long]($sec * 10000000))) ([bool])
+          if (-not $ok) { Log ('seek no soportado por ' + $s.SourceAppUserModelId) }
+        }
       }
     }
     if ($s) {

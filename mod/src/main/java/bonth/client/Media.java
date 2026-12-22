@@ -106,6 +106,28 @@ public final class Media {
         try { Files.write(dir().resolve("bonth-media-cmd.txt"), (cmd + " " + System.currentTimeMillis()).getBytes(StandardCharsets.UTF_8)); } catch (Throwable ignored) { }
     }
 
+    // ---- Con el chat abierto se puede usar: botones (reiniciar, anterior, pausa, siguiente) y la barra para adelantar o atrasar ----
+    private static float boxX, boxY, boxS = 1;
+    private static boolean editingNow, wasDown, seeking;
+    private static double seekTo = -1;
+    public static void at(int x, int y, float sc, boolean editing) { boxX = x; boxY = y; boxS = Math.max(0.1f, sc); editingNow = editing; }
+    private static boolean inR(double[] p, int x, int y, int w, int h) { return p != null && p[0] >= x && p[0] < x + w && p[1] >= y && p[1] < y + h; }
+    /** Salto en la cancion: se manda a Windows y se muestra al momento (sin esperar al launcher). */
+    private static void seek(double sec) {
+        sec = Math.max(0, dur > 0 ? Math.min(dur - 0.5, sec) : sec);
+        send("seek " + String.format(java.util.Locale.ROOT, "%.1f", sec));
+        pos = sec; at = System.currentTimeMillis();
+    }
+    /** Raton en coordenadas del reproductor, o null si el chat no esta abierto (solo con el chat se puede tocar). */
+    private static double[] mouse(DrawContext c) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (editingNow || !(mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen)) return null;
+        long win = org.lwjgl.glfw.GLFW.glfwGetCurrentContext();
+        double[] cx = new double[1], cy = new double[1]; int[] ww = new int[1], wh = new int[1];
+        org.lwjgl.glfw.GLFW.glfwGetCursorPos(win, cx, cy); org.lwjgl.glfw.GLFW.glfwGetWindowSize(win, ww, wh);
+        double gx = cx[0] * c.getScaledWindowWidth() / Math.max(1, ww[0]), gy = cy[0] * c.getScaledWindowHeight() / Math.max(1, wh[0]);
+        return new double[]{(gx - boxX) / boxS, (gy - boxY) / boxS, org.lwjgl.glfw.GLFW.glfwGetMouseButton(win, 0) == org.lwjgl.glfw.GLFW.GLFW_PRESS ? 1 : 0};
+    }
     private static String time(double s) { int t = (int) Math.max(0, s); return String.format("%02d:%02d", t / 60, t % 60); }
 
     public static int[] draw(DrawContext c, Module m, boolean editing, boolean bg) {
@@ -136,9 +158,31 @@ public final class Media {
         int bw = buttons ? 48 : 0;
         Draw.textShadow(c, Draw.trim(t, tw - bw), tx, 8, Config.pick(m.num("color")));
         Draw.text(c, Draw.trim(a, tw - bw), tx, 19, Config.pick(m.num("acolor")));
-        if (buttons) controls(c, w - 52, 8);
+        double[] ms = mouse(c);
+        boolean click = ms != null && ms[2] > 0 && !wasDown;
+        if (ms != null && ms[2] == 0 && seeking) { seeking = false; if (seekTo >= 0) seek(seekTo); seekTo = -1; }
+        if (buttons) {
+            int bx = w - 52;
+            if (ms != null) { // con el chat: resaltado al pasar el raton y boton de reiniciar la cancion
+                if (inR(ms, bx - 18, 4, 12, 14)) Draw.round(c, bx - 18, 4, 12, 14, 3, 0x30FFFFFF);
+                if (inR(ms, bx - 3, 4, 12, 14)) Draw.round(c, bx - 3, 4, 12, 14, 3, 0x30FFFFFF);
+                if (inR(ms, bx + 32, 4, 14, 14)) Draw.round(c, bx + 32, 4, 14, 14, 3, 0x30FFFFFF);
+                restartIcon(c, bx - 16, 8, 0xFFE6E8F0);
+                if (click) {
+                    if (inR(ms, bx - 18, 4, 12, 14)) seek(0);
+                    else if (inR(ms, bx - 3, 4, 12, 14)) send("prev");
+                    else if (inR(ms, bx + 13, 4, 18, 14)) { send("play"); playing = !playing; pos = pos + (playing ? 0 : (System.currentTimeMillis() - at) / 1000.0); at = System.currentTimeMillis(); }
+                    else if (inR(ms, bx + 32, 4, 14, 14)) send("next");
+                }
+            }
+            controls(c, bx, 8);
+        }
         int by = 33;
-        Draw.round(c, tx, by, tw, 3, 1, 0x30FFFFFF);
+        // barra: con el chat abierto se arrastra o se toca para adelantar / atrasar
+        boolean onBar = inR(ms, tx - 2, by - 4, tw + 4, 11);
+        if (click && onBar && dur > 0) seeking = true;
+        if (seeking && ms != null && dur > 0) { seekTo = Math.max(0, Math.min(1, (ms[0] - tx) / tw)) * dur; now = seekTo; }
+        Draw.round(c, tx, by, tw, onBar || seeking ? 4 : 3, 1, onBar || seeking ? 0x48FFFFFF : 0x30FFFFFF);
         if (dur > 0) {
             int fw = Math.max(3, (int) (tw * now / dur));
             Draw.round(c, tx, by, fw, 3, 1, accent);
@@ -160,9 +204,15 @@ public final class Media {
             Draw.textShadow(c, Draw.trim(cur, w - 18), (w - cw) / 2, top + 5, (alpha << 24) | 0xFFFFFF);
             if (!next.isEmpty()) { String n2 = Draw.trim(next, w - 18); Draw.text(c, n2, (w - Draw.width(n2)) / 2, top + 16, 0x70FFFFFF); }
         }
+        wasDown = ms != null && ms[2] > 0;
         return new int[]{w, h};
     }
 
+    /** Flecha circular (reiniciar la cancion), dibujada con rectangulos. */
+    private static void restartIcon(DrawContext c, int x, int y, int col) {
+        c.fill(x + 1, y, x + 6, y + 1, col); c.fill(x, y + 1, x + 1, y + 6, col); c.fill(x + 1, y + 6, x + 6, y + 7, col); c.fill(x + 6, y + 4, x + 7, y + 6, col);
+        c.fill(x + 5, y - 1, x + 6, y + 2, col); c.fill(x + 6, y, x + 7, y + 1, col);
+    }
     /** Anterior, pausa/seguir y siguiente, dibujados con rectangulos (la letra de Minecraft no tiene esos simbolos). */
     private static void controls(DrawContext c, int x, int y) {
         int col = 0xFFE6E8F0;

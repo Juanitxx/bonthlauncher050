@@ -6,7 +6,8 @@
     "MinecraftClientAccessor",
     "ShieldMixin",
     "PlayerModelMixin",
-    "HitboxColorMixin"
+    "HitboxColorMixin",
+    "FullbrightLightmapMixin"
   ],
   "injectors": {
     "defaultRequire": 0

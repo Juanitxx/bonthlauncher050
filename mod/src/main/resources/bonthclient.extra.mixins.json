@@ -26,7 +26,8 @@
     "BobMixin",
     "HitColorMixin",
     "HitArmorMixin",
-    "HitOverlayMixin"
+    "HitOverlayMixin",
+    "HeldItemScaleMixin"
   ],
   "injectors": {
     "defaultRequire": 0

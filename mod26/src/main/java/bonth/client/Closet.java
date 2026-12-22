@@ -34,7 +34,12 @@ public class Closet {
 
     private static Path file() { return FabricLoader.getInstance().getGameDir().resolve("bonth-closet.json"); }
 
+    private static long checkedAt;
     public static void reloadIfChanged() {
+        // las pantallas lo llaman en cada cuadro: se mira el archivo como mucho 2 veces por segundo
+        long now = System.currentTimeMillis();
+        if (now - checkedAt < 500 && !EMOTES.isEmpty()) return;
+        checkedAt = now;
         try {
             Path f = file();
             if (!Files.exists(f)) return;
