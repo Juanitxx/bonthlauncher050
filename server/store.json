@@ -36,6 +36,7 @@
   }
  ],
  "items": {
+  "duck-hat": 300,
   "bunny-hat": 300,
   "bunny-hat-pink": 300,
   "propeller-hat": 300,
@@ -125,6 +126,7 @@
    "name_en": "Latest",
    "name_pt": "Novidades",
    "ids": [
+    "duck-hat",
     "bunny-hat",
     "bunny-hat-pink",
     "propeller-hat",
@@ -191,6 +193,7 @@
   "period": "mes",
   "available": false,
   "exclusive": [
+   "cleaver",
    "shark-hat",
    "frost-ribbon",
    "bandana-oresama",

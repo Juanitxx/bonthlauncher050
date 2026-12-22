@@ -79,6 +79,16 @@ public class Look {
             | (Math.max(1, Math.min(255, (int) ((c.has("d") ? num(c.get("d"), 6000f) : 125f) / 25f))) << 20);
     }
 
+    /** Ventanas de tiempo de una pieza ("w": [periodo, desde, hasta, desde, hasta...] en ms): solo se dibuja dentro de alguna. */
+    static int[] win(JsonObject c) {
+        if (!c.has("w") || !c.get("w").isJsonArray()) return null;
+        JsonArray a = c.getAsJsonArray("w"); int n = Math.min(a.size(), 13);
+        if (n < 3 || n % 2 == 0) return null;
+        int[] w = new int[n];
+        try { for (int i = 0; i < n; i++) w[i] = (int) Math.max(0, Math.min(600000, a.get(i).getAsDouble())); } catch (Exception e) { return null; }
+        return w[0] < 1000 ? null : w;
+    }
+
     private static float num(JsonElement e, float lim) {
         float v = e != null && e.isJsonPrimitive() ? e.getAsFloat() : 0f;
         if (Float.isNaN(v) || Float.isInfinite(v)) return 0f;
@@ -167,7 +177,7 @@ public class Look {
                         c.has("s") ? Math.max(-720f, Math.min(720f, num(c.get("s"), 720f))) : 0f, c.has("b") ? Math.max(0f, Math.min(4f, num(c.get("b"), 4f))) : 0f,
                         (c.has("k") ? Math.max(0, Math.min(2, (int) num(c.get("k"), 2f))) : 0) | (c.has("m") ? (Math.max(0, Math.min(63, (int) num(c.get("m"), 63f))) << 2) : 0)
                         | (c.has("n") && c.has("a") ? ((Math.max(0, Math.min(63, (int) num(c.get("a"), 63f))) << 8) | (Math.max(0, Math.min(63, (int) num(c.get("n"), 63f))) << 14)
-                            | (Math.max(1, Math.min(255, (int) ((c.has("d") ? num(c.get("d"), 6000f) : 125f) / 25f))) << 20)) : 0)));
+                            | (Math.max(1, Math.min(255, (int) ((c.has("d") ? num(c.get("d"), 6000f) : 125f) / 25f))) << 20)) : 0), null, win(c)));
                     l.cubeCount++;
                 }
             }

@@ -146,6 +146,7 @@ public final class CosmeticsRender {
         wr = ts.getWorldRenderer();
         wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
         for (Look.Cube c : cubes) {
+            if (c.poly == null && c.pcol != null && !inWin(c.pcol, ms)) continue; // fuera de su momento (Duck Hat)
             int n = (c.kind >> 14) & 63;
             if (n > 1 && ((c.kind >> 8) & 63) != (int) ((ms / (((c.kind >> 20) & 255) * 25L)) % n)) continue; // capa animada: solo el cuadro actual
             box(c, px, py);
@@ -234,5 +235,13 @@ public final class CosmeticsRender {
         wr.pos(x0, y1, z).tex(1, v1).color(255, 255, 255, 255).normal(0, 0, 1).endVertex();
         wr.pos(x0, y0, z).tex(1, v0).color(255, 255, 255, 255).normal(0, 0, 1).endVertex();
         ts.draw();
+    }
+
+    /** True si ms cae dentro de alguna ventana de w = {periodo, desde, hasta, ...}. */
+    static boolean inWin(int[] w, long ms) {
+        if (w.length < 3 || w[0] <= 0) return true;
+        long r = ms % w[0];
+        for (int i = 1; i + 1 < w.length; i += 2) if (r >= w[i] && r < w[i + 1]) return true;
+        return false;
     }
 }

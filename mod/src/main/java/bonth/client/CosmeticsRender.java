@@ -200,6 +200,7 @@ public class CosmeticsRender {
             if ((c.kind() & (1 << 28)) != 0) { skinHalf(en, vc, light, c); continue; }
             if ((c.kind() & (1 << 27)) != 0) { texW = 64f; texH = 64f; try { uvBox(en, vc, light, c); } finally { texW = 128f; texH = 64f; } continue; } // caja con la skin (Mini-Me)
             if ((c.kind() & (1 << 30)) != 0) { imgQuad(en, vc, light, c, px, py, ms); continue; }
+            if (c.poly() == null && c.pcol() != null && !inWin(c.pcol(), ms)) continue; // fuera de su momento (Duck Hat)
             int n = (c.kind() >> 14) & 63;
             if (n > 1 && ((c.kind() >> 8) & 63) != (int) ((ms / (((c.kind() >> 20) & 255) * 25L)) % n)) continue; // capa animada: solo el cuadro actual
             if (--budget < 0 || --pBudget < 0) return;
@@ -354,5 +355,13 @@ public class CosmeticsRender {
             .overlay(OverlayTexture.DEFAULT_UV)
             .light(light);
         Compat.normal(vc, en, nx, ny, nz);
+    }
+
+    /** True si ms cae dentro de alguna ventana de w = {periodo, desde, hasta, ...}. */
+    static boolean inWin(int[] w, long ms) {
+        if (w.length < 3 || w[0] <= 0) return true;
+        long r = ms % w[0];
+        for (int i = 1; i + 1 < w.length; i += 2) if (r >= w[i] && r < w[i + 1]) return true;
+        return false;
     }
 }

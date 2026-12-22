@@ -473,6 +473,7 @@
       const viewN = (n, part, seg) => { const p = pose[part]; if (seg && JOINT[part]) { const q = pose[JOINT[part][3]]; if (q) n = rz(ry(rx(n, -q[0] * D2R), -q[1] * D2R), q[2] * D2R); } if (p) n = rz(ry(rx(n, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); return rx(ry(n, this.yaw), this.pitch); };
       const NC = new Map(); // normales por parte y cara (iguales para todos los cubos de esa parte en este cuadro)
       for (const b of boxes) {
+        if (b.win) { const r = now % b.win[0]; let ok = false; for (let i = 1; i + 1 < b.win.length; i += 2) if (r >= b.win[i] && r < b.win[i + 1]) ok = true; if (!ok) continue; } // solo en su momento (Duck Hat)
         if (b.poly) { // malla lisa: cuadrilatero con degradado de color por vertice
           if (b.an > 1 && b.af !== Math.floor(now / (b.ad || 125)) % b.an) continue; // animada: solo el cuadro actual
           const ang = (b.spin || 0) * (now / 1000) * D2R, bobY = (b.bob || b.b || 0) * Math.sin(now / 1000 * 2.618);
