@@ -84,7 +84,6 @@ function setAdmin(a) {
   const codes = {};
   for (const [c, v] of Object.entries(a.codes || {})) if (!c.startsWith('_') && v && typeof v === 'object') codes[normCode(c)] = { items: Array.isArray(v.items) ? v.items.map(String) : [], emotes: Array.isArray(v.emotes) ? v.emotes.map(String) : [], coins: Math.max(0, Math.min(1e6, Number(v.coins) || 0)), max: Math.max(0, Number(v.max) || 0) };
   if (!codes.EARLYTESTER) codes.EARLYTESTER = { items: ['capa-early-tester'], emotes: [], coins: 0, max: 0 };
-  if (!codes.CHRISTMAS) codes.CHRISTMAS = { items: ['capa-aurora-navidena'], emotes: [], coins: 0, max: 0 }; // noticia de Navidad 2026
   admin = { coins: lowerKeys(a.coins), grants: lowerKeys(a.grants), codes, plus: lowerKeys(a.plus) };
 }
 

@@ -125,6 +125,7 @@ async function writeLook(dir, settings) {
   let look;
   try {
     let slim = false; try { const sk = store.active ? await skinOf(store.active) : null; slim = !!(sk && sk.slim); } catch {}
+    try { const st = { ...read(), equipped: { ...(settings.equipped || {}) }, emotes: [...(settings.emotes || [])] }; if (await dropLocked(st)) { settings = { ...settings, equipped: st.equipped, emotes: st.emotes }; } } catch {}
     look = cosmetics.lookData(settings.equipped, await remoteItems(), settings.emotes, slim);
     fs.writeFileSync(file_, JSON.stringify({ name: activeName(), look, plus: (read().plus || {}).months || 0 }));
   } catch (e) { send('log', `No se pudo guardar tu look: ${e.message}`); return; }
@@ -176,6 +177,17 @@ const unlockedOf = st => ({ items: (st && st.unlocked && st.unlocked.items) || [
 const isOwnerNow = st => cloudInfo.owner || !!(st && st.ownerUuids && store.active && st.ownerUuids[store.active]);
 const lockedItem = (it, st) => !!it.excl && !isOwnerNow(st) && !unlockedOf(st).items.includes(it.id);
 const lockedEmote = (e, st) => !!e.excl && !isOwnerNow(st) && !unlockedOf(st).emotes.includes(e.id);
+/** Quita de lo puesto (y de la rueda) los cosmeticos y emotes de pago que la cuenta ya no tiene. Devuelve true si cambio algo. */
+async function dropLocked(st) {
+  if (isOwnerNow(st)) return false;
+  let changed = false;
+  const bad = new Set((await closet()).items.filter(i => lockedItem(i, st)).map(i => i.id));
+  for (const [slot, id] of Object.entries(st.equipped || {})) if (id && bad.has(id)) { delete st.equipped[slot]; changed = true; }
+  const badE = new Set((await emoteList()).filter(e => lockedEmote(e, st)).map(e => e.id));
+  if (Array.isArray(st.emotes)) { const n = st.emotes.filter(id => !badE.has(id)); if (n.length !== st.emotes.length) { st.emotes = n; changed = true; } }
+  if (Array.isArray(st.wheelSlots)) { const n = st.wheelSlots.map(id => (id && badE.has(id) ? '' : id)); if (n.some((x, i) => x !== st.wheelSlots[i])) { st.wheelSlots = n; changed = true; } }
+  return changed;
+}
 // Exclusivos de la cuenta (owner y codigos canjeados): se piden al abrir el launcher y antes de abrir Minecraft,
 // para que no aparezcan primero los gratis y despues los de pago.
 let grantsP = null;
@@ -188,6 +200,8 @@ async function refreshGrants() {
   st.coins = Number(r.coins) || 0; // Bonth Coins (las da el owner desde su archivo; se ven al reiniciar el launcher)
   // Bonth+: meses (para el color del +), 16 espacios en la rueda y 15% menos en la tienda
   st.plus = r.plus || null; st.wheelMax = Number(r.wheel) || 8; st.plusDiscount = Number(r.discount) || 0;
+  // lo que ya no tiene (reinicio de la tienda, regalo quitado...) se le quita de encima y de la rueda de emotes
+  try { await dropLocked(st); } catch {}
   writeJson('settings.json', st);
   return { items: r.items, emotes: r.emotes, owner: !!r.owner, coins: st.coins, plus: st.plus, wheelMax: st.wheelMax };
 }
