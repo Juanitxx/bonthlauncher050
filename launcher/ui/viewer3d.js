@@ -90,7 +90,8 @@
   const ry = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]; };
   const rz = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]]; };
   const D2R = Math.PI / 180;
-  const hex = c => { c = PAL[c] || c; return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); };
+  const HEXC = new Map(); // colores ya convertidos (una capa de pixel art tiene miles de cubos: antes se convertia cada uno en cada cuadro)
+  const hex = c => { let r = HEXC.get(c); if (r) return r; const h = PAL[c] || c; r = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); if (HEXC.size < 4096) HEXC.set(c, r); return r; };
   const L = (() => { const v = [-0.35, 0.8, -0.55], m = Math.hypot(...v); return v.map(x => x / m); })();
 
   // Un eje de un emote: [base, amplitud, frecuencia, fase, grados/s] (una onda) o, con mas de 8 numeros,
@@ -401,7 +402,9 @@
       const wantBear = this.items.some(i => i.bear || (i.cubes || []).some(isBearMark)), wantMini = !wantBear && this.items.some(i => i.mini || (i.cubes || []).some(isMiniMark));
       const MI = S && (this.mini || wantMini || wantBear) ? (this.mini ? this.mini(t) : wantBear ? bearAuto(t) : miniAuto(t, S)) : null;
       const miniBoxes = MI ? [...(MI.model ? MI.model.flatMap(b => halves({ ...b, mini: 1 }).map(h => ({ ...h, mini: 1 }))) : S.man.map(b => ({ ...b, mini: 1 }))), ...(MI.props || []).flatMap(q => halves({ ...q, mini: 1 }).map(h => ({ ...h, mini: 1 })))] : [];
-      const boxes = [...miniBoxes, ...(this.mannequin ? (S ? S.man : MAN).filter(b => !this.headOnly || b.part === 'Head') : []), ...this.items.flatMap(i => (i.cubes || []).filter(q => !isMiniMark(q)).flatMap(q => i.slot === 'cape' ? [{ ...slimFit(q), cl: 1 }] : (q.poly ? [q] : halves(slimFit(q)))))];
+      // los cubos de los cosmeticos se preparan una vez (no en cada cuadro): solo cambian si cambian los cosmeticos o la skin
+      if (this._ik !== this.items || this._iS !== S) { this._ik = this.items; this._iS = S; this._ib = this.items.flatMap(i => (i.cubes || []).filter(q => !isMiniMark(q)).flatMap(q => i.slot === 'cape' ? [{ ...slimFit(q), cl: 1 }] : (q.poly ? [q] : halves(slimFit(q))))); }
+      const boxes = [...miniBoxes, ...(this.mannequin ? (S ? S.man : MAN).filter(b => !this.headOnly || b.part === 'Head') : []), ...this._ib];
       const k = H / this.focus.size, cam = 90, faces = [];
       // Las capas cuelgan inclinadas hacia atras desde los hombros (mas separadas abajo), con un vaiven suave; en un emote se levantan mas.
       const capeA = (9 + (this.emote ? 7 : 0) + 1.6 * Math.sin(t * 1.7)) * D2R, cs = Math.cos(capeA), sn = Math.sin(capeA);
@@ -441,6 +444,7 @@
       const wing = (v, sd) => { const a = sd * wA, dx = v[0] - sd, dz = v[2] - 2.2; return [sd + dx * Math.cos(a) - dz * Math.sin(a), v[1], 2.2 + dx * Math.sin(a) + dz * Math.cos(a)]; };
       const view = (v) => { v = [v[0] - (this.focus.cx || 0), v[1] - this.focus.cy, v[2]]; return rx(ry(v, this.yaw), this.pitch); };
       const viewN = (n, part, seg) => { const p = pose[part]; if (seg && JOINT[part]) { const q = pose[JOINT[part][3]]; if (q) n = rz(ry(rx(n, -q[0] * D2R), -q[1] * D2R), q[2] * D2R); } if (p) n = rz(ry(rx(n, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); return rx(ry(n, this.yaw), this.pitch); };
+      const NC = new Map(); // normales por parte y cara (iguales para todos los cubos de esa parte en este cuadro)
       for (const b of boxes) {
         if (b.poly) { // malla lisa: cuadrilatero con degradado de color por vertice
           if (b.an > 1 && b.af !== Math.floor(now / (b.ad || 125)) % b.an) continue; // animada: solo el cuadro actual
@@ -461,13 +465,16 @@
         for (let fi = 0; fi < 6; fi++) {
           if (b.m && (b.m & (1 << [0, 1, 2, 3, 5, 4][fi]))) continue; // cara tapada por otra caja (modelos detallados)
           const f = FACES[fi];
-          const vs = f.v(bb).map(v => { if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part, b.cl, b.seg, b.mini)); });
-          const n = b.mini ? miniN(f.n, b.part, b.seg) : viewN(ang ? ry(f.n, ang) : f.n, b.part, b.seg);
-          const cx = (vs[0][0] + vs[2][0]) / 2, cy = (vs[0][1] + vs[2][1]) / 2, cz = (vs[0][2] + vs[2][2]) / 2;
+          // primero dos esquinas opuestas y la normal: si la cara mira hacia otro lado no se calculan las otras dos (mucho mas rapido)
+          const raw = f.v(bb), tv = v => { if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part, b.cl, b.seg, b.mini)); };
+          const v0 = tv(raw[0]), v2 = tv(raw[2]);
+          let n; if (b.mini || ang) n = b.mini ? miniN(f.n, b.part, b.seg) : viewN(ry(f.n, ang), b.part, b.seg); else { const nk = b.part + (b.seg ? '|s' : '') + fi; n = NC.get(nk); if (!n) { n = viewN(f.n, b.part, b.seg); NC.set(nk, n); } }
+          const cx = (v0[0] + v2[0]) / 2, cy = (v0[1] + v2[1]) / 2, cz = (v0[2] + v2[2]) / 2;
           if (n[0] * (0 - cx) + n[1] * (0 - cy) + n[2] * (-cam - cz) <= 0) continue; // cara que mira hacia otro lado
+          const vs = [v0, tv(raw[1]), v2, tv(raw[3])];
           const light = 0.5 + 0.5 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
           const ci = b.img && fi === 1 ? capeImg(b.img) : null;
-          faces.push({ vs, z: cz - late * 0.45 - (b.over ? 0.6 : 0), late, light, ci, cf: ci ? Math.floor(now / ci.ms) % ci.n : 0, rect: b.tex && S ? texRect(b.tex, fi, b.half) : null, fill: `rgb(${col.map(x => Math.round(x * light)).join(',')})` });
+          faces.push({ vs, z: cz - late * 0.45 - (b.over ? 0.6 : 0), late, light, ci, cf: ci ? Math.floor(now / ci.ms) % ci.n : 0, rect: b.tex && S ? texRect(b.tex, fi, b.half) : null, rgb: [Math.round(col[0] * light), Math.round(col[1] * light), Math.round(col[2] * light)] });
         }
       }
       // ---- Dibujo con buffer de profundidad: cada pixel muestra lo que de verdad esta mas cerca, asi que las texturas
@@ -522,8 +529,7 @@
           const e1 = f.e1, e2 = f.e2; const nn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
           const nl = Math.hypot(nn[0], nn[1], nn[2]) || 1, lt = 0.66 + 0.34 * Math.abs((nn[0] * L[0] + nn[1] * L[1] + nn[2] * L[2]) / nl);
           f.grad = f.grad.map(c => c.map(x => Math.max(0, Math.min(255, Math.round(x * lt)))));
-        } else if (f.rect && !sk) { f.rect = null; f.rgb = f.fill.match(/\d+/g).map(Number); }
-        else if (!f.rect) f.rgb = f.fill.match(/\d+/g).map(Number);
+        } else if (f.rect && !sk) f.rect = null;
         const V = f.vs.map(v => { const s = cam / (cam + v[2]); return [(W / 2 - v[0] * k * s) * SS, (H / 2 - v[1] * k * s) * SS, 1 / (cam + v[2])]; });
         tri(f, V[0], V[1], V[2], 0, 1, 2); tri(f, V[0], V[2], V[3], 0, 2, 3);
       }

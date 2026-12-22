@@ -253,22 +253,36 @@
   let pageViewer = null;
   function page(o, main, back) {
     if (pageViewer) { pageViewer.stop(); pageViewer = null; }
-    const cv = el('canvas', { width: 640, height: 640 });
+    const cv = el('canvas', { width: 520, height: 520 }); // mas chico y escalado: el muneco se dibuja pixel a pixel, asi va fluido
     const stage = el('div', { className: 'pStage' }, cv);
     applyBiome(stage, curBiome());
     const items = o.kind === 'b' ? o.items : [o.x];
     const backView = items.length === 1 && (items[0].slot === 'cape' || items[0].slot === 'back' || items[0].view === 'back');
     const mini = items.length === 1 && (items[0].id === 'mini-me' || items[0].id === 'brown-bear');
     const base = { cy: 18, size: mini ? 40 : 46 };
-    const v = new Viewer(cv, { interactive: true, ss: 1.5, yaw: backView ? 3.64 : 0.5, focus: { ...base } });
+    const v = new Viewer(cv, { interactive: true, ss: 1.2, auto: false, yaw: backView ? 3.64 : 0.5, focus: { ...base } });
     const aura = items.find(i => i.particle);
-    v.set({ items, aura: aura ? aura.color : null }); v.start(); pageViewer = v;
-    let spin = true; v.auto = true;
+    v.set({ items, aura: aura ? aura.color : null });
+    // Bucle con requestAnimationFrame (antes 20 cuadros por segundo con setTimeout: se veia a saltos). El giro va por tiempo,
+    // no por cuadro, y si la PC tarda en dibujar se baja la calidad un poco en vez de trabarse.
+    let spin = true, raf = 0, last = performance.now(), slow = 0;
+    const loop = now => {
+      if (!cv.isConnected) return;
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(100, now - last); last = now;
+      if (document.hidden) return;
+      if (spin && !v.drag) v.yaw += dt * 0.0005;
+      const t0 = performance.now(); v.draw(now, true); const ms = performance.now() - t0;
+      slow = slow * 0.9 + ms * 0.1;
+      if (slow > 22 && v.ss > 0.8) { v.ss = Math.max(0.8, v.ss - 0.1); slow = 12; } else if (slow < 8 && v.ss < 1.2) { v.ss = Math.min(1.2, v.ss + 0.1); slow = 12; }
+    };
+    raf = requestAnimationFrame(loop);
+    pageViewer = { stop: () => cancelAnimationFrame(raf) };
     const ctl = (ic, tip, fn) => el('button', { className: 'pCtl', title: tip, onclick: fn }, ic);
     const zoom = k => { v.focus = { ...v.focus, size: Math.max(14, Math.min(70, v.focus.size * k)) }; };
     stage.append(el('div', { className: 'pCtls' },
       ctl('＋', tt('zoomIn'), () => zoom(0.85)), ctl('－', tt('zoomOut'), () => zoom(1.18)),
-      ctl('⟳', tt('spin'), e => { spin = !spin; v.auto = spin; e.currentTarget.classList.toggle('on', spin); }),
+      ctl('⟳', tt('spin'), e => { spin = !spin; e.currentTarget.classList.toggle('on', spin); }),
       ctl('🖼', tt('bg'), () => pickBiome(stage)),
       ctl('↺', tt('reset'), () => { v.focus = { ...base }; v.yaw = backView ? 3.64 : 0.5; })));
     stage.querySelectorAll('.pCtl')[2].classList.add('on');

@@ -459,23 +459,25 @@ handle('removeAccount', uuid => {
 });
 // ---- Modpacks (.bnt) ----
 const modpacks = require('./modpacks');
+// (safe se define mas abajo en este archivo: aqui va una copia para usarla ya al cargar)
+const safeMp = fn => async (...a) => { try { return await fn(...a); } catch (e) { return { error: String((e && e.message) || e) }; } };
 function applyPack(st) {
   try {
     const p = st && st.modpack ? modpacks.get(root(), st.modpack) : null;
     game.setActivePack(p && p.version === st.version && p.loader === st.loader ? { dir: modpacks.dirOf(root(), p.id), version: p.version, loader: p.loader } : null);
   } catch { game.setActivePack(null); }
 }
-handle('modpacks', safe(() => modpacks.list(root())));
-handle('modpackCreate', safe(o => {
+handle('modpacks', safeMp(() => modpacks.list(root())));
+handle('modpackCreate', safeMp(o => {
   o = o || {};
   if (!game.validVersion(o.version, o.loader)) throw new Error('Version o cargador invalido');
   const acc = store.list.find(a => a.uuid === store.active);
   return modpacks.create(root(), { name: o.name, version: o.version, loader: o.loader, author: acc ? acc.name : '', copyFrom: o.copy ? game.baseInstanceDir(root(), o.version, o.loader) : null });
 }));
-handle('modpackRename', safe((id, name) => modpacks.rename(root(), id, name)));
-handle('modpackRemove', safe(id => { if (busy) throw new Error('Cierra el juego primero'); modpacks.remove(root(), id); return true; }));
-handle('modpackOpen', safe(id => shell.openPath(modpacks.dirOf(root(), id))));
-handle('modpackExport', safe(async id => {
+handle('modpackRename', safeMp((id, name) => modpacks.rename(root(), id, name)));
+handle('modpackRemove', safeMp(id => { if (busy) throw new Error('Cierra el juego primero'); modpacks.remove(root(), id); return true; }));
+handle('modpackOpen', safeMp(id => shell.openPath(modpacks.dirOf(root(), id))));
+handle('modpackExport', safeMp(async id => {
   const p = modpacks.get(root(), id); if (!p) throw new Error('No existe ese modpack');
   const r = await dialog.showSaveDialog(win, { title: 'Exportar modpack', defaultPath: path.join(app.getPath('downloads'), `${p.name.replace(/[^\w\- ]+/g, '').trim() || 'modpack'}.bnt`), filters: [{ name: 'Modpack de Bonth Client', extensions: ['bnt'] }] });
   if (r.canceled || !r.filePath) return null;
@@ -483,7 +485,7 @@ handle('modpackExport', safe(async id => {
   shell.showItemInFolder(out);
   return out;
 }));
-handle('modpackImport', safe(async file => {
+handle('modpackImport', safeMp(async file => {
   if (!file) {
     const r = await dialog.showOpenDialog(win, { title: 'Importar modpack', properties: ['openFile'], filters: [{ name: 'Modpack de Bonth Client', extensions: ['bnt'] }] });
     if (r.canceled || !r.filePaths[0]) return null;
