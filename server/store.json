@@ -36,6 +36,9 @@
   }
  ],
  "items": {
+  "bunny-hat": 300,
+  "bunny-hat-pink": 300,
+  "propeller-hat": 300,
   "gafas-3d": 300,
   "capa-job-application": 300,
   "brown-bear": 300,
@@ -122,6 +125,9 @@
    "name_en": "Latest",
    "name_pt": "Novidades",
    "ids": [
+    "bunny-hat",
+    "bunny-hat-pink",
+    "propeller-hat",
     "gafas-3d",
     "osos",
     "panda-bear",
