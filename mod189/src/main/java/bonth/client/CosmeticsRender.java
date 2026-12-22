@@ -89,7 +89,7 @@ public final class CosmeticsRender {
         if (!p.isInvisible() && BoatEmote.visible(p)) { try { BoatEmote.render(p); } catch (Throwable ignored) { } }
         // Mini-Me: copia pequena del jugador en su hombro derecho (con su skin)
         if (look != null && look.minime && !p.isInvisible() && allowed(p)) { try { MiniMe.draw(model, p); } catch (Throwable ignored) { } }
-        if (look != null && look.bear && !p.isInvisible() && allowed(p)) { try { MiniMe.drawBear(model, p); } catch (Throwable ignored) { } }
+        if (look != null && look.bear && !p.isInvisible() && allowed(p)) { try { MiniMe.drawBear(model, p, look.bearKind); } catch (Throwable ignored) { } }
         if (look == null || (look.cubeCount == 0 && look.capeImg == null) || p.isInvisible() || !allowed(p)) return;
         capeMotion(p, pt);
         GlStateManager.pushMatrix();

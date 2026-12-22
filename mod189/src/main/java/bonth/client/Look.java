@@ -43,6 +43,8 @@ public class Look {
     public boolean minime;
     /** Lleva el Brown Bear (marca "brownbear"): el osito en el hombro derecho. */
     public boolean bear;
+    /** Pelaje del oso: 0 pardo (brownbear), 1 panda (pandabear), 2 polar (polarbear). */
+    public int bearKind;
     public String capeImg; public int capeFrames = 1, capeMs = 180;
     public List<Cube> imgCube;
 
@@ -126,6 +128,8 @@ public class Look {
                         String[] xs = c.get("x").getAsString().split(":");
                         if (xs.length > 0 && "minime".equals(xs[0])) { l.minime = true; continue; }
                         if (xs.length > 0 && "brownbear".equals(xs[0])) { l.bear = true; continue; }
+                        if (xs.length > 0 && "pandabear".equals(xs[0])) { l.bear = true; l.bearKind = 1; continue; }
+                        if (xs.length > 0 && "polarbear".equals(xs[0])) { l.bear = true; l.bearKind = 2; continue; }
                         if (xs.length == 3 && xs[0].matches("[a-z0-9-]{1,40}")) {
                             try {
                                 l.capeImg = xs[0]; l.capeFrames = Math.max(1, Math.min(64, Integer.parseInt(xs[1]))); l.capeMs = Math.max(30, Math.min(5000, Integer.parseInt(xs[2])));

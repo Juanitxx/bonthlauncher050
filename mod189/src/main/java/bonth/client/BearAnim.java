@@ -210,4 +210,69 @@ public final class BearAnim {
         for (float[] c : chips) if (c[0] < w - 0.2f) out[n++] = b(x0 + c[0], c[1], -2.16f, x0 + c[0] + 0.35f, c[1] + 0.35f, -2.08f, CHIP);
         return n;
     }
+
+    // ---------------------------------------------------------------- pelajes: pardo (Brown Bear), panda y polar (mismo modelo, otros colores)
+    public static final int BROWN = 0, PANDA = 1, POLAR = 2;
+    public static final int HEADP = 0, BODYP = 1, ARMP = 2, LEGP = 3, LIDSP = 4;
+    /** Color del pelaje kind para un color del oso pardo en esa parte (las orejas van aparte: ear = true). */
+    private static int tone(int c, int kind, int part, boolean ear) {
+        c |= 0xFF000000;
+        if (kind == PANDA) {
+            boolean dark = part == ARMP || part == LEGP || ear;
+            if (part == LIDSP) return 0xFF17171B;
+            if (c == FUR) return dark ? 0xFF17171B : 0xFFF3F2EE;
+            if (c == FUR2) return part == BODYP ? 0xFFF3F2EE : 0xFF0F0F12;
+            if (c == FUR3) return part == BODYP ? 0xFF17171B : 0xFFFFFFFF;
+            if (c == TAN) return 0xFFFFFFFF;
+            if (c == TAN2) return part == HEADP ? 0xFF2C2C33 : 0xFFE4E4E0;
+            if (c == LIP) return 0xFFCFCFCA;
+            if (c == DARK) return 0xFF0B0B0D;
+            if (c == PAD) return 0xFF3A3A42;
+            if (c == CHEEK) return 0xFFF0B9B9;
+            if (c == CK) return 0xFF6FAE3C;
+        } else if (kind == POLAR) {
+            if (c == FUR) return 0xFFF1EDE3;
+            if (c == FUR2) return 0xFFDCD6C8;
+            if (c == FUR3) return 0xFFFAF8F2;
+            if (c == TAN) return 0xFFFFFDF8;
+            if (c == TAN2) return part == HEADP ? 0xFFE6CFC8 : 0xFFE8E2D4;
+            if (c == LIP) return 0xFFD6CFBF;
+            if (c == DARK) return 0xFF141416;
+            if (c == PAD) return 0xFF4A4A52;
+            if (c == CHEEK) return 0xFFF2C4BD;
+            if (c == CK) return 0xFF8FB4D2;
+        }
+        return c;
+    }
+    /** Cajas de una parte con el pelaje kind (el panda lleva ademas sus manchas negras alrededor de los ojos). */
+    public static float[][] skin(float[][] l, int kind, int part) {
+        if (kind == BROWN) return l;
+        boolean patch = kind == PANDA && part == HEADP;
+        float[][] o = new float[l.length + (patch ? 2 : 0)][];
+        int n = 0;
+        for (float[] q : l) {
+            boolean ear = part == HEADP && q[1] >= 29f && q[4] > 30.5f;
+            float[] r = q.clone(); r[6] = (float) (tone(color(q), kind, part, ear) & 0xFFFFFF); o[n++] = r;
+        }
+        if (patch) { o[n++] = b(0.7f, 25.6f, -3.68f, 2.9f, 28.0f, -3.6f, 0xFF17171B); o[n] = b(-2.9f, 25.6f, -3.68f, -0.7f, 28.0f, -3.6f, 0xFF17171B); }
+        return o;
+    }
+    /** Lo que come en la mano derecha: galleta (pardo), bambu (panda) o pescado (polar); k = cuanto queda. */
+    public static int food(int kind, float k, float[][] out) {
+        if (kind == BROWN) return cookie(k, out);
+        if (k <= 0.02f) return 0;
+        int n = 0;
+        if (kind == PANDA) {
+            float x0 = 5.0f, y0 = 10.6f, L = 5.6f * k;
+            out[n++] = b(x0, y0, -2.25f, x0 + 0.8f, y0 + L, -1.45f, 0xFF6FAE3C);
+            for (float y = y0 + 1.4f; y < y0 + L - 0.2f && n < 6; y += 1.6f) out[n++] = b(x0 - 0.06f, y, -2.31f, x0 + 0.86f, y + 0.22f, -1.39f, 0xFF4E8A2A);
+            if (k > 0.55f) out[n++] = b(x0 + 0.8f, y0 + L - 1.2f, -1.95f, x0 + 2.0f, y0 + L - 0.7f, -1.75f, 0xFF8BCB52);
+            return n;
+        }
+        float x0 = 4.2f, w = 2.2f * k;
+        if (w > 0.15f) { out[n++] = b(x0 + 2.2f - w, 12.0f, -2.2f, x0 + 2.2f, 13.4f, -1.5f, 0xFF8FB4D2); out[n++] = b(x0 + 2.2f - w, 12.0f, -2.24f, x0 + 2.2f, 12.35f, -1.46f, 0xFFD9E6EF); }
+        if (k > 0.85f) out[n++] = b(x0 + 0.3f, 12.85f, -2.26f, x0 + 0.6f, 13.15f, -2.2f, 0xFF141416);
+        out[n++] = b(x0 + 2.2f, 11.6f, -2.0f, x0 + 2.9f, 13.8f, -1.7f, 0xFF5C84A6);
+        return n;
+    }
 }

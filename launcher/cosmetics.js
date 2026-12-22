@@ -828,6 +828,11 @@ ITEMS.push({ id: 'mini-me', slot: 'aura', name: 'Mini-Me', mini: true, cubes: [{
 // Sin cubos: la marca "brownbear" le dice al mod (BearAnim / MiniMe) y al visor que lo dibujen.
 ITEMS.push({ id: 'brown-bear', slot: 'aura', name: 'Brown Bear', bear: true, cubes: [{ part: 'Body', from: [0, 0, 0], to: [0, 0, 0], color: '#000000', img: 'brownbear:1:1000' }],
   tr: { en: { name: 'Brown Bear' }, pt: { name: 'Brown Bear' } } });
+// Panda Bear y Polar Bear: el mismo osito con otro pelaje; el panda come bambu y el polar un pescado (marcas pandabear / polarbear).
+ITEMS.push({ id: 'panda-bear', slot: 'aura', name: 'Panda Bear', bear: 'panda', cubes: [{ part: 'Body', from: [0, 0, 0], to: [0, 0, 0], color: '#000000', img: 'pandabear:1:1000' }],
+  tr: { en: { name: 'Panda Bear' }, pt: { name: 'Urso Panda' } } });
+ITEMS.push({ id: 'polar-bear', slot: 'aura', name: 'Polar Bear', bear: 'polar', cubes: [{ part: 'Body', from: [0, 0, 0], to: [0, 0, 0], color: '#000000', img: 'polarbear:1:1000' }],
+  tr: { en: { name: 'Polar Bear' }, pt: { name: 'Urso Polar' } } });
 // Frost Ribbon (Bonth+): lazo blanco perla con sombras lavanda y gema azul hielo en la parte de atras de la cabeza. Malla lisa
 // (cuadrilateros con color por vertice); las cintas se mecen con el viento en 10 cuadros (af/an/ad: solo se dibuja el cuadro actual).
 try { ITEMS.push({ id: 'frost-ribbon', slot: 'hat', name: 'Frost Ribbon', cubes: require('./frost-ribbon.json'), tier: 'premium', excl: true, plus: true, view: 'back',

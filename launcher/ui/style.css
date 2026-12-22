@@ -657,7 +657,8 @@ textarea{font:inherit;color:var(--t);background:rgba(8,9,13,.8);border:1px solid
 .giftRow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);text-align:left;cursor:pointer}
 .giftRow:hover{background:rgba(255,255,255,.08)}
 .giftRow.on{border-color:var(--accent,#e0261b);background:rgba(224,38,27,.14)}
-.giftRow img{width:28px;height:28px;border-radius:6px;image-rendering:pixelated}
+.giftRow img,.giftRow .giftHead{width:28px;height:28px;border-radius:6px;image-rendering:pixelated;flex:none}
+.giftRow div.giftHead{display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:800;font-size:13px}
 .giftRow b{flex:1}
 .giftRow .dot{width:8px;height:8px;border-radius:50%;background:#666}.giftRow .dot.on{background:#3ddc84}
 .giftBtn{white-space:nowrap}

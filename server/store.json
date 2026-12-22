@@ -38,6 +38,8 @@
  "items": {
   "capa-job-application": 300,
   "brown-bear": 300,
+  "panda-bear": 300,
+  "polar-bear": 300,
   "mini-me": 400,
   "capa-midnight-dreams": 300,
   "halo": 300,
@@ -85,6 +87,18 @@
  },
  "bundles": [
   {
+   "id": "osos",
+   "name": "Pack Osos",
+   "name_en": "Bears Pack",
+   "name_pt": "Pacote Ursos",
+   "price": 600,
+   "items": [
+    "brown-bear",
+    "panda-bear",
+    "polar-bear"
+   ]
+  },
+  {
    "id": "angeles",
    "name": "Pack Halos",
    "name_en": "Halos Pack",
@@ -107,6 +121,9 @@
    "name_en": "Latest",
    "name_pt": "Novidades",
    "ids": [
+    "osos",
+    "panda-bear",
+    "polar-bear",
     "capa-job-application",
     "brown-bear",
     "mini-me",

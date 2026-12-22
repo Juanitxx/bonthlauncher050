@@ -100,18 +100,29 @@ public final class MiniMe {
     // ---------------------------------------------------------------- Brown Bear (osito de hombro: cajas de color, mismo esqueleto)
     private static final Map<UUID, BearAnim.Brain> BEARS = new HashMap<>();
     private static List<Look.Cube> cubes(float[][] l) { List<Look.Cube> o = new ArrayList<>(l.length); for (float[] b : l) o.add(new Look.Cube(b[0], b[1], b[2], b[3], b[4], b[5], BearAnim.color(b))); return o; }
-    private static final List<Look.Cube> B_HEAD = cubes(BearAnim.HEAD_B), B_BODY = cubes(BearAnim.BODY_B), B_RUP = cubes(BearAnim.RARM_UP), B_RLO = cubes(BearAnim.RARM_LO),
-        B_LUP = cubes(BearAnim.LARM_UP), B_LLO = cubes(BearAnim.LARM_LO), B_RLEG = cubes(BearAnim.RLEG_B), B_LLEG = cubes(BearAnim.LLEG_B),
-        B_LIDS = cubes(BearAnim.LIDS), B_MOUTH = cubes(BearAnim.MOUTH_B), B_POUCH = cubes(BearAnim.POUCH_C);
+    /** Cajas de cada pelaje (0 pardo, 1 panda, 2 polar): se arman una vez y se guardan. */
+    private static final class BearSet {
+        final List<Look.Cube> head, body, rup, rlo, lup, llo, rleg, lleg, lids, mouth, pouch;
+        BearSet(int k) {
+            head = cubes(BearAnim.skin(BearAnim.HEAD_B, k, BearAnim.HEADP)); body = cubes(BearAnim.skin(BearAnim.BODY_B, k, BearAnim.BODYP));
+            rup = cubes(BearAnim.skin(BearAnim.RARM_UP, k, BearAnim.ARMP)); rlo = cubes(BearAnim.skin(BearAnim.RARM_LO, k, BearAnim.ARMP));
+            lup = cubes(BearAnim.skin(BearAnim.LARM_UP, k, BearAnim.ARMP)); llo = cubes(BearAnim.skin(BearAnim.LARM_LO, k, BearAnim.ARMP));
+            rleg = cubes(BearAnim.skin(BearAnim.RLEG_B, k, BearAnim.LEGP)); lleg = cubes(BearAnim.skin(BearAnim.LLEG_B, k, BearAnim.LEGP));
+            lids = cubes(BearAnim.skin(BearAnim.LIDS, k, BearAnim.LIDSP)); mouth = cubes(BearAnim.MOUTH_B); pouch = cubes(BearAnim.skin(BearAnim.POUCH_C, k, BearAnim.BODYP));
+        }
+    }
+    private static final BearSet[] SETS = new BearSet[3];
+    private static BearSet bearSet(int k) { k = Math.max(0, Math.min(2, k)); if (SETS[k] == null) SETS[k] = new BearSet(k); return SETS[k]; }
     // galleta: una lista por tamano (se guarda, no se crea en cada cuadro)
     private static final Map<Integer, List<Look.Cube>> COOKIES = new HashMap<>();
-    private static List<Look.Cube> cookieCubes(float k) {
-        int key = Math.round(k * 50);
-        return COOKIES.computeIfAbsent(key, q -> { float[][] t = new float[8][]; int n = BearAnim.cookie(q / 50f, t); List<Look.Cube> o = new ArrayList<>(n); for (int i = 0; i < n; i++) o.add(new Look.Cube(t[i][0], t[i][1], t[i][2], t[i][3], t[i][4], t[i][5], BearAnim.color(t[i]))); return o; });
+    private static List<Look.Cube> cookieCubes(int kind, float k) {
+        int key = kind * 1000 + Math.round(k * 50);
+        return COOKIES.computeIfAbsent(key, q -> { float[][] t = new float[8][]; int n = BearAnim.food(q / 1000, (q % 1000) / 50f, t); List<Look.Cube> o = new ArrayList<>(n); for (int i = 0; i < n; i++) o.add(new Look.Cube(t[i][0], t[i][1], t[i][2], t[i][3], t[i][4], t[i][5], BearAnim.color(t[i]))); return o; });
     }
 
     /** Dibuja el Brown Bear de p en su hombro derecho (todo con la textura blanca y colores, como los cosmeticos). */
-    static void drawBear(PlayerEntityModel model, MatrixStack m, AbstractClientPlayerEntity p, CosmeticsRender.Sink color) {
+    static void drawBear(PlayerEntityModel model, MatrixStack m, AbstractClientPlayerEntity p, CosmeticsRender.Sink color, int kind) {
+        BearSet S = bearSet(kind);
         BearAnim.Brain b = BEARS.computeIfAbsent(p.getUuid(), u -> new BearAnim.Brain(u.getMostSignificantBits()));
         input(p);
         BearAnim.update(b, IN, System.nanoTime() / 1.0e9, POSE);
@@ -123,18 +134,18 @@ public final class MiniMe {
         m.scale(0.42f, 0.42f, 0.42f);
         m.translate(0f, -12f / 16f, 0f);
         m.push(); part(m, 0f, 0f, 0f, o.a[MiniAnim.HEAD]);
-        color.part(m, B_HEAD, 0f, 24f);
-        if (o.lids) color.part(m, B_LIDS, 0f, 24f);
-        if (o.mouth) color.part(m, B_MOUTH, 0f, 24f);
+        color.part(m, S.head, 0f, 24f);
+        if (o.lids) color.part(m, S.lids, 0f, 24f);
+        if (o.mouth) color.part(m, S.mouth, 0f, 24f);
         m.pop();
         m.push(); part(m, 0f, 0f, 0f, o.a[MiniAnim.BODY]);
-        color.part(m, B_BODY, 0f, 24f);
-        if (o.pouch) color.part(m, B_POUCH, 0f, 24f);
+        color.part(m, S.body, 0f, 24f);
+        if (o.pouch) color.part(m, S.pouch, 0f, 24f);
         m.pop();
-        bearArm(m, color, -5f, -1f, B_RUP, B_RLO, o.a[MiniAnim.RARM], o.a[MiniAnim.RFORE], 5f, o.cookie > 0.02f ? cookieCubes(o.cookie) : null);
-        bearArm(m, color, 5f, 1f, B_LUP, B_LLO, o.a[MiniAnim.LARM], o.a[MiniAnim.LFORE], -5f, null);
-        m.push(); part(m, -1.9f, 12f, 0f, o.a[MiniAnim.RLEG]); color.part(m, B_RLEG, 1.9f, 12f); m.pop();
-        m.push(); part(m, 1.9f, 12f, 0f, o.a[MiniAnim.LLEG]); color.part(m, B_LLEG, -1.9f, 12f); m.pop();
+        bearArm(m, color, -5f, -1f, S.rup, S.rlo, o.a[MiniAnim.RARM], o.a[MiniAnim.RFORE], 5f, o.cookie > 0.02f ? cookieCubes(kind, o.cookie) : null);
+        bearArm(m, color, 5f, 1f, S.lup, S.llo, o.a[MiniAnim.LARM], o.a[MiniAnim.LFORE], -5f, null);
+        m.push(); part(m, -1.9f, 12f, 0f, o.a[MiniAnim.RLEG]); color.part(m, S.rleg, 1.9f, 12f); m.pop();
+        m.push(); part(m, 1.9f, 12f, 0f, o.a[MiniAnim.LLEG]); color.part(m, S.lleg, -1.9f, 12f); m.pop();
         m.pop();
     }
 

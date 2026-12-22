@@ -264,7 +264,7 @@
     'shop.getCoins': ['Conseguir Bonth Coins', 'Get Bonth Coins', 'Obter Bonth Coins'],
     'shop.getCoinsSub': ['Recarga monedas y desbloquea lo que quieras. Las monedas no caducan.', 'Top up coins and unlock whatever you want. Coins never expire.', 'Recarregue moedas e libere o que quiser. As moedas não expiram.'],
     'shop.seePacks': ['Ver paquetes', 'See packs', 'Ver pacotes'],
-    'shop.c.featured': ['Destacado', 'Featured', 'Destaques'], 'shop.c.bundles': ['Packs', 'Bundles', 'Pacotes'], 'shop.c.capes': ['Capas', 'Cloaks', 'Capas'],
+    'shop.c.featured': ['Destacado', 'Featured', 'Destaques'], 'shop.c.bundles': ['Packs', 'Bundles', 'Pacotes'], 'shop.c.capes': ['Capas', 'Cloaks', 'Capas'], 'shop.c.countries': ['Países', 'Countries', 'Países'],
     'shop.c.hats': ['Sombreros', 'Headwear', 'Chapéus'], 'shop.c.back': ['Espalda', 'Back', 'Costas'], 'shop.c.pets': ['Mascotas', 'Pets', 'Mascotes'],
     'shop.c.auras': ['Compañeros', 'Companions', 'Companheiros'], 'shop.c.face': ['Rostro', 'Face', 'Rosto'], 'shop.c.shoes': ['Zapatos', 'Shoes', 'Sapatos'], 'shop.c.emotes': ['Emotes', 'Emotes', 'Emotes'],
     'shop.featured': ['DESTACADO', 'FEATURED', 'DESTAQUE'], 'shop.trending': ['Lo más popular', 'Trending', 'Em alta'],

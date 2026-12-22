@@ -138,19 +138,30 @@ public final class MiniMe {
     // ---------------------------------------------------------------- Brown Bear (osito de hombro: cajas de color, mismo esqueleto)
     private static final Map<UUID, BearAnim.Brain> BEARS = new HashMap<UUID, BearAnim.Brain>();
     private static List<Look.Cube> cubes(float[][] l) { List<Look.Cube> o = new ArrayList<Look.Cube>(l.length); for (float[] b : l) o.add(new Look.Cube(b[0], b[1], b[2], b[3], b[4], b[5], BearAnim.color(b), 0f, 0f, 0)); return o; }
-    private static final List<Look.Cube> B_HEAD = cubes(BearAnim.HEAD_B), B_BODY = cubes(BearAnim.BODY_B), B_RUP = cubes(BearAnim.RARM_UP), B_RLO = cubes(BearAnim.RARM_LO),
-        B_LUP = cubes(BearAnim.LARM_UP), B_LLO = cubes(BearAnim.LARM_LO), B_RLEG = cubes(BearAnim.RLEG_B), B_LLEG = cubes(BearAnim.LLEG_B),
-        B_LIDS = cubes(BearAnim.LIDS), B_MOUTH = cubes(BearAnim.MOUTH_B), B_POUCH = cubes(BearAnim.POUCH_C);
+    /** Cajas de cada pelaje (0 pardo, 1 panda, 2 polar): se arman una vez y se guardan. */
+    private static final class BearSet {
+        final List<Look.Cube> head, body, rup, rlo, lup, llo, rleg, lleg, lids, mouth, pouch;
+        BearSet(int k) {
+            head = cubes(BearAnim.skin(BearAnim.HEAD_B, k, BearAnim.HEADP)); body = cubes(BearAnim.skin(BearAnim.BODY_B, k, BearAnim.BODYP));
+            rup = cubes(BearAnim.skin(BearAnim.RARM_UP, k, BearAnim.ARMP)); rlo = cubes(BearAnim.skin(BearAnim.RARM_LO, k, BearAnim.ARMP));
+            lup = cubes(BearAnim.skin(BearAnim.LARM_UP, k, BearAnim.ARMP)); llo = cubes(BearAnim.skin(BearAnim.LARM_LO, k, BearAnim.ARMP));
+            rleg = cubes(BearAnim.skin(BearAnim.RLEG_B, k, BearAnim.LEGP)); lleg = cubes(BearAnim.skin(BearAnim.LLEG_B, k, BearAnim.LEGP));
+            lids = cubes(BearAnim.skin(BearAnim.LIDS, k, BearAnim.LIDSP)); mouth = cubes(BearAnim.MOUTH_B); pouch = cubes(BearAnim.skin(BearAnim.POUCH_C, k, BearAnim.BODYP));
+        }
+    }
+    private static final BearSet[] SETS = new BearSet[3];
+    private static BearSet bearSet(int k) { k = Math.max(0, Math.min(2, k)); if (SETS[k] == null) SETS[k] = new BearSet(k); return SETS[k]; }
     private static final Map<Integer, List<Look.Cube>> COOKIES = new HashMap<Integer, List<Look.Cube>>();
-    private static List<Look.Cube> cookieCubes(float k) {
-        int key = Math.round(k * 50);
+    private static List<Look.Cube> cookieCubes(int kind, float k) {
+        int key = kind * 1000 + Math.round(k * 50);
         List<Look.Cube> o = COOKIES.get(key);
-        if (o == null) { float[][] t = new float[8][]; int n = BearAnim.cookie(key / 50f, t); o = new ArrayList<Look.Cube>(n); for (int i = 0; i < n; i++) o.add(new Look.Cube(t[i][0], t[i][1], t[i][2], t[i][3], t[i][4], t[i][5], BearAnim.color(t[i]), 0f, 0f, 0)); COOKIES.put(key, o); }
+        if (o == null) { float[][] t = new float[8][]; int n = BearAnim.food(key / 1000, (key % 1000) / 50f, t); o = new ArrayList<Look.Cube>(n); for (int i = 0; i < n; i++) o.add(new Look.Cube(t[i][0], t[i][1], t[i][2], t[i][3], t[i][4], t[i][5], BearAnim.color(t[i]), 0f, 0f, 0)); COOKIES.put(key, o); }
         return o;
     }
 
     /** Brown Bear en el hombro derecho (cajas de color, como los demas cosmeticos). */
-    static void drawBear(ModelPlayer model, AbstractClientPlayer p) {
+    static void drawBear(ModelPlayer model, AbstractClientPlayer p, int kind) {
+        BearSet S = bearSet(kind);
         if (++calls % 3000 == 0) prune(Minecraft.getMinecraft());
         BearAnim.Brain b = BEARS.get(p.getUniqueID());
         if (b == null) { b = new BearAnim.Brain(p.getUniqueID().getMostSignificantBits()); BEARS.put(p.getUniqueID(), b); }
@@ -166,18 +177,18 @@ public final class MiniMe {
         GlStateManager.translate(0f, -12f / 16f, 0f);
         GlStateManager.disableCull();
         GlStateManager.pushMatrix(); post(o.a[MiniAnim.HEAD], 0f, 0f);
-        CosmeticsRender.boxes(B_HEAD, 0f, 24f);
-        if (o.lids) CosmeticsRender.boxes(B_LIDS, 0f, 24f);
-        if (o.mouth) CosmeticsRender.boxes(B_MOUTH, 0f, 24f);
+        CosmeticsRender.boxes(S.head, 0f, 24f);
+        if (o.lids) CosmeticsRender.boxes(S.lids, 0f, 24f);
+        if (o.mouth) CosmeticsRender.boxes(S.mouth, 0f, 24f);
         GlStateManager.popMatrix();
         GlStateManager.pushMatrix(); post(o.a[MiniAnim.BODY], 0f, 0f);
-        CosmeticsRender.boxes(B_BODY, 0f, 24f);
-        if (o.pouch) CosmeticsRender.boxes(B_POUCH, 0f, 24f);
+        CosmeticsRender.boxes(S.body, 0f, 24f);
+        if (o.pouch) CosmeticsRender.boxes(S.pouch, 0f, 24f);
         GlStateManager.popMatrix();
-        bearArm(-5f, -1f, B_RUP, B_RLO, o.a[MiniAnim.RARM], o.a[MiniAnim.RFORE], 5f, o.cookie > 0.02f ? cookieCubes(o.cookie) : null);
-        bearArm(5f, 1f, B_LUP, B_LLO, o.a[MiniAnim.LARM], o.a[MiniAnim.LFORE], -5f, null);
-        GlStateManager.pushMatrix(); GlStateManager.translate(-1.9f / 16f, 12f / 16f, 0f); rot(o.a[MiniAnim.RLEG]); CosmeticsRender.boxes(B_RLEG, 1.9f, 12f); GlStateManager.popMatrix();
-        GlStateManager.pushMatrix(); GlStateManager.translate(1.9f / 16f, 12f / 16f, 0f); rot(o.a[MiniAnim.LLEG]); CosmeticsRender.boxes(B_LLEG, -1.9f, 12f); GlStateManager.popMatrix();
+        bearArm(-5f, -1f, S.rup, S.rlo, o.a[MiniAnim.RARM], o.a[MiniAnim.RFORE], 5f, o.cookie > 0.02f ? cookieCubes(kind, o.cookie) : null);
+        bearArm(5f, 1f, S.lup, S.llo, o.a[MiniAnim.LARM], o.a[MiniAnim.LFORE], -5f, null);
+        GlStateManager.pushMatrix(); GlStateManager.translate(-1.9f / 16f, 12f / 16f, 0f); rot(o.a[MiniAnim.RLEG]); CosmeticsRender.boxes(S.rleg, 1.9f, 12f); GlStateManager.popMatrix();
+        GlStateManager.pushMatrix(); GlStateManager.translate(1.9f / 16f, 12f / 16f, 0f); rot(o.a[MiniAnim.LLEG]); CosmeticsRender.boxes(S.lleg, -1.9f, 12f); GlStateManager.popMatrix();
         GlStateManager.enableCull();
         GlStateManager.popMatrix();
     }

@@ -70,7 +70,7 @@
   const CAPE_IMG = new Map(), PENDING = [];
   function capeImg(spec) {
     const [name, fr, ms] = String(spec).split(':');
-    if (name === 'minime' || name === 'brownbear') return null; // marca del Mini-Me / Brown Bear, no es una imagen
+    if (name === 'minime' || /^(brown|panda|polar)bear$/.test(name)) return null; // marca del Mini-Me / Brown Bear, no es una imagen
     if (!/^[a-z0-9-]{1,40}$/.test(name)) return null;
     let e = CAPE_IMG.get(name);
     if (!e) {
@@ -236,12 +236,24 @@
     for (const [name, d] of MINI_SHOW) { if (x < d) return MINI_SC[name](x); x -= d; }
     return MINI_SC.sit(0);
   }
-  const isMiniMark = c => typeof c.img === 'string' && (c.img.startsWith('minime:') || c.img.startsWith('brownbear:'));
-  const isBearMark = c => typeof c.img === 'string' && c.img.startsWith('brownbear:');
+  const isMiniMark = c => typeof c.img === 'string' && (c.img.startsWith('minime:') || /^(brown|panda|polar)bear:/.test(c.img));
+  const BEAR_MARKS = { brownbear: 'brown', pandabear: 'panda', polarbear: 'polar' };
+  const bearOf = c => typeof c.img === 'string' ? BEAR_MARKS[c.img.split(':')[0]] : undefined;
+  const isBearMark = c => !!bearOf(c);
   // ---------------- Brown Bear: osito de hombro (mismo esqueleto que el Mini-Me, cajas de color). El mod tiene la misma pose (BearAnim).
   const BEAR_IK = {"pouch_R":[[-59.2,-2.4,0.4],[-45.7,-107.3,0]],"mouth_R":[[-90.0,-23.2,32.8],[-56.3,-8.9,0]],"mouth_R2":[[-91.1,-24.4,32.9],[-55.5,-9.0,0]],"wave_a":[[-151.6,15.2,-15.6],[-28.8,12.8,0]],"wave_b":[[-150.6,18.5,-22.4],[-28.6,14.8,0]],"pat_L":[[1.4,-43.5,-98.5],[-100.5,-35.3,0]],"pat_L2":[[1.8,-43.9,-98.2],[-103.8,-34.9,0]],"rest_R":[[-23.1,4.5,-7.5],[-1.8,-15.6,0]],"rest_L":[[-8.6,51.2,-18.1],[-36.7,-12.4,0]],"up_R":[[-169.2,7.1,-7.5],[-10.1,-24.8,0]],"up_L":[[-168.3,-7.3,7.8],[-11.7,24.1,0]]};
-  function bearScenes(IK) {
-  const FUR = '#8b5a33', FUR2 = '#6f4526', FUR3 = '#9c6a40', TAN = '#d8b184', TAN2 = '#bf956a', LIP = '#a77b50', DARK = '#21150f', PAD = '#3a271d', WHITE = '#ffffff';
+  // Pelajes del oso de hombro: pardo (Brown Bear), panda y polar. Mismo modelo y animaciones, solo cambian los colores.
+  const BEAR_PAL = {
+    brown: {},
+    panda: { HEADC: '#f3f2ee', FUR3: '#ffffff', BODYC: '#f3f2ee', BODY3: '#17171b', ARMC: '#17171b', LEGC: '#17171b', FUR2: '#0f0f12', EARC: '#17171b', EARIN: '#2c2c33',
+      TAN: '#ffffff', TAN2: '#e4e4e0', LIP: '#cfcfca', PAD: '#3a3a42', TAILC: '#f3f2ee', CHEEK: '#f0b9b9', PATCH: '#17171b', DARK: '#0b0b0d', FOOD: 'bamboo', POUCHC: '#6fae3c' },
+    polar: { HEADC: '#f1ede3', FUR3: '#faf8f2', BODYC: '#f1ede3', BODY3: '#faf8f2', ARMC: '#f1ede3', LEGC: '#f1ede3', FUR2: '#dcd6c8', EARC: '#f1ede3', EARIN: '#e6cfc8',
+      TAN: '#fffdf8', TAN2: '#e8e2d4', LIP: '#d6cfbf', PAD: '#4a4a52', TAILC: '#dcd6c8', CHEEK: '#f2c4bd', DARK: '#141416', FOOD: 'fish', POUCHC: '#8fb4d2' }
+  };
+  function bearScenes(IK, pal = {}) {
+  const C = { HEADC: '#8b5a33', BODYC: '#8b5a33', BODY3: '#9c6a40', ARMC: '#8b5a33', LEGC: '#8b5a33', EARC: '#8b5a33', EARIN: '#bf956a', TAILC: '#6f4526', CHEEK: '#c98a7a', PATCH: null,
+    FUR2: '#6f4526', FUR3: '#9c6a40', TAN: '#d8b184', TAN2: '#bf956a', LIP: '#a77b50', DARK: '#21150f', PAD: '#3a271d', ...pal };
+  const FUR = C.HEADC, FUR2 = C.FUR2, FUR3 = C.FUR3, TAN = C.TAN, TAN2 = C.TAN2, LIP = C.LIP, DARK = C.DARK, PAD = C.PAD, WHITE = '#ffffff';
   const CK = '#c98a45', CK2 = '#b07436', CHIP = '#4a2a18';
   const B = (part, f, t, color) => ({ part, from: f, to: t, color });
   const mir = b => ({ ...b, part: b.part.replace('Right', 'Left'), from: [-b.to[0], b.from[1], b.from[2]], to: [-b.from[0], b.to[1], b.to[2]] });
@@ -253,26 +265,40 @@
     B('Head', [-0.9, 24.8, -5.32], [0.9, 25.8, -4.95], DARK), B('Head', [-0.15, 24.1, -5.06], [0.15, 24.8, -5.0], DARK),           // nariz y raya
     B('Head', [-0.9, 23.7, -5.06], [0.9, 23.95, -5.0], DARK),                                                                  // boca cerrada
     ...sym([
-      B('RightHead', [2.4, 29, -1], [4.4, 31.3, 0.7], FUR), B('RightHead', [2.85, 29.4, -1.12], [3.95, 30.8, -0.99], TAN2),     // orejas
+      B('RightHead', [2.4, 29, -1], [4.4, 31.3, 0.7], C.EARC), B('RightHead', [2.85, 29.4, -1.12], [3.95, 30.8, -0.99], C.EARIN), // orejas
+      ...(C.PATCH ? [B('RightHead', [0.7, 25.6, -3.68], [2.9, 28.0, -3.6], C.PATCH)] : []),                                     // manchas del panda
       B('RightHead', [1.2, 26.2, -3.72], [2.4, 27.6, -3.56], DARK), B('RightHead', [1.3, 27.0, -3.78], [1.7, 27.4, -3.71], WHITE), // ojos con brillo
-      B('RightHead', [0.9, 25.4, -3.66], [2.6, 25.9, -3.56], '#c98a7a')                                                         // mejillas
+      B('RightHead', [0.9, 25.4, -3.66], [2.6, 25.9, -3.56], C.CHEEK)                                                         // mejillas
     ]).map(b => ({ ...b, part: 'Head' }))
   ];
   const BODY = [
-    B('Body', [-4.5, 11, -3.2], [4.5, 22.5, 2.8], FUR), B('Body', [-4, 22.3, -2.8], [4, 23, 2.4], FUR3),
+    B('Body', [-4.5, 11, -3.2], [4.5, 22.5, 2.8], C.BODYC), B('Body', [-4, 22.3, -2.8], [4, 23, 2.4], C.BODY3),
     B('Body', [-3.4, 11.5, -3.7], [3.4, 20.5, -3.2], TAN), B('Body', [-2.6, 12.5, -4.0], [2.6, 19, -3.7], TAN),                  // panza
     B('Body', [-2.2, 13.2, -4.4], [2.2, 16.4, -4.0], TAN2), B('Body', [-2.3, 16.3, -4.55], [2.3, 16.8, -4.0], LIP),              // bolsita
-    B('Body', [-0.8, 11.5, 2.8], [0.8, 13, 3.6], FUR2)                                                                         // colita
+    B('Body', [-0.8, 11.5, 2.8], [0.8, 13, 3.6], C.TAILC)                                                                         // colita
   ];
-  const ARM = sym([B('RightArm', [4.3, 14.2, -1.6], [7.1, 21.8, 1.6], FUR), B('RightArm', [4.4, 13.4, -1.5], [7.0, 14.4, 1.5], FUR2), B('RightArm', [4.9, 13.3, -1.0], [6.5, 13.42, 1.0], PAD)]);
-  const LEG = sym([B('RightLeg', [0.1, 6.2, -2.2], [3.9, 12, 2.2], FUR), B('RightLeg', [0.2, 5, -2.2], [3.8, 6.4, 2.2], FUR2),
+  const ARM = sym([B('RightArm', [4.3, 14.2, -1.6], [7.1, 21.8, 1.6], C.ARMC), B('RightArm', [4.4, 13.4, -1.5], [7.0, 14.4, 1.5], FUR2), B('RightArm', [4.9, 13.3, -1.0], [6.5, 13.42, 1.0], PAD)]);
+  const LEG = sym([B('RightLeg', [0.1, 6.2, -2.2], [3.9, 12, 2.2], C.LEGC), B('RightLeg', [0.2, 5, -2.2], [3.8, 6.4, 2.2], FUR2),
     B('RightLeg', [0.7, 4.88, -1.0], [3.3, 5.0, 1.5], PAD), B('RightLeg', [0.5, 4.88, -2.0], [1.3, 5.0, -1.4], PAD), B('RightLeg', [1.6, 4.88, -2.1], [2.4, 5.0, -1.5], PAD), B('RightLeg', [2.7, 4.88, -2.0], [3.5, 5.0, -1.4], PAD)]);
   const MODEL = [...HEAD, ...BODY, ...ARM, ...LEG];
-  const LIDS = sym([B('RightHead', [1.1, 26.1, -3.8], [2.5, 27.7, -3.73], FUR)]).map(b => ({ ...b, part: 'Head' }));
+  const LIDS = sym([B('RightHead', [1.1, 26.1, -3.8], [2.5, 27.7, -3.73], C.PATCH || FUR)]).map(b => ({ ...b, part: 'Head' }));
   const MOUTH = [B('Head', [-0.8, 23.25, -5.07], [0.8, 23.95, -5.0], '#3a1414')];
-  const POUCH_COOKIE = [B('Body', [-0.9, 16.5, -4.35], [0.7, 17.1, -4.1], CK)];
-  const cookie = (k) => { // galleta en la mano derecha; k = cuanto queda (1 entera .. 0)
+  const POUCH_COOKIE = [B('Body', [-0.9, 16.5, -4.35], [0.7, 17.1, -4.1], C.POUCHC || CK)];
+  const cookie = (k) => { // galleta en la mano derecha; k = cuanto queda (1 entera .. 0). El panda come bambu y el polar un pescado.
     if (k <= 0.02) return [];
+    if (C.FOOD === 'bamboo') { // tallo verde con nudos y una hoja arriba: se va acortando
+      const x0 = 5.0, y0 = 10.6, L = 5.6 * k, out = [B('RightArm', [x0, y0, -2.25], [x0 + 0.8, y0 + L, -1.45], '#6fae3c')];
+      for (let y = y0 + 1.4; y < y0 + L - 0.2; y += 1.6) out.push(B('RightArm', [x0 - 0.06, y, -2.31], [x0 + 0.86, y + 0.22, -1.39], '#4e8a2a'));
+      if (k > 0.55) out.push(B('RightArm', [x0 + 0.8, y0 + L - 1.2, -1.95], [x0 + 2.0, y0 + L - 0.7, -1.75], '#8bcb52'));
+      return out;
+    }
+    if (C.FOOD === 'fish') { // pescado plateado agarrado del medio: se come desde la cabeza, la cola queda al final
+      const x0 = 4.2, w = 2.2 * k, out = [];
+      if (w > 0.15) out.push(B('RightArm', [x0 + 2.2 - w, 12.0, -2.2], [x0 + 2.2, 13.4, -1.5], '#8fb4d2'), B('RightArm', [x0 + 2.2 - w, 12.0, -2.24], [x0 + 2.2, 12.35, -1.46], '#d9e6ef'));
+      if (k > 0.85) out.push(B('RightArm', [x0 + 0.3, 12.85, -2.26], [x0 + 0.6, 13.15, -2.2], '#141416'));
+      out.push(B('RightArm', [x0 + 2.2, 11.6, -2.0], [x0 + 2.9, 13.8, -1.7], '#5c84a6'));
+      return out;
+    }
     const w = 2.3 * k, x0 = 4.6, out = [B('RightArm', [x0, 11.6, -2.1], [x0 + w, 13.9, -1.6], CK), B('RightArm', [x0 + 0.1, 11.7, -1.6], [x0 + w - 0.1, 13.8, -1.45], CK2)];
     for (const [cx, cy] of [[0.4, 13.2], [1.3, 12.3], [0.9, 13.4], [1.8, 13.0], [0.5, 12.2]]) if (cx < w - 0.2) out.push(B('RightArm', [x0 + cx, cy, -2.16], [x0 + cx + 0.35, cy + 0.35, -2.08], CHIP));
     return out;
@@ -364,9 +390,9 @@
 }
   const BEAR_SHOW = [['idle', 3], ['waving', 4.3], ['cookie', 10.6], ['curious', 4.6], ['pat', 4.2]];
   const BEAR_TOTAL = BEAR_SHOW.reduce((a, s) => a + s[1], 0);
-  let BEAR = null;
-  function bearAuto(t) {
-    if (!BEAR) BEAR = bearScenes(BEAR_IK).SC;
+  const BEARS = {};
+  function bearAuto(t, kind = 'brown') {
+    const BEAR = BEARS[kind] ||= bearScenes(BEAR_IK, BEAR_PAL[kind] || {}).SC;
     let x = ((t % BEAR_TOTAL) + BEAR_TOTAL) % BEAR_TOTAL;
     for (const [name, d] of BEAR_SHOW) { if (x < d) return BEAR[name](x); x -= d; }
     return BEAR.idle(0);
@@ -399,8 +425,9 @@
       const pose = emotePose(this.emote, t) || {};
       const S = SK || DEF;
       // Mini-Me: copia de la skin del jugador (35-40%) sentada en el hombro derecho; this.mini(t) da su pose
-      const wantBear = this.items.some(i => i.bear || (i.cubes || []).some(isBearMark)), wantMini = !wantBear && this.items.some(i => i.mini || (i.cubes || []).some(isMiniMark));
-      const MI = S && (this.mini || wantMini || wantBear) ? (this.mini ? this.mini(t) : wantBear ? bearAuto(t) : miniAuto(t, S)) : null;
+      const bearIt = this.items.find(i => i.bear || (i.cubes || []).some(isBearMark)), wantBear = !!bearIt,
+        bearKind = bearIt ? (typeof bearIt.bear === 'string' ? bearIt.bear : (bearIt.cubes || []).map(bearOf).find(Boolean) || 'brown') : null, wantMini = !wantBear && this.items.some(i => i.mini || (i.cubes || []).some(isMiniMark));
+      const MI = S && (this.mini || wantMini || wantBear) ? (this.mini ? this.mini(t) : wantBear ? bearAuto(t, bearKind) : miniAuto(t, S)) : null;
       const miniBoxes = MI ? [...(MI.model ? MI.model.flatMap(b => halves({ ...b, mini: 1 }).map(h => ({ ...h, mini: 1 }))) : S.man.map(b => ({ ...b, mini: 1 }))), ...(MI.props || []).flatMap(q => halves({ ...q, mini: 1 }).map(h => ({ ...h, mini: 1 })))] : [];
       // los cubos de los cosmeticos se preparan una vez (no en cada cuadro): solo cambian si cambian los cosmeticos o la skin
       if (this._ik !== this.items || this._iS !== S) { this._ik = this.items; this._iS = S; this._ib = this.items.flatMap(i => (i.cubes || []).filter(q => !isMiniMark(q)).flatMap(q => i.slot === 'cape' ? [{ ...slimFit(q), cl: 1 }] : (q.poly ? [q] : halves(slimFit(q))))); }

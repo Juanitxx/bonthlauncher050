@@ -1,7 +1,7 @@
 // Bonth Client — la tienda (catalogo, precios, tarjetas, ventana de detalle y compra). La usan la portada, la tienda y la cuenta.
 (() => {
   const { t, el, fmt, coinSvg, api, toast, modal, RAW } = Site;
-  const SLOT = { cape: ['Capas', 'Capes', 'Capas'], hat: ['Cabeza', 'Head', 'Cabeça'], face: ['Rostro', 'Face', 'Rosto'], back: ['Espalda', 'Back', 'Costas'], gloves: ['Guantes', 'Gloves', 'Luvas'], shoes: ['Zapatos', 'Shoes', 'Sapatos'], aura: ['Compañeros', 'Companions', 'Companheiros'] };
+  const SLOT = { cape: ['Capas', 'Capes', 'Capas'], hat: ['Cabeza', 'Head', 'Cabeça'], face: ['Rostro', 'Face', 'Rosto'], back: ['Espalda', 'Back', 'Costas'], gloves: ['Guantes', 'Gloves', 'Luvas'], shoes: ['Zapatos', 'Shoes', 'Sapatos'], aura: ['Compañeros', 'Companions', 'Companheiros'], emote: ['Emotes', 'Emotes', 'Emotes'], country: ['Países', 'Countries', 'Países'] };
   const T = {
     free: ['Gratis', 'Free', 'Grátis'], bundle: ['Pack', 'Bundle', 'Pacote'], items: n => [`${n} cosméticos`, `${n} cosmetics`, `${n} cosméticos`],
     animated: ['Animada', 'Animated', 'Animada'], incl: ['Incluye', 'Includes', 'Inclui'], save: ['Ahorras', 'You save', 'Economize'],
@@ -20,6 +20,7 @@
     err: ['No se pudo comprar: {0}', "Couldn't buy: {0}", 'Não foi possível comprar: {0}'],
     or: ['o', 'or', 'ou'], released: ['Lanzado:', 'Released:', 'Lançado:'],
     dCape: ['Esta capa se ve en tu personaje dentro del juego, en todas las versiones de Bonth Client, y la ven los demás jugadores que usan Bonth Client.', 'This cloak shows on your character in game, in every Bonth Client version, and other Bonth Client players can see it.', 'Esta capa aparece no seu personagem no jogo, em todas as versões do Bonth Client, e os outros jogadores do Bonth Client podem vê-la.'],
+    dEmote: ['Este emote lo haces dentro del juego desde la rueda de emotes, y lo ven los demás jugadores que usan Bonth Client.', 'Play this emote in game from the emote wheel. Other Bonth Client players can see it.', 'Faça este emote no jogo pela roda de emotes. Os outros jogadores do Bonth Client podem vê-lo.'],
     dItem: ['Este cosmético se ve en tu personaje dentro del juego y lo ven los demás jugadores que usan Bonth Client.', 'This cosmetic shows on your character in game and other Bonth Client players can see it.', 'Este cosmético aparece no seu personagem no jogo e os outros jogadores do Bonth Client podem vê-lo.'],
     dBundle: ['Pack de cosméticos, más barato que comprarlos por separado.', 'Cosmetics bundle, cheaper than buying them one by one.', 'Pacote de cosméticos, mais barato do que comprar separado.'],
     partial: ['Ya tienes {0} de {1}: solo pagas lo que te falta.', 'You already own {0} of {1}: you only pay for the rest.', 'Você já tem {0} de {1}: paga só o que falta.'], loginOwned: ['Inicia sesión para ver si ya lo tienes (así no lo compras dos veces).', "Sign in to see if you already own it (so you don't buy it twice).", 'Entre para ver se você já tem (assim não compra duas vezes).'],
@@ -45,19 +46,24 @@
       const live = id => !(s.expira && s.expira[id] && Date.now() >= Date.parse(s.expira[id]));
       s.bundles = (s.bundles || []).filter(b => live(b.id) && (b.items || []).length); s.sections = (s.sections || []).filter(x => live(x.id)); s.featured = (s.featured || []).filter(live);
       s.items = Object.fromEntries(Object.entries(s.items || {}).filter(([id]) => !id.startsWith('_') && c.items.some(i => i.id === id)));
+      s.emotes = Object.fromEntries(Object.entries(s.emotes || {}).filter(([id]) => !id.startsWith('_') && (c.emotes || []).some(e => e.id === id)));
+      for (const it of c.items) if (/(^|-)pais(-|$)/.test(it.id)) it.group = 'country'; // lo de paises va en su propio apartado
       CAT = c; ST = s; return { CAT, ST };
     });
     return ready;
   }
+  const emoteX = e => ({ id: e.id, slot: 'emote', name: e.name, tr: e.tr, cubes: e.prop || [], emote: e });
   const itemById = id => CAT.items.find(i => i.id === id);
   const nameOf = o => o.kind === 'b' ? (o.b['name_' + I18N.lang] || o.b.name) : TN(o.x.name, o.x.tr);
   function entry(id) {
     const b = ST.bundles.find(x => x.id === id);
     if (b) { const items = (b.items || []).map(itemById).filter(Boolean); return { kind: 'b', id, b, price: b.price, items, worth: items.map(i => ST.items[i.id] || 0).reduce((a, c) => a + c, 0) }; }
     const x = itemById(id); if (x && ST.items[id] !== undefined) return { kind: 'i', id, x, price: ST.items[id] };
+    // Emotes: van como un cosmetico mas (slot "emote"); el muneco los baila en la miniatura y en la pagina
+    const e = (CAT.emotes || []).find(q => q.id === id); if (e && ST.emotes && ST.emotes[id] !== undefined) return { kind: 'i', id, x: emoteX(e), price: ST.emotes[id] };
     return null;
   }
-  const owned = o => { const me = Site.me; if (!me || !me.items) return false; return o.kind === 'b' ? o.items.every(i => me.items.includes(i.id)) : me.items.includes(o.id); };
+  const owned = o => { const me = Site.me; if (!me || !me.items) return false; return o.kind === 'b' ? o.items.every(i => me.items.includes(i.id)) : o.x.emote ? (me.emotes || []).includes(o.id) : me.items.includes(o.id); };
   const payPrice = p => { const me = Site.me; return me && me.discount && p > 0 ? Math.ceil(p * (1 - me.discount)) : p; };
   /** Pack del que ya tienes una parte: pagas solo lo que te falta (el servidor cobra lo mismo), asi nadie compra doble. */
   const rest = o => {
@@ -79,10 +85,10 @@
   const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); queue.push(e.target); } pump(); }, { rootMargin: '300px' });
   function pump() { if (busy || !queue.length) return; busy = true; const go = () => { const img = queue.shift(); try { img.src = img._make(); } catch {} busy = false; if (queue.length) setTimeout(pump, 0); }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 120 }) : setTimeout(go, 0); }
   const lazyImg = make => { const i = el('img', { alt: '' }); i._make = make; i.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; io.observe(i); return i; };
-  const thumbOf = (x, size = 220) => lazyImg(() => thumb3d(x, size));
+  const thumbOf = (x, size = 220) => x.emote && window.emoteThumb ? el('div', { className: 'lightSq' }, lazyImg(() => window.emoteThumb(x.emote, size, size))) : lazyImg(() => thumb3d(x, size));
   // capas: solas, de pie y en diagonal sobre un cuadro claro (como en Lunar)
   const capeOf = (x, size = 220) => el('div', { className: 'lightSq' }, lazyImg(() => (window.capeThumb3d || thumb3d)(x, size)));
-  const kindOf = o => o.kind === 'b' ? tt('bundle') + ' · ' + tt('items', o.items.length) : t(SLOT[o.x.slot] || ['']);
+  const kindOf = o => o.kind === 'b' ? tt('bundle') + ' · ' + tt('items', o.items.length) : t(SLOT[o.x.group || o.x.slot] || ['']);
 
   function card(o) {
     if (!o) return null;
@@ -99,8 +105,8 @@
     const items = o ? (o.kind === 'b' ? o.items : [o.x]) : [];
     const back = items.length === 1 && (items[0].slot === 'cape' || items[0].slot === 'back');
     const v = new Viewer(cv, { interactive: true, ss: 1.5, yaw: back ? 3.64 : 0.5, focus: { cy: 18, size: 46 }, ...extra });
-    const aura = items.find(i => i.particle);
-    v.set({ items, aura: aura ? aura.color : null }); v.start(); return v;
+    const aura = items.find(i => i.particle), em = items.length === 1 && items[0].emote;
+    v.set({ items, aura: aura ? aura.color : null, emote: em || null }); v.start(); return v;
   }
 
   function open(o) {
@@ -130,11 +136,11 @@
       if (o.price > 0) action = el('div', { className: 'row buyRow' }, action, el('button', { className: 'btn soft', textContent: tt('gift'), title: tt('giftTo'), onclick: () => { if (Site.needLogin(paint)) gift(o); } }));
       const rel = ST.released && ST.released[o.id];
       side.replaceChildren(...[
-        el('span', { className: 'tag', textContent: o.kind === 'b' ? tt('bundle') : t(SLOT[o.x.slot] || ['']) }), el('h3', { textContent: nameOf(o) }),
+        el('span', { className: 'tag', textContent: o.kind === 'b' ? tt('bundle') : t(SLOT[o.x.group || o.x.slot] || ['']) }), el('h3', { textContent: nameOf(o) }),
         have ? el('span', { className: 'price big owned', textContent: '✓ ' + tt('owned') }) : o.price > 0 ? el('div', { className: 'usdLine' }, el('b', { textContent: usd(pay) }), ' ' + tt('or') + ' ', priceEl(r.price, r.have ? o.price : o.worth, true)) : priceEl(o.price, o.worth, true),
         r.have && !have ? el('div', { className: 'partialNote' }, '✓ ' + tt('partial', r.have, r.total)) : null,
         rel ? el('div', { className: 'hint' }, '📅 ' + tt('released') + ' ', el('b', { textContent: new Date(rel).toLocaleDateString(I18N.lang === 'en' ? 'en-US' : I18N.lang === 'pt' ? 'pt-BR' : 'es-ES', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) })) : null,
-        el('p', { className: 'muted', textContent: o.kind === 'b' ? tt('dBundle') : o.x.slot === 'cape' ? tt('dCape') : tt('dItem') }),
+        el('p', { className: 'muted', textContent: o.kind === 'b' ? tt('dBundle') : o.x.slot === 'cape' ? tt('dCape') : o.x.emote ? tt('dEmote') : tt('dItem') }),
         pay < r.price ? el('span', { className: 'hint', textContent: tt('plusPrice') }) : r.have ? null : o.kind === 'b' && o.worth > o.price ? el('span', { className: 'hint', textContent: tt('save') + ' ' + fmt(o.worth - o.price) + ' Bonth Coins' }) : null,
         o.kind === 'b' ? el('div', {}, el('div', { className: 'hint', textContent: tt('incl') }), el('div', { className: 'inc' }, o.items.map(x => { const got = me && me.items && me.items.includes(x.id); return el('div', { className: got ? 'got' : '', title: got ? tt('owned') : '' }, thumbOf(x, 120), (got ? '✓ ' : '') + TN(x.name, x.tr)); }))) : null,
         me ? el('div', { className: 'balance' }, coinSvg(), tt('have') + ' ' + fmt(me.coins)) : el('span', { className: 'hint', textContent: '🔒 ' + tt('loginOwned') }),

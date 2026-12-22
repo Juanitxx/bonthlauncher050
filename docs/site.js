@@ -117,6 +117,13 @@
   const fmt = n => Number(n || 0).toLocaleString(I18N.lang);
   const coinSvg = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'coin'); s.innerHTML = '<circle cx="12" cy="12" r="11" fill="#f2b53a"/><circle cx="12" cy="12" r="8.3" fill="#ffd96a" stroke="#d99a22" stroke-width="1.2"/><text x="12" y="16.3" text-anchor="middle" font-size="11" font-weight="900" fill="#a5650f" font-family="Segoe UI,Arial">B</text>'; return s; };
   const head = (name, size = 64) => `https://mc-heads.net/avatar/${encodeURIComponent(name)}/${size}`;
+  // Si mc-heads no carga, se prueba minotar y al final la cara de Steve del propio sitio
+  document.addEventListener('error', e => {
+    const i = e.target; if (!(i instanceof HTMLImageElement)) return;
+    const m = /mc-heads\.net\/avatar\/([^/]+)\/(\d+)/.exec(i.src);
+    if (m) { i.src = `https://minotar.net/helm/${m[1]}/${m[2]}.png`; return; }
+    if (/minotar\.net/.test(i.src)) { i.onerror = null; i.src = 'logo.png'; }
+  }, true);
   let toastT = 0;
   const toast = msg => { msg = errText(msg); document.querySelectorAll('.toast').forEach(x => x.remove()); const n = el('div', { className: 'toast', textContent: msg }); document.body.append(n); clearTimeout(toastT); toastT = setTimeout(() => n.remove(), 3500); };
   const modal = (content, cls = '') => {

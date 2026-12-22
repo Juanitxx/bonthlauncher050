@@ -39,12 +39,12 @@
     parts.push(sec(t(T.featured), feat.slice(1).map(o => o.id)));
     parts.push(sec(t(T.packs), ST.bundles.map(b => b.id), true));
     for (const s of ST.sections) parts.push(sec(s['name_' + I18N.lang] || s.name, (s.ids || []).filter(id => entry(id))));
-    const allIds = [...ST.bundles.map(b => b.id), ...Object.keys(ST.items)];
-    const kinds = [['', t(T.all)], ['b', t(T.packs)], ...Object.keys(SLOT).filter(s => Object.keys(ST.items).some(id => { const x = Shop.itemById(id); return x && x.slot === s; })).map(s => [s, t(SLOT[s])])];
+    const allIds = [...ST.bundles.map(b => b.id), ...Object.keys(ST.items), ...Object.keys(ST.emotes || {})];
+    const kinds = [['', t(T.all)], ['b', t(T.packs)], ...Object.keys(SLOT).filter(s => [...Object.keys(ST.items), ...Object.keys(ST.emotes || {})].some(id => { const o = Shop.entry(id), x = o && o.x; return x && (x.group || x.slot) === s; })).map(s => [s, t(SLOT[s])])];
     const grid = el('div', { className: 'grid' });
     const fill = () => {
       const q = query.trim().toLowerCase();
-      const list = allIds.map(entry).filter(Boolean).filter(o => (!filter || (filter === 'b' ? o.kind === 'b' : o.kind === 'i' && o.x.slot === filter)) && (!q || nameOf(o).toLowerCase().includes(q)) && (!notMine || !Shop.owned(o)) && (!onlyMine || Shop.owned(o) || (o.kind === 'b' && Shop.rest(o).have > 0)));
+      const list = allIds.map(entry).filter(Boolean).filter(o => (!filter || (filter === 'b' ? o.kind === 'b' : o.kind === 'i' && (o.x.group || o.x.slot) === filter)) && (!q || nameOf(o).toLowerCase().includes(q)) && (!notMine || !Shop.owned(o)) && (!onlyMine || Shop.owned(o) || (o.kind === 'b' && Shop.rest(o).have > 0)));
       grid.replaceChildren(...(list.length ? list.map(card) : [el('p', { className: 'empty', textContent: t(T.none) })]));
     };
     const chips = el('div', { className: 'chips' }, kinds.map(([k, n]) => el('button', { className: 'chip' + (filter === k ? ' on' : ''), textContent: n, onclick: e => { filter = k; chips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === e.target)); fill(); } })),

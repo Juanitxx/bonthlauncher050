@@ -258,11 +258,11 @@
     applyBiome(stage, curBiome());
     const items = o.kind === 'b' ? o.items : [o.x];
     const backView = items.length === 1 && (items[0].slot === 'cape' || items[0].slot === 'back' || items[0].view === 'back');
-    const mini = items.length === 1 && (items[0].id === 'mini-me' || items[0].id === 'brown-bear');
+    const mini = items.length === 1 && (items[0].id === 'mini-me' || /^(brown|panda|polar)-bear$/.test(items[0].id));
     const base = { cy: 18, size: mini ? 40 : 46 };
     const v = new Viewer(cv, { interactive: true, ss: 1.2, auto: false, yaw: backView ? 3.64 : 0.5, focus: { ...base } });
-    const aura = items.find(i => i.particle);
-    v.set({ items, aura: aura ? aura.color : null });
+    const aura = items.find(i => i.particle), em = items.length === 1 && items[0].emote;
+    v.set({ items, aura: aura ? aura.color : null, emote: em || null });
     // Bucle con requestAnimationFrame (antes 20 cuadros por segundo con setTimeout: se veia a saltos). El giro va por tiempo,
     // no por cuadro, y si la PC tarda en dibujar se baja la calidad un poco en vez de trabarse.
     let spin = true, raf = 0, last = performance.now(), slow = 0;
@@ -303,7 +303,7 @@
           : have ? el('div', { className: 'pPrice owned', textContent: '✓ ' + tt('owned') }) : el('div', { className: 'pPrice', textContent: Shop.tt('free') }),
         el('div', { className: 'pMeta' }, el('div', {}, '🎨 ', el('b', { textContent: Shop.kindOf(o) })),
           rel ? el('div', {}, '📅 ' + Shop.tt('released') + ' ', el('b', { textContent: new Date(rel).toLocaleDateString(I18N.lang === 'en' ? 'en-US' : I18N.lang === 'pt' ? 'pt-BR' : 'es-ES', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) })) : null),
-        el('p', { className: 'pDesc', textContent: o.kind === 'b' ? Shop.tt('dBundle') : o.x.slot === 'cape' ? Shop.tt('dCape') : Shop.tt('dItem') }),
+        el('p', { className: 'pDesc', textContent: o.kind === 'b' ? Shop.tt('dBundle') : o.x.slot === 'cape' ? Shop.tt('dCape') : o.x.emote ? Shop.tt('dEmote') : Shop.tt('dItem') }),
         o.kind === 'b' ? el('div', { className: 'inc' }, o.items.map(x => el('div', {}, Shop.thumbOf(x, 120), Shop.TN(x)))) : null,
         el('div', { className: 'pBtns' }, ...btns)].filter(Boolean));
     };
@@ -318,11 +318,13 @@
   // ---------------- Tira de categorias (como Lunar) ----------------
   function catStrip(onPick) {
     const ST = Shop.ST, slots = {};
-    for (const id of Object.keys(ST.items)) { const x = Shop.itemById(id); if (x && !slots[x.slot]) slots[x.slot] = x; }
-    const order = ['aura', 'cape', 'hat', 'back', 'face', 'gloves', 'shoes'];
+    for (const id of Object.keys(ST.items)) { const x = Shop.itemById(id), g = x && (x.group || x.slot); if (x && !slots[g]) slots[g] = x; }
+    const order = ['aura', 'cape', 'country', 'hat', 'back', 'face', 'gloves', 'shoes'];
     const tiles = [];
     if (ST.bundles.length) tiles.push(['b', Shop.T_bundles(), ST.bundles[0].items && Shop.itemById(ST.bundles[0].items[0])]);
     for (const s of order) if (slots[s]) tiles.push([s, t(Shop.SLOT[s]), slots[s]]);
+    const em = Object.keys(ST.emotes || {}).map(id => Shop.entry(id)).find(Boolean);
+    if (em) tiles.push(['emote', t(Shop.SLOT.emote), em.x]);
     return el('div', { className: 'catStrip' }, ...tiles.map(([k, name, x]) => el('button', { className: 'catTile', onclick: () => onPick(k) },
       el('div', { className: 'ctImg' }, x ? (x.slot === 'cape' && window.capeThumb3d ? Shop.capeImg(x, 120) : Shop.thumbOf(x, 120)) : null), el('b', { textContent: name }))));
   }

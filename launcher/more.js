@@ -99,6 +99,7 @@ const CATS = [
   { id: 'alas', name: 'Alas', slot: 'back' },
   { id: 'espalda', name: 'Espalda', slot: 'back' },
   { id: 'capas', name: 'Capas', slot: 'cape' },
+  { id: 'paises', name: 'Países', slot: 'cape' },
   { id: 'guantes', name: 'Guantes', slot: 'gloves' },
   { id: 'zapatos', name: 'Zapatos', slot: 'shoes' },
   { id: 'mascotas', name: 'Mascotas', slot: 'aura' },
@@ -109,15 +110,16 @@ function catOf(it) {
   if (slot === 'face') return 'rostro';
   if (slot === 'gloves') return 'guantes';
   if (slot === 'shoes') return 'zapatos';
-  if (slot === 'cape') return 'capas'; // las capas de paises van junto a las demas capas
+  if (/(^|-)pais(-|$)/.test(id)) return 'paises'; // todo lo de paises (capas y lo que venga) va en su propio apartado
+  if (slot === 'cape') return 'capas';
   if (slot === 'back') return 'espalda'; // las alas van junto a lo de la espalda
-  if (slot === 'aura') return id.startsWith('mascota-') || id === 'mini-me' || id === 'brown-bear' ? 'mascotas' : 'auras';
+  if (slot === 'aura') return id.startsWith('mascota-') || id === 'mini-me' || /^(brown|panda|polar)-bear$/.test(id) ? 'mascotas' : 'auras';
   if (slot === 'hat') return 'sombreros'; // cascos, coronas, aros, orejas y cuernos van todos en sombreros
   return slot === 'back' ? 'espalda' : 'auras';
 }
 const NAMES = Object.fromEntries(L.map(i => [i.name, [i.tr.en, i.tr.pt]]));
 Object.assign(NAMES, {
-  'Bandanas': ['Bandanas', 'Bandanas'], 'Sombreros': ['Hats', 'Chapeus'], 'Cascos': ['Helmets', 'Capacetes'], 'Coronas y aros': ['Crowns & halos', 'Coroas e aureolas'], 'Orejas y cuernos': ['Ears & horns', 'Orelhas e chifres'],
+  'Bandanas': ['Bandanas', 'Bandanas'], 'Países': ['Countries', 'Países'], 'Sombreros': ['Hats', 'Chapeus'], 'Cascos': ['Helmets', 'Capacetes'], 'Coronas y aros': ['Crowns & halos', 'Coroas e aureolas'], 'Orejas y cuernos': ['Ears & horns', 'Orelhas e chifres'],
   'Alas': ['Wings', 'Asas'], 'Capas de paises': ['Country capes', 'Capas de paises'], 'Mascotas': ['Pets', 'Mascotes'], 'Todo': ['All', 'Tudo'],
   'Dragoncito': ['Baby dragon', 'Dragaozinho'], 'Fantasma amigo': ['Friendly ghost', 'Fantasma amigo'], 'Slime saltarin': ['Bouncy slime', 'Slime saltitante'], 'Muneco de nieve': ['Snowman', 'Boneco de neve'], 'Casco osito navideno': ['Christmas teddy helmet', 'Capacete ursinho natalino']
 });

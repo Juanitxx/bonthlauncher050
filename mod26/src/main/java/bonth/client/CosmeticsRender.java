@@ -144,7 +144,7 @@ public class CosmeticsRender {
         cosOk = false;
         net.minecraft.client.player.AbstractClientPlayer mp = miniFor;
         miniFor = null;
-        if (ok && mp != null && look != null && look.bear) { try { MiniMe.drawBear(model, matrices, mp, sink); } catch (Throwable ignored) { } }
+        if (ok && mp != null && look != null && look.bear) { try { MiniMe.drawBear(model, matrices, mp, sink, look.bearKind); } catch (Throwable ignored) { } }
         else if (ok && mp != null) {
             Identifier st;
             try { st = mp.getSkin().body().texturePath(); } catch (Throwable e) { st = null; }

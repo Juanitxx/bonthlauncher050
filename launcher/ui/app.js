@@ -627,7 +627,7 @@ function paintCoins() {
   pill.replaceChildren(coin(), el('b', { textContent: fmtCoins(s.coins) }), el('span', { className: 'plus', textContent: '+' }));
   pill.hidden = !logged;
 }
-const SHOP_CATS = [['featured', 'shop.c.featured'], ['bundles', 'shop.c.bundles'], ['capas', 'shop.c.capes'], ['sombreros', 'shop.c.hats'], ['emotes', 'shop.c.emotes']];
+const SHOP_CATS = [['featured', 'shop.c.featured'], ['bundles', 'shop.c.bundles'], ['capas', 'shop.c.capes'], ['paises', 'shop.c.countries'], ['sombreros', 'shop.c.hats'], ['emotes', 'shop.c.emotes']];
 const trName = (o, base = 'name') => (o[base + '_' + I18N.lang] || o[base] || '');
 const shopEntry = id => {
   const b = (shop.bundles || []).find(x => x.id === id);
@@ -833,7 +833,7 @@ async function openGift(en) {
   try { const r = await api.social('list'); fr = (r && r.friends) || []; } catch {}
   if (!fr.length) { list.replaceChildren(el('p', { className: 'muted', textContent: t('shop.giftNone') })); return; }
   const rows = fr.map(f => el('button', { className: 'giftRow', onclick: () => { pick = f.name; rows.forEach(x => x.classList.toggle('on', x === row(f.name))); setGo(); } },
-    el('img', { src: 'https://mc-heads.net/avatar/' + encodeURIComponent(f.name) + '/32', alt: '' }), el('b', { textContent: f.name }), el('i', { className: 'dot' + (f.online ? ' on' : '') })));
+    headImg(f.name, 'giftHead'), el('b', { textContent: f.name }), el('i', { className: 'dot' + (f.online ? ' on' : '') })));
   const row = n => rows[fr.findIndex(f => f.name === n)];
   list.replaceChildren(...rows);
 }
