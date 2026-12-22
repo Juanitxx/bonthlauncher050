@@ -85,6 +85,7 @@
     "no esta en la tienda": ["Eso ya no está en la tienda", "That's no longer in the store", "Isso não está mais na loja"],
     "no existe": ["No existe", "Doesn't exist", "Não existe"],
     "no son amigos": ["No son amigos", "You aren't friends", "Vocês não são amigos"],
+    "ya lo tiene": ["Tu amigo ya lo tiene", "Your friend already has it", "Seu amigo já tem"],
     "no te alcanza": ["No te alcanzan las Bonth Coins", "You don't have enough Bonth Coins", "Você não tem Bonth Coins suficientes"],
     "no usa Bonth Client": ["Ese jugador no usa Bonth Client", "That player doesn't use Bonth Client", "Esse jogador não usa o Bonth Client"],
     "nombre invalido": ["Nombre no válido", "Invalid name", "Nome inválido"],

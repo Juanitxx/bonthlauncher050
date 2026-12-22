@@ -335,3 +335,16 @@ footer.foot a.brand{display:flex;padding:0}
 .mineBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border-radius:12px;background:rgba(46,230,166,.07);border:1px solid rgba(46,230,166,.22);font-size:14px}
 .mineBar b{color:#7ee2a8}
 .mineBar.login{background:rgba(255,255,255,.04);border-color:var(--line)}
+
+/* La ventana de Bonth Coins (y la de regalar) es de una sola columna: los packs ocupan todo el ancho */
+.modal .box.small{grid-template-columns:1fr;width:min(640px,100%)}
+.packGrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+/* Regalar a un amigo */
+.buyRow{gap:10px;flex-wrap:wrap}
+.giftList{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto}
+.giftRow{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--p2);border:1px solid var(--line);color:inherit;text-align:left;cursor:pointer;font:inherit}
+.giftRow:hover{border-color:rgba(224,38,27,.5)}
+.giftRow.on{border-color:var(--a);background:rgba(224,38,27,.14)}
+.giftRow img{width:28px;height:28px;border-radius:6px;image-rendering:pixelated}
+.giftRow b{flex:1}
+.giftRow .dot{width:8px;height:8px;border-radius:50%;background:#555}.giftRow .dot.on{background:var(--ok)}

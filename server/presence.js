@@ -647,6 +647,33 @@ http.createServer(async (req, res) => {
       saveState();
       return reply(200, { ok: true, items: addI, emotes: addE, coins: coinsOf(k), ...grantOf(k) });
     }
+    // Regalar a un amigo: pagas tu (con tus monedas) y le llega a el, con un mensaje en su chat contigo.
+    if (url.pathname === '/gift') {
+      await ready;
+      const id = String(b.id || ''), to = key(String(b.to || '')), own = OWNERS.has(k);
+      const so = state.social || {}, friends = (so.friends || {})[k] || [];
+      if (!RE.test(String(b.to || '')) || to === k) return reply(400, { error: 'nombre invalido' });
+      if (!friends.includes(to)) return reply(403, { error: 'no son amigos' });
+      const bundle = (STORE.bundles || []).find(x => x.id === id && !expired(x.id));
+      let price, addI = [], addE = [], name = id;
+      if (bundle) { price = Number(bundle.price); addI = (bundle.items || []).filter(x => items.has(x)); addE = (bundle.emotes || []).filter(x => emoteMap.has(x)); name = bundle.name || id; }
+      else if (STORE.items[id] !== undefined && items.has(id)) { price = Number(STORE.items[id]); addI = [id]; name = (items.get(id) || {}).name || id; }
+      else if (STORE.emotes && STORE.emotes[id] !== undefined && emoteMap.has(id)) { price = Number(STORE.emotes[id]); addE = [id]; name = (emoteMap.get(id) || {}).name || id; }
+      else return reply(404, { error: 'no esta en la tienda' });
+      const g2 = grantOf(to);
+      if (addI.every(x => g2.items.includes(x)) && addE.every(x => g2.emotes.includes(x))) return reply(409, { error: 'ya lo tiene' });
+      if (!Number.isFinite(price) || price <= 0) return reply(400, { error: 'precio' });
+      if (plusOf(k).active) price = Math.ceil(price * (1 - PLUS_DISCOUNT)); // Bonth+: 15% menos tambien al regalar
+      if (!own && coinsOf(k) < price) return reply(402, { error: 'no te alcanza', coins: coinsOf(k), price });
+      const bt = state.bought[to] ||= { items: [], emotes: [] };
+      bt.items = [...new Set([...bt.items, ...addI])]; bt.emotes = [...new Set([...bt.emotes, ...addE])];
+      if (!own) state.spent[k] = (Number(state.spent[k]) || 0) + price;
+      state.log.push({ who: k, id, price: own ? 0 : price, gift: to, at: Date.now() }); if (state.log.length > 5000) state.log.splice(0, state.log.length - 5000);
+      const chats = (state.social ||= { friends: {}, req: {}, chats: {}, read: {} }).chats ||= {}, pid = [k, to].sort().join('|');
+      const list = chats[pid] ||= []; list.push({ f: k, x: '🎁 ' + name, at: Date.now() }); if (list.length > 200) list.splice(0, list.length - 200);
+      saveState();
+      return reply(200, { ok: true, coins: coinsOf(k), to: ((state.seen[to] || {}).name) || b.to });
+    }
     if (url.pathname === '/claim') {
       await ready;
       const f = fails.get(k);

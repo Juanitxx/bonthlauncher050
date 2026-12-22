@@ -789,7 +789,9 @@ function openShopItem(en) {
     d.close(); toast(t('shop.bought', en.name)); run(paintStore)();
   });
   setBtn();
-  info.append(el('div', { className: 'buyBox' }, have ? null : bal, el('div', { className: 'row' }, btn, el('button', { className: 'soft', textContent: t('cancel'), onclick: () => d.close() }))));
+  // Regalar a un amigo (aunque tu ya lo tengas): se paga el precio completo
+  const giftBtn = en.price > 0 ? el('button', { className: 'soft giftBtn', title: t('shop.giftTo'), onclick: () => openGift(en) }, el('span', { textContent: '🎁 ' }), t('shop.gift')) : null;
+  info.append(el('div', { className: 'buyBox' }, have ? null : bal, el('div', { className: 'row' }, btn, giftBtn, el('button', { className: 'soft', textContent: t('cancel'), onclick: () => d.close() }))));
   const stage = el('div', { className: 'shopStage' }, el('div', { className: 'stageBg' }), pick, cv, el('small', { className: 'dragHint', textContent: t('shop.drag') }));
   d.replaceChildren(el('button', { className: 'x detailX', textContent: '✕', onclick: () => d.close() }), el('div', { className: 'shopDetail' }, stage, info), s.plus ? null : plusPromo(() => { d.close(); openPlus(); }));
   d.showModal();
@@ -801,6 +803,36 @@ function openShopItem(en) {
   shopViewer.set({ items, aura: aura ? aura.color : null, emote: en.kind === 'e' ? en.e : (en.kind === 'b' && en.emotes[0]) || null });
   shopViewer.start();
   d.onclose = () => { try { shopViewer.stop(); } catch {} };
+}
+// Regalo: eliges a un amigo y se lo compras con tus monedas; le llega al instante y le sale un mensaje en su chat contigo.
+const GIFT_ERR = { 'no te alcanza': 'shop.e.poor', 'ya lo tiene': 'shop.giftHas', 'no son amigos': 'shop.giftNotFriend', 'no esta en la tienda': 'shop.e.gone' };
+async function openGift(en) {
+  const price = en.price > 0 && shop && shop.discount > 0 && !shop.owner ? Math.ceil(en.price * (1 - shop.discount)) : en.price;
+  const d = el('dialog', { className: 'giftDlg' }), list = el('div', { className: 'giftList' }, el('p', { className: 'muted', textContent: '…' }));
+  let pick = null;
+  const go2 = el('button', { className: 'primary', disabled: true });
+  const setGo = () => { go2.replaceChildren(pick ? t('shop.giftFor', pick) : t('shop.giftPick'), ' · ', coin(), ' ' + fmtCoins(price)); go2.disabled = !pick; };
+  go2.onclick = run(async () => {
+    if (!shop.owner && s.coins < price) { toast(t('shop.e.poor')); d.close(); openCoins(); return; }
+    go2.disabled = true;
+    const r = await api.gift(en.id, pick);
+    if (!r || r.error) { toast(GIFT_ERR[r && r.error] ? t(GIFT_ERR[r.error]) : (r && r.error) || t('shop.e.gone')); go2.disabled = false; return; }
+    s.coins = r.coins; save(); paintCoins();
+    d.close(); toast(t('shop.gifted', en.name, r.to || pick));
+  });
+  setGo();
+  d.append(el('button', { className: 'x', textContent: '✕', onclick: () => d.close() }), el('h2', { textContent: '🎁 ' + t('shop.giftTo') }),
+    el('p', { className: 'muted', textContent: en.name + ' · ' + usd(price) + ' ' + t('shop.or') + ' ' + fmtCoins(price) + ' Bonth Coins' }), list,
+    el('p', { className: 'muted small', textContent: t('shop.youHave') + ' ' + fmtCoins(s.coins) + ' Bonth Coins' }),
+    el('div', { className: 'row center' }, el('button', { className: 'soft', textContent: t('cancel'), onclick: () => d.close() }), go2));
+  d.onclose = () => d.remove(); document.body.append(d); d.showModal();
+  let fr = [];
+  try { const r = await api.social('list'); fr = (r && r.friends) || []; } catch {}
+  if (!fr.length) { list.replaceChildren(el('p', { className: 'muted', textContent: t('shop.giftNone') })); return; }
+  const rows = fr.map(f => el('button', { className: 'giftRow', onclick: () => { pick = f.name; rows.forEach(x => x.classList.toggle('on', x === row(f.name))); setGo(); } },
+    el('img', { src: 'https://mc-heads.net/avatar/' + encodeURIComponent(f.name) + '/32', alt: '' }), el('b', { textContent: f.name }), el('i', { className: 'dot' + (f.online ? ' on' : '') })));
+  const row = n => rows[fr.findIndex(f => f.name === n)];
+  list.replaceChildren(...rows);
 }
 // =================== Bonth+ ===================
 // 12 colores del + (uno por mes de suscripcion; el mes 12 es arcoiris). Los mismos que dibuja el mod.

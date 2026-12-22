@@ -547,6 +547,12 @@ handle('buy', safe(async id => {
   return { ok: true, coins: st.coins, unlocked: st.unlocked };
 }));
 
+handle('gift', safe(async (id, to) => {
+  const r = await cloud.call(await cloudAcc(), '/gift', { id: String(id || ''), to: String(to || '') }), st = read();
+  st.coins = Number(r.coins) || 0; writeJson('settings.json', st);
+  return { ok: true, coins: st.coins, to: r.to };
+}));
+
 // ---- Skin de la cuenta activa (para las vistas previas 3D) ----
 const skinCache = new Map();
 async function skinOf(uuid, name) {

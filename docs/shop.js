@@ -9,6 +9,9 @@
     buy: ['Comprar', 'Buy', 'Comprar'], getFree: ['Obtener gratis', 'Get for free', 'Pegar grátis'], loginBuy: ['Inicia sesión para comprar', 'Sign in to buy', 'Entre para comprar'],
     noCoins: ['Te faltan {0} Bonth Coins', 'You need {0} more Bonth Coins', 'Faltam {0} Bonth Coins'], getCoins: ['Conseguir monedas', 'Get coins', 'Conseguir moedas'],
     bought: ['¡Listo! Ya es tuyo. Póntelo en el launcher (Armario).', 'Done! It\'s yours. Equip it in the launcher (Wardrobe).', 'Pronto! Já é seu. Equipe no launcher (Armário).'],
+    gift: ['🎁 Regalar', '🎁 Gift', '🎁 Presentear'], giftTo: ['Regalar a un amigo', 'Gift to a friend', 'Presentear um amigo'], giftPick: ['Elige a un amigo', 'Pick a friend', 'Escolha um amigo'],
+    giftFor: ['Regalar a {0}', 'Gift to {0}', 'Presentear {0}'], gifted: ['🎁 Le regalaste {0} a {1}', '🎁 You gifted {0} to {1}', '🎁 Você presenteou {0} para {1}'],
+    giftNone: ['Todavía no tienes amigos. Agrégalos desde el launcher (Amigos).', "You don't have friends yet. Add them in the launcher (Friends).", 'Você ainda não tem amigos. Adicione pelo launcher (Amigos).'],
     plusPrice: ['Precio Bonth+ (-15%)', 'Bonth+ price (-15%)', 'Preço Bonth+ (-15%)'], have: ['Tienes', 'You have', 'Você tem'],
     coinsTitle: ['Bonth Coins', 'Bonth Coins', 'Bonth Coins'], coinsSub: ['Las monedas caen en tu cuenta al momento y sirven en el launcher y aquí.', 'Coins land in your account instantly and work in the launcher and here.', 'As moedas caem na sua conta na hora e servem no launcher e aqui.'],
     bonus: ['+{0} de regalo', '+{0} bonus', '+{0} de bônus'], popular: ['Popular', 'Popular', 'Popular'], best: ['Mejor precio', 'Best value', 'Melhor preço'],
@@ -123,6 +126,8 @@
         try { const r = await api('/buy', { id: o.id }); await Site.loadMe(true); toast(tt('bought')); document.dispatchEvent(new Event('bonth:bought')); paint(); }
         catch (er) { toast(tt('err', er.message)); e.target.disabled = false; }
       } });
+      // regalar a un amigo (aunque tu ya lo tengas)
+      if (o.price > 0) action = el('div', { className: 'row buyRow' }, action, el('button', { className: 'btn soft', textContent: tt('gift'), title: tt('giftTo'), onclick: () => { if (Site.needLogin(paint)) gift(o); } }));
       const rel = ST.released && ST.released[o.id];
       side.replaceChildren(...[
         el('span', { className: 'tag', textContent: o.kind === 'b' ? tt('bundle') : t(SLOT[o.x.slot] || ['']) }), el('h3', { textContent: nameOf(o) }),
@@ -139,6 +144,31 @@
   }
 
   /** Paquetes de monedas: se pagan con PayPal (si el servidor tiene PayPal configurado; si no, modo de prueba). */
+  /** Regalar: eliges a un amigo y se lo compras con tus Bonth Coins (precio completo; con Bonth+ un 15% menos). */
+  async function gift(o) {
+    const me = Site.me || {}, price = me.discount > 0 && !me.owner ? Math.ceil(o.price * (1 - me.discount)) : o.price;
+    const list = el('div', { className: 'giftList' }, el('p', { className: 'hint', textContent: '…' }));
+    let pick = null;
+    const go = el('button', { className: 'btn main', disabled: true });
+    const setGo = () => { go.replaceChildren(pick ? tt('giftFor', pick) : tt('giftPick'), ' · ', coinSvg(), fmt(price)); go.disabled = !pick; };
+    setGo();
+    const m = modal(el('div', { className: 'box small', style: 'position:relative' }, el('button', { className: 'x', textContent: '✕', onclick: () => m.close() }),
+      el('div', { className: 'side' }, el('h3', { textContent: tt('giftTo') }), el('p', { className: 'muted', textContent: nameOf(o) + ' · ' + usd(price) + ' ' + tt('or') + ' ' + fmt(price) + ' Bonth Coins' }), list,
+        el('div', { className: 'balance' }, coinSvg(), tt('have') + ' ' + fmt(me.coins || 0)), el('div', { className: 'row' }, go))));
+    go.onclick = async () => {
+      if (!me.owner && price > (me.coins || 0)) { m.close(); coins(); return; }
+      go.disabled = true;
+      try { const r = await api('/gift', { id: o.id, to: pick }); await Site.loadMe(true); m.close(); toast(tt('gifted', nameOf(o), r.to || pick)); }
+      catch (er) { toast(Site.errText ? Site.errText(er.message) : er.message); go.disabled = false; }
+    };
+    let fr = [];
+    try { fr = ((await api('/social/list', {})).friends) || []; } catch {}
+    if (!fr.length) { list.replaceChildren(el('p', { className: 'hint', textContent: tt('giftNone') })); return; }
+    const rows = fr.map(f => el('button', { className: 'giftRow', onclick: () => { pick = f.name; rows.forEach((x, i) => x.classList.toggle('on', fr[i].name === pick)); setGo(); } },
+      el('img', { src: 'https://mc-heads.net/avatar/' + encodeURIComponent(f.name) + '/32', alt: '' }), el('b', { textContent: f.name }), el('i', { className: 'dot' + (f.online ? ' on' : '') })));
+    list.replaceChildren(...rows);
+  }
+
   function coins() {
     const packs = (ST && ST.packs) || [];
     const side = el('div', { className: 'side' });
