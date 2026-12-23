@@ -139,6 +139,9 @@ public class Compat {
     public static void copy(ModelPart dst, ModelPart src) { dst.copyTransform(src); }
     /** Mueve el pivote de una parte (emote del bote: el jugador baja para quedar sentado). */
     public static void shift(ModelPart p, float dy, float dz) { p.originY += dy; p.originZ += dz; }
+    /** Pivote de una parte (x, y, z): pivot* u origin* segun la version. */
+    public static float[] pivot(ModelPart p) { return new float[]{p.originX, p.originY, p.originZ}; }
+    public static void setPivot(ModelPart p, float x, float y, float z) { p.originX = x; p.originY = y; p.originZ = z; }
     /** Skin del jugador (para dibujar brazos y piernas doblados por un emote). */
     public static net.minecraft.util.Identifier skinTex(net.minecraft.client.network.AbstractClientPlayerEntity p) { return p.getSkinTextures().texture(); }
     public static boolean slimArms(net.minecraft.client.network.AbstractClientPlayerEntity p) { return p.getSkinTextures().model() == net.minecraft.client.util.SkinTextures.Model.SLIM; }

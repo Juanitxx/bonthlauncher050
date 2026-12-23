@@ -154,7 +154,7 @@ public class Emotes {
         if (BoatEmote.handNow) return; // la mano de primera persona: tal cual la pone Minecraft
         FreeLook.headFix(p, m);
         // estos pivotes no los reinicia Minecraft en todas las versiones: el emote Street Baller los mueve, aqui vuelven a su sitio
-        m.head.pivotX = 0f; m.head.pivotZ = 0f; m.body.pivotX = 0f; m.body.pivotZ = 0f;
+        { float[] h = Compat.pivot(m.head), b = Compat.pivot(m.body); Compat.setPivot(m.head, 0f, h[1], 0f); Compat.setPivot(m.body, 0f, b[1], 0f); }
         Active a = of(p);
         if (a == null) { Limbs.set(p, m, null); return; }
         Look.Emote e = a.emote;
@@ -195,13 +195,13 @@ public class Emotes {
         if (wt != null) {
             double w = Math.toRadians(angle(wt[0], tc)) * k;
             for (ModelPart part : new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm}) {
-                float[] pv = waistPivot(w, part.pivotY, part.pivotZ); part.pivotY = pv[0]; part.pivotZ = pv[1];
+                float[] q = Compat.pivot(part), pv = waistPivot(w, q[1], q[2]); Compat.setPivot(part, q[0], pv[0], pv[1]);
                 double[] r = waistRot(w, part.pitch, part.yaw, part.roll); part.pitch = (float) r[0]; part.yaw = (float) r[1]; part.roll = (float) r[2];
             }
         }
         if (rt != null) {
             float dy = (float) (angle(rt[1], tc) * k), dz = (float) (angle(rt[2], tc) * k);
-            for (ModelPart part : new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) { part.pivotY -= dy; part.pivotZ += dz; }
+            for (ModelPart part : new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) { float[] q = Compat.pivot(part); Compat.setPivot(part, q[0], q[1] - dy, q[2] + dz); }
         }
     }
 
