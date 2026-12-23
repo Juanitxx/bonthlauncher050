@@ -94,7 +94,7 @@ public class Compat {
             Look al = Looks.accessories(p);
             if (!CosmeticsRender.wants(p, al)) return; // cosmeticos y/o el bote del emote
             CosmeticsRender.draw(getContextModel(), al, matrices,
-                (m, cubes, px, py) -> queue.submitCustom(m, RenderLayer.getEntityCutoutNoCull(CosmeticsRender.texture()), (entry, vc) -> CosmeticsRender.boxes(entry, vc, light, cubes, px, py)));
+                (m, cubes, px, py) -> queue.submitCustom(m, (CosmeticsRender.glass() ? RenderLayer.getEntityTranslucent(CosmeticsRender.texture()) : RenderLayer.getEntityCutoutNoCull(CosmeticsRender.texture())), (entry, vc) -> CosmeticsRender.boxes(entry, vc, light, cubes, px, py)));
         }
     }
 

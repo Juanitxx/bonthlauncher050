@@ -31,7 +31,29 @@ public class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         if (type() == null) return;
         Hooks.hit("cosmeticsDraw");
         CosmeticsRender.draw(getParentModel(), al, poseStack,
-            (m, cubes, px, py) -> { RenderType rt = typeFor(CosmeticsRender.texture()); if (rt != null) collector.submitCustomGeometry(m, rt, (entry, vc) -> CosmeticsRender.boxes(entry, vc, light, cubes, px, py)); });
+            (m, cubes, px, py) -> { RenderType rt = CosmeticsRender.glass() ? glassType() : typeFor(CosmeticsRender.texture()); if (rt != null) collector.submitCustomGeometry(m, rt, (entry, vc) -> CosmeticsRender.boxes(entry, vc, light, cubes, px, py)); });
+    }
+
+    private static RenderType glassCached; private static boolean glassTried;
+    /** RenderType transparente (la luz del emote Saxophone): RenderTypes.entityTranslucent; si no existe, la normal. */
+    static RenderType glassType() {
+        if (glassCached != null) return glassCached;
+        if (!glassTried) {
+            glassTried = true;
+            try {
+                Class<?> c = Class.forName("net.minecraft.client.renderer.rendertype.RenderTypes");
+                for (java.lang.reflect.Method m : c.getMethods()) {
+                    if (!m.getName().equals("entityTranslucent") || !java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
+                    Class<?>[] p = m.getParameterTypes();
+                    try {
+                        if (p.length == 1 && p[0] == Identifier.class) glassCached = (RenderType) m.invoke(null, CosmeticsRender.WHITE_TEX);
+                        else if (p.length == 2 && p[0] == Identifier.class && p[1] == boolean.class) glassCached = (RenderType) m.invoke(null, CosmeticsRender.WHITE_TEX, true);
+                    } catch (Throwable ignored) { }
+                    if (glassCached != null) break;
+                }
+            } catch (Throwable ignored) { }
+        }
+        return glassCached != null ? glassCached : type();
     }
 
     private static RenderType cached;

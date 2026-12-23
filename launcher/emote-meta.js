@@ -8,9 +8,9 @@ const CATS = [
 const BY = {
   navidad: ['tiritar', 'campanas', 'jojojo', 'regalo', 'muneco', 'villancico', 'patinaje', 'trineo'],
   virales: ['penguin', 'dab', 'floss', 'gangnam', 'macarena', 'moonwalk', 'mono', 'hiphop', 'conga', 'cepillado', 'zombi', 'pollito'],
-  exclusivos: ['sesenta-siete', 'scooba', 'twerk', 'jamal']
+  exclusivos: ['saxophone', 'street-baller', 'sesenta-siete', 'scooba', 'twerk', 'jamal', 'kiss-toss']
 };
-const SOUND = ['sesenta-siete', 'scooba', 'jamal']; // assets/bonthclient/emotesfx/<id>.wav
+const SOUND = ['scooba', 'jamal', 'saxophone']; // assets/bonthclient/emotesfx/<id>.wav
 const EXCLUSIVE = new Set(BY.exclusivos);
 function catOf(id) { for (const [k, v] of Object.entries(BY)) if (v.includes(id)) return k; return 'gratis'; }
 module.exports = { CATS, catOf, SOUND, EXCLUSIVE };

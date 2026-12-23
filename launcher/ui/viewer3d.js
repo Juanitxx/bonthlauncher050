@@ -9,6 +9,7 @@
   const W1 = '#f4f4f7', W2 = '#e9eaef', W3 = '#dedfe6';
   // Codos y rodillas: brazos y piernas van en dos mitades; la de abajo (seg 1) gira en el codo / la rodilla
   // con las pistas RightForearm / LeftForearm / RightShin / LeftShin del emote.
+  const UPPER = { Head: 1, Body: 1, RightArm: 1, LeftArm: 1 };
   const JOINT = { RightArm: [6, 18, 0, 'RightForearm'], LeftArm: [-6, 18, 0, 'LeftForearm'], RightLeg: [2, 6, 0, 'RightShin'], LeftLeg: [-2, 6, 0, 'LeftShin'] };
   const halves = b => {
     const j = JOINT[b.part]; if (!j) return [b];
@@ -108,16 +109,68 @@
     return tr[0] + (2 * u3 - 3 * u2 + 1) * V(i) + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * V(i + 1) + (u3 - u2) * m1;
   }
 
+  // Pelota de un emote (pistas Ball = centro en pixeles y BallK = [giro/10, escala]): bola de cubitos con manchas.
+  const BALL = (() => {
+    const R = 2, CS = 0.33, g = (1 + Math.sqrt(5)) / 2, V = [];
+    for (const [a, b] of [[1, g], [-1, g], [1, -g], [-1, -g]]) V.push([0, a, b], [a, b, 0], [b, 0, a]);
+    const vn = V.map(v => { const m = Math.hypot(...v); return v.map(x => x / m); }), n = Math.ceil(R / CS), out = [];
+    for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) for (let k = -n; k < n; k++) {
+      const x = (i + 0.5) * CS, y = (j + 0.5) * CS, z = (k + 0.5) * CS, d = Math.hypot(x, y, z); if (d > R || d <= R - 1.05 * CS) continue;
+      out.push([x, y, z, d]);
+    }
+    return { out, vn, CS };
+  })();
+  // Objetos de un emote (props: el saxofon, la cuerda, la luz, las notas...): cada uno con su malla y pistas
+  // P_<id> = posicion (pixeles), R_<id> = giro (grados, Rz(Ry(Rx))), K_<id> = [escala, transparencia].
+  const propCache = new WeakMap();
+  function propMeshes(e) {
+    let m = propCache.get(e); if (m) return m;
+    const pal = (e.pal || []).map(c => c);
+    m = (e.props || []).map(pr => ({ id: pr.id, cubes: (pr.cubes || []).map(c => ({ c: [(c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2], h: [Math.abs(c[3] - c[0]) / 2, Math.abs(c[4] - c[1]) / 2, Math.abs(c[5] - c[2]) / 2], color: pal[c[6]] || '#888888' })),
+      polys: (pr.polys || []).map(q => ({ v: [0, 1, 2, 3].map(i => [q[i * 3], q[i * 3 + 1], q[i * 3 + 2]]), pc: [12, 13, 14, 15].map(i => pal[q[i]] || '#ffffff'), pa: [16, 17, 18, 19].map(i => q[i]) })) }));
+    propCache.set(e, m); return m;
+  }
+  function propBoxes(e, pose) {
+    if (!e || !e.props) return [];
+    const out = [];
+    for (const pr of propMeshes(e)) {
+      const P = pose['P_' + pr.id], R = pose['R_' + pr.id] || [0, 0, 0], K = pose['K_' + pr.id] || [1, 1, 0];
+      if (!P || !(K[0] > 0.02)) continue;
+      const k = Math.min(1.5, K[0]), al = Math.max(0, Math.min(1, K[1]));
+      const tf = v => { const w = rz(ry(rx([v[0] * k, v[1] * k, v[2] * k], R[0] * D2R), R[1] * D2R), R[2] * D2R); return [w[0] + P[0], w[1] + P[1], w[2] + P[2]]; };
+      for (const c of pr.cubes) { const q = tf(c.c), h = c.h.map(x => x * k); out.push({ part: 'World', from: [q[0] - h[0], q[1] - h[1], q[2] - h[2]], to: [q[0] + h[0], q[1] + h[1], q[2] + h[2]], color: c.color }); }
+      if (al > 0.01) for (const p of pr.polys) out.push({ part: 'World', poly: p.v.map(tf).flat(), pc: p.pc, pa: p.pa.map(a => a * al), glow: 1 });
+    }
+    return out;
+  }
+  function ballBoxes(pose) {
+    const p = pose.Ball, bk = pose.BallK; if (!p || !bk || !(bk[1] > 0.02)) return [];
+    const sp = bk[0] * 10 * D2R, c = Math.cos(sp), s = Math.sin(sp), k = Math.min(1, bk[1]), q = BALL.CS * k * 0.51, res = [];
+    for (const [x, y, z, d] of BALL.out) {
+      const dy = y * c - z * s, dz = y * s + z * c, dir = [x / d, dy / d, dz / d];
+      let dot = -1; for (const v of BALL.vn) dot = Math.max(dot, v[0] * dir[0] + v[1] * dir[1] + v[2] * dir[2]);
+      const color = dot > 0.93 ? '#18181c' : dot > 0.9 ? '#5a5a62' : (dir[1] > 0.3 ? '#ffffff' : '#e6e6ea');
+      const px = p[0] + x * k, py = p[1] + y * k, pz = p[2] + z * k;
+      res.push({ part: 'World', from: [px - q, py - q, pz - q], to: [px + q, py + q, pz + q], color });
+    }
+    return res;
+  }
+
   // Angulos (grados, convencion Minecraft) de un emote en el instante t.
   function emotePose(e, t) {
     if (!e) return null;
     const span = e.dur + 0.6, tt = e.loop ? t : t % span;
     let k = Math.min(1, tt / 0.25);
     if (!e.loop && tt > e.dur) k = Math.max(0, 1 - (tt - e.dur) / 0.3);
-    const tc = Math.min(tt, e.loop ? tt : e.dur), pose = {};
+    let tc = Math.min(tt, e.loop ? tt : e.dur);
+    // emote con intro: la intro va una sola vez y despues se repite solo el tramo [intro, dur)
+    if (e.loop && e.intro > 0 && e.dur > e.intro && tc >= e.intro) tc = e.intro + (tc - e.intro) % (e.dur - e.intro);
+    const pose = {};
     for (const [part, tracks] of Object.entries(e.parts)) {
-      pose[part] = tracks.map(tr => trackAngle(tr, tc) * k);
+      const free = part === 'Ball' || part === 'BallK' || /^[PRK]_/.test(part); // pelota y objetos del emote: van en su sitio (no se mezclan)
+      pose[part] = tracks.map(tr => trackAngle(tr, tc) * (free ? 1 : k));
     }
+    if (pose.BallK && !e.loop && tt > e.dur) pose.BallK[1] = 0;
     return pose;
   }
 
@@ -431,7 +484,7 @@
       const miniBoxes = MI ? [...(MI.model ? MI.model.flatMap(b => halves({ ...b, mini: 1 }).map(h => ({ ...h, mini: 1 }))) : S.man.map(b => ({ ...b, mini: 1 }))), ...(MI.props || []).flatMap(q => halves({ ...q, mini: 1 }).map(h => ({ ...h, mini: 1 })))] : [];
       // los cubos de los cosmeticos se preparan una vez (no en cada cuadro): solo cambian si cambian los cosmeticos o la skin
       if (this._ik !== this.items || this._iS !== S) { this._ik = this.items; this._iS = S; this._ib = this.items.flatMap(i => (i.cubes || []).filter(q => !isMiniMark(q)).flatMap(q => i.slot === 'cape' ? [{ ...slimFit(q), cl: 1 }] : (q.poly ? [q] : halves(slimFit(q))))); }
-      const boxes = [...miniBoxes, ...(this.mannequin ? (S ? S.man : MAN).filter(b => !this.headOnly || b.part === 'Head') : []), ...this._ib];
+      const boxes = [...miniBoxes, ...(this.mannequin ? (S ? S.man : MAN).filter(b => !this.headOnly || b.part === 'Head') : []), ...this._ib, ...ballBoxes(pose), ...propBoxes(this.emote, pose)];
       const k = H / this.focus.size, cam = 90, faces = [];
       // Las capas cuelgan inclinadas hacia atras desde los hombros (mas separadas abajo), con un vaiven suave; en un emote se levantan mas.
       const capeA = (9 + (this.emote ? 7 : 0) + 1.6 * Math.sin(t * 1.7)) * D2R, cs = Math.cos(capeA), sn = Math.sin(capeA);
@@ -448,6 +501,7 @@
         v = [v[0] * SC + SEAT[0], v[1] * SC + SEAT[1] + (MI.bob || 0), v[2] * SC + SEAT[2]];
         // sigue al torso del jugador
         const bp = pose.Body; if (bp) v = rotP(v, bp, PIV.Body);
+        if (pose.Waist) v = rotP(v, pose.Waist, [0, 12, 0]);
         return v;
       };
       const miniN = (n, part, seg) => {
@@ -456,6 +510,7 @@
         const p = mp[part]; if (p) n = rz(ry(rx(n, -p[0] * D2R), -p[1] * D2R), p[2] * D2R);
         if (MI.root) n = rz(ry(rx(n, -MI.root[0] * D2R), -MI.root[1] * D2R), MI.root[2] * D2R);
         const bp = pose.Body; if (bp) n = rz(ry(rx(n, -bp[0] * D2R), -bp[1] * D2R), bp[2] * D2R);
+        const wq = pose.Waist; if (wq) n = rz(ry(rx(n, -wq[0] * D2R), -wq[1] * D2R), wq[2] * D2R);
         return rx(ry(n, this.yaw), this.pitch);
       };
       const place = (v, part, cl, seg, mini) => {
@@ -464,13 +519,17 @@
         const p = pose[part];
         if (seg && JOINT[part]) { const j = JOINT[part], q = pose[j[3]]; if (q) { v = [v[0] - j[0], v[1] - j[1], v[2] - j[2]]; v = rz(ry(rx(v, -q[0] * D2R), -q[1] * D2R), q[2] * D2R); v = [v[0] + j[0], v[1] + j[1], v[2] + j[2]]; } }
         if (p) { const pv = PIV[part]; v = [v[0] - pv[0], v[1] - pv[1], v[2] - pv[2]]; v = rz(ry(rx(v, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); v = [v[0] + pv[0], v[1] + pv[1], v[2] + pv[2]]; }
+        // emote con pista Waist: el torso (con cabeza y brazos) se dobla desde la cadera
+        const wa = pose.Waist; if (wa && UPPER[part]) v = rotP(v, wa, [0, 12, 0]);
+        // emote con pista Root: mueve todo el cuerpo (en pixeles), p. ej. un salto; lo de 'World' (una pelota) se queda en su sitio
+        const rt = pose.Root; if (rt && part !== 'World') v = [v[0] + rt[0], v[1] + rt[1], v[2] + rt[2]];
         return v;
       };
       // Alas: aletean desde su bisagra en la espalda (como en el juego).
       const wA = (9 + 7 * Math.sin(t * 2.3)) * D2R;
       const wing = (v, sd) => { const a = sd * wA, dx = v[0] - sd, dz = v[2] - 2.2; return [sd + dx * Math.cos(a) - dz * Math.sin(a), v[1], 2.2 + dx * Math.sin(a) + dz * Math.cos(a)]; };
       const view = (v) => { v = [v[0] - (this.focus.cx || 0), v[1] - this.focus.cy, v[2]]; return rx(ry(v, this.yaw), this.pitch); };
-      const viewN = (n, part, seg) => { const p = pose[part]; if (seg && JOINT[part]) { const q = pose[JOINT[part][3]]; if (q) n = rz(ry(rx(n, -q[0] * D2R), -q[1] * D2R), q[2] * D2R); } if (p) n = rz(ry(rx(n, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); return rx(ry(n, this.yaw), this.pitch); };
+      const viewN = (n, part, seg) => { const p = pose[part]; if (seg && JOINT[part]) { const q = pose[JOINT[part][3]]; if (q) n = rz(ry(rx(n, -q[0] * D2R), -q[1] * D2R), q[2] * D2R); } if (p) n = rz(ry(rx(n, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); const wa = pose.Waist; if (wa && UPPER[part]) n = rz(ry(rx(n, -wa[0] * D2R), -wa[1] * D2R), wa[2] * D2R); return rx(ry(n, this.yaw), this.pitch); };
       const NC = new Map(); // normales por parte y cara (iguales para todos los cubos de esa parte en este cuadro)
       for (const b of boxes) {
         if (b.win) { const r = now % b.win[0]; let ok = false; for (let i = 1; i + 1 < b.win.length; i += 2) if (r >= b.win[i] && r < b.win[i + 1]) ok = true; if (!ok) continue; } // solo en su momento (Duck Hat)
@@ -480,7 +539,7 @@
           const sd = b.wing ? (b.poly[0] + b.poly[3] + b.poly[6] + b.poly[9] >= 0 ? 1 : -1) : 0;
           const q = [0, 1, 2, 3].map(i => { let v = [b.poly[i * 3], b.poly[i * 3 + 1], b.poly[i * 3 + 2]]; if (sd) v = wing(v, sd); if (ang) v = ry(v, ang); if (bobY) v = [v[0], v[1] + bobY, v[2]]; return view(place(v, b.part, b.cl, polySeg(b))); });
           const e1 = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]], e2 = [q[3][0] - q[0][0], q[3][1] - q[0][1], q[3][2] - q[0][2]];
-          faces.push({ vs: q, z: (q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4, late: 0, light: 1, rect: null, grad: b.pc.map(hex), fill: null, e1, e2, cl: b.cl });
+          faces.push({ vs: q, z: (q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4, late: 0, light: 1, rect: null, grad: b.pc.map(hex), fill: null, e1, e2, cl: b.cl, pa: b.pa || null, glow: !!b.glow });
           continue;
         }
         if (b.an > 1 && b.af !== Math.floor(now / (b.ad || 125)) % b.an) continue; // capa animada: solo el cuadro actual
@@ -548,10 +607,18 @@
             const ca = f.grad[ia], cb = f.grad[ib], cc2 = f.grad[ic];
             r = (w0 * ca[0] + w1 * cb[0] + w2 * cc2[0]) / ws; gg = (w0 * ca[1] + w1 * cb[1] + w2 * cc2[1]) / ws; bl = (w0 * ca[2] + w1 * cb[2] + w2 * cc2[2]) / ws;
           } else { r = f.rgb[0]; gg = f.rgb[1]; bl = f.rgb[2]; }
+          if (f.pa) { // luz / vidrio: se mezcla con lo de atras y no tapa lo que venga despues
+            const a = (w0 * f.pa[ia] + w1 * f.pa[ib] + w2 * f.pa[ic]) / ws, p = o * 4, ia2 = 1 - a;
+            px[p] = px[p] * ia2 + r * a; px[p + 1] = px[p + 1] * ia2 + gg * a; px[p + 2] = px[p + 2] * ia2 + bl * a; px[p + 3] = Math.max(px[p + 3], Math.round(255 * Math.min(1, a * 2.2)));
+            continue;
+          }
           zb[o] = iw; const p = o * 4; px[p] = r; px[p + 1] = gg; px[p + 2] = bl; px[p + 3] = 255;
         }
       };
+      // lo transparente (rayos de luz) al final y de atras para adelante
+      faces.sort((a, b) => (a.pa ? 1 : 0) - (b.pa ? 1 : 0) || (a.pa ? b.z - a.z : 0));
       for (const f of faces) {
+        if (f.grad && f.glow) { /* brilla sola: sin sombreado */ } else
         if (f.grad) {
           // luz segun la orientacion de la cara (igual que antes)
           const e1 = f.e1, e2 = f.e2; const nn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
@@ -698,5 +765,44 @@
   }
   window.viewerSheet = sheet; window.viewerEmoteStill = emoteStill;
   window.emoteThumb = emoteThumb;
+  // Miniatura animada (tienda web): mismo encuadre que la miniatura quieta, pero se puede dibujar en cualquier momento.
+  // Devuelve { period, frame(i, n) -> canvas } y la tienda guarda los cuadros (flipbook) para no redibujar el 3D cada vez.
+  function animPeriod(item) {
+    let p = 0;
+    for (const c of item.cubes || []) {
+      if (c.an > 1) p = Math.max(p, c.an * (c.ad || 180));
+      if (c.spin) p = Math.max(p, 360 / Math.abs(c.spin) * 1000);
+      if (c.img) { const a = String(c.img).split(':'); if (+a[1] > 1) p = Math.max(p, +a[1] * Math.max(30, +a[2] || 180)); }
+    }
+    return Math.min(p, 6000);
+  }
+  function thumbAnim(item, size, capeOnly) {
+    const period = animPeriod(item); if (!period) return null;
+    const cv = document.createElement('canvas'); cv.width = cv.height = size;
+    let v;
+    if (capeOnly) {
+      v = new Viewer(cv, { auto: false, ss: 1.2, yaw: 3.14 + 0.62, focus: { cy: 16.4, size: 21 }, mannequin: false }); v.pitch = 0.08;
+      v.set({ items: [{ ...item, cubes: (item.cubes || []).map(q => q.from && q.to ? { ...q, from: [q.from[0], q.from[1], q.from[2] - 3.5], to: [q.to[0], q.to[1], q.to[2] - 3.5] } : q) }] });
+    } else {
+      const head = item.slot === 'hat' || item.slot === 'face', cape = item.slot === 'cape', back = item.slot === 'back';
+      let focus = fit(item);
+      if (head) focus = { cy: focus.cy + 0.6, size: focus.size * 0.86 };
+      if (cape) focus = { cy: 16, size: 21 };
+      if (back) focus = { cy: 18.5, size: 23 };
+      v = new Viewer(cv, { auto: false, ss: 1.2, yaw: back || cape ? 3.14 + 0.55 : item.view === 'back' ? 3.14 + 0.45 : 0.55, focus, headOnly: head, mannequin: !(item.slot === 'gloves' || item.slot === 'shoes') });
+      if (head) v.pitch = /^halo/.test(item.id) ? 0.42 : 0.26;
+      v.set({ items: [item], aura: item.particle ? item.color : null });
+    }
+    const base = Math.ceil(performance.now() / period) * period;   // empieza en el inicio del ciclo
+    return {
+      period,
+      ready: () => !(item.cubes || []).some(c => c.img && !isMiniMark(c) && !capeImg(c.img)),
+      frame(i, n) {
+        v.draw(base + period * i / n, 0);
+        const out = document.createElement('canvas'); out.width = out.height = size; out.getContext('2d').drawImage(cv, 0, 0); return out;
+      }
+    };
+  }
+  window.thumbAnim3d = thumbAnim;
   window.Viewer = Viewer; window.thumb3d = thumb; window.PAL3D = PAL;
 })();

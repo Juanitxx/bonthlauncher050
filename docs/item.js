@@ -27,7 +27,13 @@
     boughtAll: ['¡Listo! Ya es tuyo todo lo de la cesta.', 'Done! Everything in your basket is yours.', 'Pronto! Tudo da cesta é seu.'],
     added: ['Añadido a la cesta', 'Added to basket', 'Adicionado à cesta'], owned: ['Lo tienes', 'Owned', 'Você tem'],
     giftT: ['Regalar', 'Gift', 'Presentear'], buyNow: ['Comprar ya', 'Buy now', 'Comprar agora'], category: ['Categoría', 'Category', 'Categoria'],
-    viewAll: ['Ver todo', 'View all', 'Ver tudo'], back: ['Volver a la tienda', 'Back to store', 'Voltar à loja']
+    viewAll: ['Ver todo', 'View all', 'Ver tudo'],
+    trySkin: ['Probar en el personaje', 'Try on skin', 'Experimentar na skin'],
+    fitting: ['Probador', 'Try-on room', 'Provador'], fitOpen: ['Abrir probador', 'Open try-on room', 'Abrir provador'], fitAdded: ['{0} está en tu probador', '{0} is in your try-on room', '{0} está no seu provador'],
+    fitSub: ['Mira cómo se ven juntos en tu muñeco antes de comprar. Uno por espacio: si agregas otro sombrero, cambia el que tenías.', 'See how they look together on your character before you buy. One per spot: adding another hat swaps the one you had.', 'Veja como ficam juntos no seu boneco antes de comprar. Um por espaço: outro chapéu troca o que você tinha.'],
+    fitEmpty: ['Todavía no hay nada. Toca el botón de la camisa en cualquier cosmético o búscalo aquí arriba.', 'Nothing here yet. Tap the shirt button on any cosmetic or search for it above.', 'Ainda não tem nada. Toque no botão da camisa em qualquer cosmético ou procure acima.'],
+    fitSearch: ['Buscar cosméticos para probar…', 'Search cosmetics to try on…', 'Buscar cosméticos para experimentar…'], fitNone: ['No hay nada con ese nombre.', 'Nothing with that name.', 'Nada com esse nome.'],
+    fitToBasket: ['Pasar {0} a la cesta', 'Move {0} to basket', 'Passar {0} para a cesta'], fitClear: ['Vaciar probador', 'Clear try-on room', 'Esvaziar provador'], back: ['Volver a la tienda', 'Back to store', 'Voltar à loja']
   };
   const tt = (k, ...a) => t(T[k], ...a);
   const usd = c => '$' + Math.max(0, c / 100 - 0.01).toFixed(2); // como el resto de la tienda: 100 monedas = 0.99, 400 = 3.99
@@ -50,7 +56,7 @@
   // Boton de la cesta (arriba a la derecha de la tienda), con el numero de cosas
   function basketButton() {
     const n = el('i', { className: 'bCount' });
-    const b = el('button', { className: 'basketBtn', title: tt('basket'), onclick: openBasket }, el('span', { textContent: '🛒' }), el('b', { textContent: tt('basket') }), n);
+    const b = el('button', { className: 'basketBtn', title: tt('basket'), onclick: openBasket }, Shop.ico('cart', 'green'), el('b', { textContent: tt('basket') }), n);
     const upd = () => { const k = Basket.get().filter(id => Shop.entry(id)).length; n.textContent = k; n.hidden = !k; b.classList.toggle('has', k > 0); };
     upd(); document.addEventListener('bonth:basket', upd);
     return b;
@@ -82,11 +88,92 @@
         } else actions.push(el('button', { className: 'btn main', textContent: tt('checkout'), onclick: () => storeLogin(paint) }));
       }
       box.replaceChildren(el('button', { className: 'x', textContent: '✕', onclick: () => m.close() }),
-        el('div', { className: 'side' }, el('h3', {}, '🛒 ', tt('basket')), el('div', { className: 'bList' }, ...rows), ...actions));
+        el('div', { className: 'side' }, el('h3', { className: 'icoH' }, Shop.ico('cart', 'green'), tt('basket')), el('div', { className: 'bList' }, ...rows), ...actions));
     };
     paint();
     document.addEventListener('bonth:me', paint);
     m.addEventListener('closed', () => document.removeEventListener('bonth:me', paint));
+  }
+
+  // ---------------- Probador ----------------
+  // Lista de cosmeticos para verlos todos juntos en tu muneco antes de comprar (uno por espacio: sombrero, capa, ...).
+  const FKEY = 'bonthFitting';
+  const fItem = id => { const x = Shop.itemById(id); if (x) return x; const e = Shop.entry(id); return e && e.kind === 'i' ? e.x : null; };
+  const fIds = o => o.kind === 'b' ? o.items.map(i => i.id) : [o.id];
+  const Fitting = {
+    get() { try { const a = JSON.parse(localStorage.getItem(FKEY) || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, 20) : []; } catch { return []; } },
+    set(a) { try { localStorage.setItem(FKEY, JSON.stringify([...new Set(a)].slice(0, 20))); } catch {} document.dispatchEvent(new Event('bonth:fitting')); },
+    has(o) { const cur = Fitting.get(); return fIds(o).every(id => cur.includes(id)); },
+    addIds(ids) {
+      let cur = Fitting.get();
+      for (const id of ids) {
+        const x = fItem(id); if (!x) continue;
+        const slot = x.emote ? 'emote' : x.slot;
+        cur = cur.filter(k => { const y = fItem(k); return y && (y.emote ? 'emote' : y.slot) !== slot; });   // uno por espacio
+        cur.push(id);
+      }
+      Fitting.set(cur);
+    },
+    toggle(o) {
+      if (Fitting.has(o)) { const rm = fIds(o); Fitting.set(Fitting.get().filter(id => !rm.includes(id))); return false; }
+      Fitting.addIds(fIds(o)); fitToast(Shop.nameOf(o)); return true;
+    }
+  };
+  function fitToast(name) {
+    document.querySelectorAll('.toast').forEach(x => x.remove());
+    const n = el('div', { className: 'toast fitToast' }, el('span', { textContent: tt('fitAdded', name) }), el('button', { className: 'btn soft', onclick: () => { n.remove(); openFitting(); } }, Shop.ico('shirt', 'blue'), tt('fitOpen')));
+    document.body.append(n); setTimeout(() => n.remove(), 5000);
+  }
+  function fittingButton() {
+    const n = el('i', { className: 'bCount' });
+    const b = el('button', { className: 'basketBtn fitBtn', title: tt('fitting'), onclick: openFitting }, Shop.ico('shirt', 'blue'), el('b', { textContent: tt('fitting') }), n);
+    const upd = () => { const k = Fitting.get().filter(fItem).length; n.textContent = k; n.hidden = !k; b.classList.toggle('has', k > 0); };
+    upd(); document.addEventListener('bonth:fitting', upd);
+    return b;
+  }
+  function openFitting() {
+    const cv = el('canvas', { width: 520, height: 640 }), side = el('div', { className: 'side fitSide' });
+    const m = modal(el('div', { className: 'box fitBox', style: 'position:relative' }, el('button', { className: 'x', textContent: '✕', onclick: () => m.close() }), el('div', { className: 'stage' }, cv), side));
+    const v = new Viewer(cv, { interactive: true, ss: 1.5, yaw: 0.5, focus: { cy: 18, size: 46 } }); v.start();
+    let q = '';
+    const priceOf = id => { const e = Shop.entry(id); return e ? Shop.rest(e).price : 0; };
+    const paint = () => {
+      const ids = Fitting.get().filter(fItem), items = ids.map(fItem);
+      const aura = items.find(i => i.particle), em = items.find(i => i.emote);
+      v.set({ items: items.filter(i => !i.emote), aura: aura ? aura.color : null, emote: em ? em.emote : null });
+      const me = Site.me, ownId = id => { const e = Shop.entry(id); return e ? Shop.owned(e) : false; };
+      const payIds = ids.filter(id => !ownId(id) && priceOf(id) > 0), total = payIds.reduce((a, id) => a + priceOf(id), 0);
+      const rows = ids.length ? ids.map(id => { const x = fItem(id), e = Shop.entry(id), got = ownId(id);
+        return el('div', { className: 'bRow' + (got ? ' got' : '') },
+          el('div', { className: 'bThumb' }, Shop.thumbOf(x, 96)),
+          el('div', { className: 'bInfo' }, el('b', { textContent: Shop.TN(x) }), el('small', { className: 'hint', textContent: got ? '✓ ' + tt('owned') : e ? Shop.kindOf(e) : '' })),
+          el('div', { className: 'bPrice' }, got ? null : el('small', {}, coinSvg(), fmt(priceOf(id)))),
+          el('button', { className: 'x small', title: tt('remove'), textContent: '✕', onclick: () => { Fitting.set(Fitting.get().filter(k => k !== id)); } })); })
+        : [el('p', { className: 'hint emptyB', textContent: tt('fitEmpty') })];
+      // buscar para agregar mas cosas
+      const results = el('div', { className: 'fitRes' });
+      const search = el('input', { className: 'search', type: 'search', placeholder: tt('fitSearch'), value: q, oninput: e => { q = e.target.value; fillRes(); } });
+      const fillRes = () => {
+        const s = q.trim().toLowerCase();
+        if (!s) { results.replaceChildren(); return; }
+        const all = [...Object.keys(Shop.ST.items), ...Object.keys(Shop.ST.emotes || {})].map(id => Shop.entry(id)).filter(e => e && e.kind === 'i' && !ids.includes(e.id) && Shop.nameOf(e).toLowerCase().includes(s)).slice(0, 6);
+        results.replaceChildren(...(all.length ? all.map(e => el('button', { className: 'fitPick', onclick: () => { Fitting.addIds([e.id]); q = ''; } }, el('div', { className: 'bThumb' }, Shop.thumbOf(e.x, 64)), el('span', { textContent: Shop.nameOf(e) }), el('b', { textContent: '＋' })))
+          : [el('p', { className: 'hint', textContent: tt('fitNone') })]));
+      };
+      const acts = [];
+      if (payIds.length) {
+        acts.push(el('div', { className: 'bTotal' }, el('span', { textContent: tt('total') }), el('b', { textContent: usdSum(payIds.map(priceOf)) }), el('small', { className: 'hint' }, ' · ', coinSvg(), fmt(me && me.discount ? Math.ceil(total * (1 - me.discount)) : total))));
+        acts.push(el('button', { className: 'btn main', textContent: tt('fitToBasket', payIds.length), onclick: () => { Basket.set([...Basket.get(), ...payIds]); m.close(); openBasket(); } }));
+      }
+      if (ids.length) acts.push(el('button', { className: 'linkBtn fitClear', textContent: tt('fitClear'), onclick: () => Fitting.set([]) }));
+      side.replaceChildren(el('h3', { className: 'icoH' }, Shop.ico('shirt', 'blue'), tt('fitting')), el('p', { className: 'hint', textContent: tt('fitSub') }), search, results, el('div', { className: 'bList' }, ...rows), ...acts);
+      fillRes();
+      if (q) { search.focus(); search.setSelectionRange(q.length, q.length); }
+    };
+    paint();
+    const on = () => paint();
+    document.addEventListener('bonth:fitting', on); document.addEventListener('bonth:me', on);
+    m.addEventListener('closed', () => { v.stop(); document.removeEventListener('bonth:fitting', on); document.removeEventListener('bonth:me', on); });
   }
 
   async function payWithCoins(btn, list, total, m) {
@@ -117,7 +204,7 @@
     const go = () => { const n = inp.value.trim(); if (!NAME_RE.test(n)) { toast(tt('badName')); return; } setGuest(n); m.close(); after && after(); };
     inp.onkeydown = e => { if (e.key === 'Enter') go(); };
     const box = el('div', { className: 'box small storeLogin', style: 'position:relative' },
-      el('div', { className: 'loginBar', textContent: '🛒 ' + tt('loginBar') }),
+      el('div', { className: 'loginBar' }, Shop.ico('cart', 'green'), tt('loginBar')),
       el('button', { className: 'x', textContent: '✕', onclick: () => m.close() }),
       el('div', { className: 'side' },
         el('h3', { textContent: tt('loginT') }),
@@ -259,10 +346,28 @@
     const items = o.kind === 'b' ? o.items : [o.x];
     const backView = items.length === 1 && (items[0].slot === 'cape' || items[0].slot === 'back' || items[0].view === 'back');
     const mini = items.length === 1 && (items[0].id === 'mini-me' || /^(brown|panda|polar)-bear$/.test(items[0].id));
-    const base = { cy: 18, size: mini ? 40 : 46 };
-    const v = new Viewer(cv, { interactive: true, ss: 1.2, auto: false, yaw: backView ? 3.64 : 0.5, focus: { ...base } });
-    const aura = items.find(i => i.particle), em = items.length === 1 && items[0].emote;
-    v.set({ items, aura: aura ? aura.color : null, emote: em || null });
+    const em = items.length === 1 && items[0].emote, aura = items.find(i => i.particle);
+    // Primero se ve el cosmetico solo (sin el muneco); el boton de la persona lo pone en el personaje de Bonth.
+    // Emotes y Mini-Me/osos siempre van con el personaje (sin el no se entienden).
+    const needBody = !!em || mini || items.some(i => i.slot === 'gloves' || i.slot === 'shoes');
+    let onSkin = needBody;
+    const alone = items.map(x => (x.slot === 'cape' || x.slot === 'back') ? { ...x, cubes: (x.cubes || []).map(q => q.from && q.to ? { ...q, from: [q.from[0], q.from[1], q.from[2] - 3.5], to: [q.to[0], q.to[1], q.to[2] - 3.5] } : q) } : x);
+    const soloFocus = (() => {   // encuadre del cosmetico solo: lo alto y ancho de sus cubos
+      let lo = 99, hi = -99, w = 0;
+      for (const x of alone) for (const q of x.cubes || []) {
+        const ys = q.poly ? [q.poly[1], q.poly[4], q.poly[7], q.poly[10]] : q.from && q.to ? [q.from[1], q.to[1]] : [];
+        const xs = q.poly ? [q.poly[0], q.poly[3], q.poly[6], q.poly[9]] : q.from && q.to ? [q.from[0], q.to[0]] : [];
+        for (const y of ys) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
+        for (const xx of xs) w = Math.max(w, Math.abs(xx));
+      }
+      if (hi < lo) return { cy: 18, size: 46 };
+      return { cy: (lo + hi) / 2, size: Math.max(12, (hi - lo) * 1.5 + 4, w * 2 * 1.35 + 4) };
+    })();
+    const bodyBase = { cy: 18, size: mini ? 40 : 46 };
+    let base = onSkin ? bodyBase : soloFocus;
+    const v = new Viewer(cv, { interactive: true, ss: 1.2, auto: false, yaw: backView ? 3.64 : 0.5, focus: { ...base }, mannequin: onSkin });
+    const setLook = () => { v.mannequin = onSkin; v.set({ items: onSkin ? items : alone, aura: aura ? aura.color : null, emote: em || null }); base = onSkin ? bodyBase : soloFocus; v.focus = { ...base }; };
+    setLook();
     // Bucle con requestAnimationFrame (antes 20 cuadros por segundo con setTimeout: se veia a saltos). El giro va por tiempo,
     // no por cuadro, y si la PC tarda en dibujar se baja la calidad un poco en vez de trabarse.
     let spin = true, raf = 0, last = performance.now(), slow = 0;
@@ -286,14 +391,18 @@
       ctl('🖼', tt('bg'), () => pickBiome(stage)),
       ctl('↺', tt('reset'), () => { v.focus = { ...base }; v.yaw = backView ? 3.64 : 0.5; })));
     stage.querySelectorAll('.pCtl')[2].classList.add('on');
+    if (!needBody) {   // boton para ponerlo en el personaje de Bonth
+      const skinBtn = el('button', { className: 'skinTry', onclick: () => { onSkin = !onSkin; skinBtn.classList.toggle('on', onSkin); setLook(); } }, Shop.ico('person'), el('span', { textContent: tt('trySkin') }));
+      stage.append(skinBtn);
+    }
 
     const side = el('div', { className: 'pSide' });
     const paintSide = () => {
       const me = Site.me, have = Shop.owned(o), r = Shop.rest(o), pay = me && me.discount && r.price > 0 ? Math.ceil(r.price * (1 - me.discount)) : r.price;
       const inB = Basket.has(o.id), rel = Shop.ST.released && Shop.ST.released[o.id];
       const btns = have ? [el('button', { className: 'btn soft big', disabled: true, textContent: '✓ ' + tt('owned') })] : o.price > 0 ? [
-        el('button', { className: 'btn green big' + (inB ? ' done' : ''), onclick: () => { if (inB) { openBasket(); return; } Basket.add(o.id); toast(tt('added')); paintSide(); } }, '🛒 ', inB ? tt('inBasket') : tt('addBasket')),
-        el('button', { className: 'btn icon gift', title: tt('giftT'), onclick: () => { if (Site.needLogin(paintSide)) Shop.gift(o); } }, '🎁'),
+        el('button', { className: 'btn green big' + (inB ? ' done' : ''), onclick: () => { if (inB) { openBasket(); return; } Basket.add(o.id); toast(tt('added')); paintSide(); } }, Shop.ico('cart'), inB ? tt('inBasket') : tt('addBasket')),
+        el('button', { className: 'btn icon gift', title: tt('giftT'), onclick: () => { if (Site.needLogin(paintSide)) Shop.gift(o); } }, Shop.ico('gift')),
         el('button', { className: 'btn icon buyNow', title: tt('buyNow'), onclick: () => Shop.open(o) }, '⚡')
       ] : [el('button', { className: 'btn main big', textContent: Shop.tt('getFree'), onclick: () => Shop.open(o) })];
       side.replaceChildren(...[
@@ -329,6 +438,6 @@
       el('div', { className: 'ctImg' }, x ? (x.slot === 'cape' && window.capeThumb3d ? Shop.capeImg(x, 120) : Shop.thumbOf(x, 120)) : null), el('b', { textContent: name }))));
   }
 
-  window.ShopPage = { page, basketButton, openBasket, catStrip, Basket, cartReturn, biomeUrl };
+  window.ShopPage = { page, basketButton, openBasket, catStrip, Basket, cartReturn, biomeUrl, Fitting, fittingButton, openFitting };
   document.addEventListener('DOMContentLoaded', cartReturn);
 })();

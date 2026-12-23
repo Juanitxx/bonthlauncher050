@@ -35,6 +35,9 @@ public class Emotes {
         Cloud.sendEmote("");
     }
 
+    /** El 67 de este jugador ya esta en marcha (para dibujar el 6 y el 7 encima de sus manos). */
+    public static boolean sixOn(AbstractClientPlayerEntity p) { Active a = of(p); return a != null && "sesenta-siete".equals(a.emote.id()) && System.currentTimeMillis() - a.start > 250; }
+
     /** El bote es mi emote ahora. */
     static boolean boatLocal() { return local != null && BoatEmote.is(local.emote); }
     /** Segundos desde que empece mi emote. */
@@ -61,6 +64,26 @@ public class Emotes {
         }
     }
 
+    /** Corazones del emote "kiss-toss": salen de la boca una sola vez, cuando la mano se despega de los labios (~1.15 s). */
+    private static final java.util.Map<java.util.UUID, Long> kissDone = new java.util.HashMap<>();
+    private static void kiss(MinecraftClient mc) {
+        if (mc.world == null || mc.player == null) return;
+        for (AbstractClientPlayerEntity p : mc.world.getPlayers()) {
+            if (p.squaredDistanceTo(mc.player) > 32 * 32) continue;
+            Active a = of(p);
+            if (a == null || !"kiss-toss".equals(a.emote.id())) continue;
+            double t = (System.currentTimeMillis() - a.start) / 1000.0;
+            if (t < 1.15 || t > 1.7) continue;
+            Long done = kissDone.get(p.getUuid());
+            if (done != null && done == a.start) continue;
+            kissDone.put(p.getUuid(), a.start);
+            double yaw = Math.toRadians(p.bodyYaw), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+            for (int i = 0; i < 3; i++)
+                Compat.particle(mc.world, net.minecraft.particle.ParticleTypes.HEART, p.getX() + fx * (0.45 + 0.3 * i) + fz * (i - 1) * 0.15, p.getEyeY() - 0.2 + 0.2 * i, p.getZ() + fz * (0.45 + 0.3 * i) - fx * (i - 1) * 0.15, fx * 0.04, 0.02, fz * 0.04);
+        }
+        if (kissDone.size() > 64) kissDone.clear();
+    }
+
     /** Audio de los emotes que lo tienen: en bucle mientras dura, para ti y para los jugadores cercanos. */
     private static void sound(MinecraftClient mc) {
         if (mc.world == null || mc.player == null || !Config.data.emoteSound || Config.data.emoteVolume <= 0f) { EmoteSound.stopAll(); return; }
@@ -73,13 +96,14 @@ public class Emotes {
             double t = (System.currentTimeMillis() - a.start) / 1000.0;
             if (!a.emote.loop() && t > a.emote.dur() + 0.3) continue;
             on.add(p.getUuid());
-            EmoteSound.play(p.getUuid(), a.emote.id(), a.start, Math.sqrt(d2));
+            EmoteSound.play(p.getUuid(), a.emote.id(), a.start, Math.sqrt(d2), a.emote.intro(), a.emote.dur());
         }
         EmoteSound.retain(on);
     }
 
     public static void tick(MinecraftClient mc) {
         smoke(mc);
+        kiss(mc);
         sound(mc);
         if (local == null) return;
         if (mc.player == null) { local = null; return; }
@@ -129,6 +153,8 @@ public class Emotes {
         Limbs.unhide();      // lo mismo con los brazos / piernas que se dibujan doblados
         if (BoatEmote.handNow) return; // la mano de primera persona: tal cual la pone Minecraft
         FreeLook.headFix(p, m);
+        // estos pivotes no los reinicia Minecraft en todas las versiones: el emote Street Baller los mueve, aqui vuelven a su sitio
+        m.head.pivotX = 0f; m.head.pivotZ = 0f; m.body.pivotX = 0f; m.body.pivotZ = 0f;
         Active a = of(p);
         if (a == null) { Limbs.set(p, m, null); return; }
         Look.Emote e = a.emote;
@@ -138,7 +164,7 @@ public class Emotes {
         if (!e.loop() && t > e.dur() + 0.6) { Limbs.set(p, m, null); return; }
         double k = Math.min(1.0, t / 0.25);
         if (!e.loop() && t > e.dur()) k = Math.max(0.0, 1.0 - (t - e.dur()) / 0.3);
-        double tc = e.loop() ? t : Math.min(t, e.dur());
+        double tc = emoteTime(e, t);
         for (Map.Entry<String, double[][]> en : e.tracks().entrySet()) {
             ModelPart part = switch (en.getKey()) {
                 case "Head" -> m.head;
@@ -151,6 +177,7 @@ public class Emotes {
             };
             if (part != null) blend(part, en.getValue(), tc, k);
         }
+        body(m, e, tc, k);
         layers(m);
         // codos y rodillas: angulo de la mitad de abajo (se mezcla igual que el resto al empezar / terminar)
         float[][] b = new float[4][];
@@ -160,6 +187,61 @@ public class Emotes {
             b[i] = new float[]{(float) (Math.toRadians(angle(tr[0], tc)) * k), (float) (Math.toRadians(angle(tr[1], tc)) * k), (float) (Math.toRadians(angle(tr[2], tc)) * k)};
         }
         Limbs.set(p, m, b);
+    }
+
+    /** Pistas Root (todo el cuerpo se mueve, en pixeles) y Waist (el torso con cabeza y brazos se dobla desde la cadera). */
+    private static void body(PlayerEntityModel m, Look.Emote e, double tc, double k) {
+        double[][] wt = e.tracks().get("Waist"), rt = e.tracks().get("Root");
+        if (wt != null) {
+            double w = Math.toRadians(angle(wt[0], tc)) * k;
+            for (ModelPart part : new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm}) {
+                float[] pv = waistPivot(w, part.pivotY, part.pivotZ); part.pivotY = pv[0]; part.pivotZ = pv[1];
+                double[] r = waistRot(w, part.pitch, part.yaw, part.roll); part.pitch = (float) r[0]; part.yaw = (float) r[1]; part.roll = (float) r[2];
+            }
+        }
+        if (rt != null) {
+            float dy = (float) (angle(rt[1], tc) * k), dz = (float) (angle(rt[2], tc) * k);
+            for (ModelPart part : new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) { part.pivotY -= dy; part.pivotZ += dz; }
+        }
+    }
+
+    /** Gira (pitch) una parte alrededor de la cadera: mueve su pivote y compone el giro (Rx(w) * Rz Ry Rx de la parte). */
+    static double[] waistRot(double w, double x, double y, double z) {
+        double cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y), cz = Math.cos(z), sz = Math.sin(z), cw = Math.cos(w), sw = Math.sin(w);
+        double a10 = sz * cy, a11 = sz * sy * sx + cz * cx, a12 = sz * sy * cx - cz * sx, a20 = -sy, a21 = cy * sx, a22 = cy * cx;
+        double m00 = cz * cy, m10 = cw * a10 - sw * a20, m20 = sw * a10 + cw * a20, m21 = sw * a11 + cw * a21, m22 = sw * a12 + cw * a22;
+        return new double[]{Math.atan2(m21, m22), Math.asin(Math.max(-1.0, Math.min(1.0, -m20))), Math.atan2(m10, m00)};
+    }
+    static float[] waistPivot(double w, float py, float pz) {
+        double c = Math.cos(w), s = Math.sin(w), dy = py - 12.0, dz = pz;
+        return new float[]{(float) (12.0 + dy * c - dz * s), (float) (dy * s + dz * c)};
+    }
+
+    /** Tiempo dentro del emote: sin bucle se queda en el final; con intro, la intro va una vez y despues se repite [intro, dur). */
+    static double emoteTime(Look.Emote e, double t) {
+        if (!e.loop()) return Math.min(t, e.dur());
+        if (e.intro() > 0 && e.dur() > e.intro() + 0.05 && t >= e.intro()) return e.intro() + (t - e.intro()) % (e.dur() - e.intro());
+        return t;
+    }
+
+    /** Objetos del emote (Saxophone) para dibujar ahora: el emote y su tiempo, o null. */
+    public record PropsNow(Look.Emote emote, double tc) {}
+    public static PropsNow props(AbstractClientPlayerEntity p) {
+        Active a = of(p); if (a == null || a.emote.props() == null || a.emote.props().isEmpty()) return null;
+        double t = (System.currentTimeMillis() - a.start) / 1000.0;
+        if (t < 0 || (!a.emote.loop() && t > a.emote.dur())) return null;
+        return new PropsNow(a.emote, emoteTime(a.emote, t));
+    }
+
+    /** Pelota del emote (pistas Ball = centro en pixeles como el visor, BallK = [giro/10, escala]): {x, y, z, giro, escala} o null. */
+    public static double[] ball(AbstractClientPlayerEntity p) {
+        Active a = of(p); if (a == null) return null;
+        double[][] b = a.emote.tracks().get("Ball"), bk = a.emote.tracks().get("BallK");
+        if (b == null || bk == null) return null;
+        double t = (System.currentTimeMillis() - a.start) / 1000.0;
+        if (t < 0 || t > a.emote.dur()) return null;
+        double k = angle(bk[1], t); if (k < 0.02) return null;
+        return new double[]{angle(b[0], t), angle(b[1], t), angle(b[2], t), angle(bk[0], t) * 10.0, Math.min(1.0, k)};
     }
 
     /** Las capas de ropa copian la parte base: se vuelven a copiar con el emote aplicado. */

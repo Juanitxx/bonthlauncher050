@@ -36,6 +36,12 @@
   }
  ],
  "items": {
+  "capa-huss-huss-huss": 300,
+  "capa-nah-id-win": 300,
+  "capa-wood-you-love-me": 300,
+  "pixel-shades": 300,
+  "sweetheart-shades": 300,
+  "fiesta-grande": 300,
   "twinkle-lights": 300,
   "duck-hat": 300,
   "bunny-hat": 300,
@@ -88,6 +94,10 @@
   "capa-egirl-carry": 0
  },
  "emotes": {
+  "saxophone": 300,
+  "street-baller": 300,
+  "sesenta-siete": 300,
+  "kiss-toss": 300,
   "jamal": 300,
   "scooba": 300
  },
@@ -127,6 +137,16 @@
    "name_en": "Latest",
    "name_pt": "Novidades",
    "ids": [
+    "saxophone",
+    "street-baller",
+    "sesenta-siete",
+    "kiss-toss",
+    "capa-huss-huss-huss",
+    "capa-nah-id-win",
+    "capa-wood-you-love-me",
+    "pixel-shades",
+    "sweetheart-shades",
+    "fiesta-grande",
     "twinkle-lights",
     "duck-hat",
     "bunny-hat",
@@ -195,6 +215,7 @@
   "period": "mes",
   "available": false,
   "exclusive": [
+   "capa-teddy-bear",
    "cleaver",
    "shark-hat",
    "frost-ribbon",

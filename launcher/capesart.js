@@ -21,7 +21,12 @@ const LIST = [
   // Capas con imagen de verdad (ilustracion animada): la tira de cuadros esta en ui/capes/<img>.png
   ['', 'capa-egirl-carry', 'Capa egirl uwu', { img: 'egirl-uwu', frames: 1, d: 1000, lining: '#0a0a0a' }],
   // Job Application (dic 2026): la foto del formulario tal cual, sin borde, sobre tela blanca; mas ancha (12) y del largo de la hoja
-  ['', 'capa-job-application', 'Job Application', { img: 'job-application', frames: 1, d: 1000, lining: '#f2f2f2', w: 12, top: 23.4, h: 15.53 }]
+  ['', 'capa-job-application', 'Job Application', { img: 'job-application', frames: 1, d: 1000, lining: '#f2f2f2', w: 12, top: 23.4, h: 15.53 }],
+  ['', 'capa-wood-you-love-me', 'Wood You Love Me', { img: 'wood-you-love-me', frames: 1, d: 1000, lining: '#f2f2f2', w: 10, top: 23.4, h: 16.2 }],
+  ['', 'capa-man-face', 'Man Face', { img: 'man-face', frames: 1, d: 1000, lining: '#ffffff', w: 10, top: 23.4, h: 16.2, free: true }],
+  ['', 'capa-nah-id-win', "Nah, I'd Win", { img: 'nah-id-win', frames: 1, d: 1000, lining: '#0e0e11', w: 10, top: 23.4, h: 16.2 }],
+  ['', 'capa-huss-huss-huss', 'Huss Huss Huss', { img: 'huss-huss-huss', frames: 1, d: 1000, lining: '#0e0e11', w: 10, top: 23.4, h: 16.2 }],
+  ['', 'capa-teddy-bear', 'Teddy Bear', { img: 'teddy-bear', frames: 1, d: 1000, lining: '#8ccff4', w: 10, top: 23.4, h: 16.2, plus: true }]
   // Secreta: solo para el owner y quien canjee un codigo (no sale en la tienda)
 ];
 const NAMES = {
@@ -56,10 +61,10 @@ const imgCape = o => {
   const w = o.w || 10, top = o.top || 24, y0 = r3(top - (o.h || 16));
   return [
     { part: 'Body', from: [-w / 2, y0, 3.0], to: [w / 2, top, 4.0], color: o.lining || '#2a2030', m: 2, thin: 1 },
-    { part: 'Body', from: [-w / 2, y0, 4.02], to: [w / 2, top, 4.04], color: '#ffffff', thin: 1, img: `${o.img}:${o.frames || 1}:${o.d || 180}` }
+    { part: 'Body', from: [-w / 2, y0, 4.02], to: [w / 2, top, 4.04], color: o.lining || '#ffffff', thin: 1, img: `${o.img}:${o.frames || 1}:${o.d || 180}` }
   ];
 };
-const ITEMS = LIST.map(([key, id, name, o = {}]) => ({ id, slot: 'cape', name, cubes: o.img ? imgCape(o) : capeOf(key), tier: o.secret ? 'secret' : 'premium', excl: true, ...(o.secret ? { secret: true } : {}), ...((ART[key] && ART[key].f) || o.frames > 1 ? { anim: 1 } : {}) }));
+const ITEMS = LIST.map(([key, id, name, o = {}]) => ({ id, slot: 'cape', name, cubes: o.img ? imgCape(o) : capeOf(key), tier: o.secret ? 'secret' : o.free ? 'free' : 'premium', ...(o.free ? {} : { excl: true }), ...(o.plus ? { plus: true } : {}), ...(o.secret ? { secret: true } : {}), ...((ART[key] && ART[key].f) || o.frames > 1 ? { anim: 1 } : {}) }));
 // Capas de paises en alta definicion (60x96, banderas redibujadas con escudos suaves).
 const FLAGS = require('./flags-art.json');
 const flagCape = k => (FLAGS[k] ? capeOf(k, FLAGS) : null);

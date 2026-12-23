@@ -1,4 +1,4 @@
-// Pagina de la tienda: destacado, packs, secciones y catalogo completo con filtros.
+// Pagina de la tienda: categorias, packs, secciones y catalogo completo con filtros. Probador y cesta arriba.
 (() => {
   const { t, el, fmt, coinSvg } = Site;
   const T = {
@@ -22,23 +22,12 @@
     const me = Site.me, parts = [];
     parts.push(el('div', { className: 'storeTop' }, el('h1', { textContent: t(T.store) }),
       me ? el('div', { className: 'balance' }, coinSvg(), fmt(me.coins)) : null,
-      el('button', { className: 'btn soft', textContent: '＋ ' + t(T.coins), onclick: Shop.coins }), ShopPage.basketButton()));
+      el('button', { className: 'btn soft', textContent: '＋ ' + t(T.coins), onclick: Shop.coins }), ShopPage.fittingButton(), ShopPage.basketButton()));
     // categorias con su cosmetico (como Lunar): filtran el catalogo y bajan hasta el
     parts.push(ShopPage.catStrip(k => { filter = k; paint(); const a = document.getElementById('all'); if (a) a.scrollIntoView({ behavior: 'smooth' }); }));
-    const feat = ST.featured.map(entry).filter(Boolean), hero = feat[0];
-    if (hero) {
-      const cv = el('canvas', { width: 480, height: 640 });
-      parts.push(el('div', { className: 'storeHero' },
-        el('div', { className: 'info' }, el('span', { className: 'tag', textContent: t(T.featured) }), el('h1', { textContent: nameOf(hero) }),
-          el('p', { textContent: hero.kind === 'b' ? t(['{0} cosméticos', '{0} cosmetics', '{0} cosméticos'], hero.items.length) : t(T.heroTxt) }),
-          el('div', { className: 'row' }, priceEl(hero.price, hero.worth, true), el('button', { className: 'btn main', textContent: t(T.view), onclick: () => Shop.route(hero) }))),
-        el('div', { className: 'stage' }, cv)));
-      requestAnimationFrame(() => { heroV = liveViewer(cv, hero); });
-    }
     const sec = (title, ids, packs) => { const cards = ids.map(entry).filter(Boolean).map(card); return cards.length ? el('section', { className: 'st' }, el('div', { className: 'sh' }, el('h2', { textContent: title })), el('div', { className: 'grid' + (packs ? ' packs' : '') }, cards)) : null; };
-    parts.push(sec(t(T.featured), feat.slice(1).map(o => o.id)));
     parts.push(sec(t(T.packs), ST.bundles.map(b => b.id), true));
-    for (const s of ST.sections) parts.push(sec(s['name_' + I18N.lang] || s.name, (s.ids || []).filter(id => entry(id))));
+    for (const s of ST.sections.filter(x => x.id !== 'nuevo')) parts.push(sec(s['name_' + I18N.lang] || s.name, (s.ids || []).filter(id => entry(id))));
     const allIds = [...ST.bundles.map(b => b.id), ...Object.keys(ST.items), ...Object.keys(ST.emotes || {})];
     const kinds = [['', t(T.all)], ['b', t(T.packs)], ...Object.keys(SLOT).filter(s => [...Object.keys(ST.items), ...Object.keys(ST.emotes || {})].some(id => { const o = Shop.entry(id), x = o && o.x; return x && (x.group || x.slot) === s; })).map(s => [s, t(SLOT[s])])];
     const grid = el('div', { className: 'grid' });
@@ -53,7 +42,7 @@
     // cuantos cosmeticos de la tienda tienes (o aviso de iniciar sesion para verlo)
     const storeIds = Object.keys(ST.items), ownedN = me && me.items ? storeIds.filter(id => me.items.includes(id)).length : 0;
     const mineBar = me ? el('div', { className: 'mineBar' }, el('b', { textContent: '✓ ' }), t(T.count, ownedN, storeIds.length))
-      : el('div', { className: 'mineBar login' }, '🔒 ' + t(T.login) + ' ', el('button', { className: 'btn soft', textContent: t(T.signIn), onclick: () => Site.openLogin() }));
+      : el('div', { className: 'mineBar guest' }, '🔒 ' + t(T.login) + ' ', el('button', { className: 'btn soft', textContent: t(T.signIn), onclick: () => Site.openLogin() }));
     const search = el('input', { className: 'search', type: 'search', placeholder: t(T.search), value: query, oninput: e => { query = e.target.value; fill(); } });
     fill();
     parts.push(el('section', { className: 'st', id: 'all' }, el('div', { className: 'sh' }, el('h2', { textContent: t(T.catalog) })), mineBar, el('div', { className: 'tools' }, chips, search), grid));

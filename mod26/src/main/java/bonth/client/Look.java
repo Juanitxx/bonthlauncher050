@@ -12,6 +12,8 @@ import java.util.Set;
 /** Cosmeticos y emotes de un jugador (datos que escribe Bonth Client o que llegan del servidor). Todo se valida y se limita. */
 public class Look {
     public static final Set<String> PARTS = Set.of("Head", "Body", "RightArm", "LeftArm", "RightLeg", "LeftLeg");
+    /** Pistas extra de un emote: Root (mueve todo el cuerpo, pixeles), Waist (dobla el torso desde la cadera), Ball / BallK (pelota). */
+    public static final Set<String> EMOTE_EXTRA = Set.of("Root", "Waist", "Ball", "BallK");
     public static final Set<String> PARTICLES = Set.of("minecraft:flame", "minecraft:soul_fire_flame", "minecraft:end_rod", "minecraft:heart", "minecraft:snowflake", "minecraft:note", "minecraft:totem_of_undying", "minecraft:enchant", "minecraft:happy_villager", "minecraft:witch", "minecraft:electric_spark", "minecraft:firework", "minecraft:portal", "minecraft:cloud", "minecraft:soul", "minecraft:crit");
 
     /** Caja en coordenadas de Blockbench (pixeles, y hacia arriba desde los pies). */
@@ -22,7 +24,12 @@ public class Look {
         public Cube(float x0, float y0, float z0, float x1, float y1, float z1, int color, float spin, float bob) { this(x0, y0, z0, x1, y1, z1, color, spin, bob, 0); }
     }
     /** tracks: por parte, 3 ejes (pitch, yaw, roll) de {base, amplitud, frecuencia, fase, grados/s}. */
-    public record Emote(String id, String name, double dur, boolean loop, Map<String, double[][]> tracks) {}
+    /** intro: segundos que van una sola vez antes del bucle (0 = sin intro); props: objetos del emote (sax, cuerda, luz...). */
+    public record Emote(String id, String name, double dur, boolean loop, Map<String, double[][]> tracks, double intro, List<Prop> props) {}
+    /** Objeto de un emote: malla propia; glass = lleva caras transparentes (luz). */
+    public record Prop(String id, List<Cube> cubes, boolean glass) {}
+    /** Marca de las caras transparentes (luz) en Cube.kind. */
+    public static final int GLASS = 1 << 26;
 
     /** Limite de cajas por jugador (los modelos detallados usan muchas, pero se fusionan y se ocultan las caras interiores). */
     public static final int MAX_CUBES = 8000;
@@ -85,7 +92,7 @@ public class Look {
             if (!eo.has("parts")) return null;
             Map<String, double[][]> tracks = new LinkedHashMap<>();
             for (Map.Entry<String, JsonElement> p : eo.getAsJsonObject("parts").entrySet()) {
-                if (!PARTS.contains(p.getKey()) && !java.util.Arrays.asList(Limbs.JOINT).contains(p.getKey())) continue; // + codos y rodillas
+                if (!PARTS.contains(p.getKey()) && !java.util.Arrays.asList(Limbs.JOINT).contains(p.getKey()) && !EMOTE_EXTRA.contains(p.getKey()) && !p.getKey().matches("[PRK]_[a-z0-9]{1,12}")) continue; // + codos y rodillas (+ cuerpo, cintura y pelota)
                 JsonArray axes = p.getValue().getAsJsonArray();
                 double[][] t = new double[3][5];
                 for (int a = 0; a < 3 && a < axes.size(); a++) { JsonArray ax = axes.get(a).getAsJsonArray(); int len = ax.size() >= 9 ? Math.min(ax.size(), 5 + 2 * 400) : 5; t[a] = new double[len]; for (int k = 0; k < len && k < ax.size(); k++) t[a][k] = num(ax.get(k), 3600f); } // mas de 8 numeros = fotogramas clave
@@ -94,8 +101,49 @@ public class Look {
             if (tracks.isEmpty()) return null;
             double dur = Math.max(0.5, Math.min(30, eo.has("dur") ? eo.get("dur").getAsDouble() : 3));
             String name = eo.has("name") ? eo.get("name").getAsString() : eo.get("id").getAsString();
-            return new Emote(eo.get("id").getAsString(), name.length() > 24 ? name.substring(0, 24) : name, dur, eo.has("loop") && eo.get("loop").getAsBoolean(), tracks);
+            double intro = eo.has("intro") ? Math.max(0, Math.min(dur - 0.1, eo.get("intro").getAsDouble())) : 0;
+            return new Emote(eo.get("id").getAsString(), name.length() > 24 ? name.substring(0, 24) : name, dur, eo.has("loop") && eo.get("loop").getAsBoolean(), tracks, intro, parseProps(eo));
         } catch (Exception e) { return null; }
+    }
+
+
+    /** Objetos de un emote (Saxophone: sax, cuerda, luz, notas): mallas en pixeles alrededor de su origen. polys con transparencia = luz. */
+    static List<Prop> parseProps(JsonObject eo) {
+        List<Prop> out = new ArrayList<>();
+        try {
+            if (!eo.has("props") || !eo.get("props").isJsonArray()) return out;
+            List<Integer> pal = new ArrayList<>();
+            if (eo.has("pal")) for (JsonElement c : eo.getAsJsonArray("pal")) { int rgb = 0xFFFFFF; try { rgb = Integer.parseInt(c.getAsString().replace("#", ""), 16) & 0xFFFFFF; } catch (Exception ignored) {} pal.add(rgb); }
+            for (JsonElement pe : eo.getAsJsonArray("props")) {
+                if (out.size() >= 12) break;
+                JsonObject po = pe.getAsJsonObject();
+                String id = po.get("id").getAsString();
+                if (!id.matches("[a-z0-9]{1,12}")) continue;
+                List<Cube> cubes = new ArrayList<>(); boolean glass = false;
+                if (po.has("cubes")) for (JsonElement ce : po.getAsJsonArray("cubes")) {
+                    if (cubes.size() >= 1500) break;
+                    JsonArray a = ce.getAsJsonArray(); if (a.size() < 7) continue;
+                    int ci = (int) num(a.get(6), 4096f), rgb = ci >= 0 && ci < pal.size() ? pal.get(ci) : 0x9696A5;
+                    cubes.add(new Cube(num(a.get(0), 200f), num(a.get(1), 200f), num(a.get(2), 200f), num(a.get(3), 200f), num(a.get(4), 200f), num(a.get(5), 200f), 0xFF000000 | rgb, 0f, 0f, 0));
+                }
+                if (po.has("polys")) for (JsonElement ce : po.getAsJsonArray("polys")) {
+                    if (cubes.size() >= 1700) break;
+                    JsonArray a = ce.getAsJsonArray(); if (a.size() < 20) continue;
+                    float[] pv = new float[12]; int[] cols = new int[4];
+                    float mnx = 1e9f, mxx = -1e9f, mny = 1e9f, mxy = -1e9f, mnz = 1e9f, mxz = -1e9f;
+                    for (int i = 0; i < 12; i++) pv[i] = num(a.get(i), 200f);
+                    for (int i = 0; i < 4; i++) {
+                        mnx = Math.min(mnx, pv[i * 3]); mxx = Math.max(mxx, pv[i * 3]); mny = Math.min(mny, pv[i * 3 + 1]); mxy = Math.max(mxy, pv[i * 3 + 1]); mnz = Math.min(mnz, pv[i * 3 + 2]); mxz = Math.max(mxz, pv[i * 3 + 2]);
+                        int ci = (int) num(a.get(12 + i), 4096f), rgb = ci >= 0 && ci < pal.size() ? pal.get(ci) : 0xFFFFFF;
+                        int al = Math.max(1, Math.min(255, Math.round(num(a.get(16 + i), 1f) * 255f)));
+                        cols[i] = (al << 24) | rgb;
+                    }
+                    cubes.add(new Cube(mnx, mny, mnz, mxx, mxy, mxz, cols[0], 0f, 0f, GLASS, pv, cols)); glass = true;
+                }
+                if (!cubes.isEmpty()) out.add(new Prop(id, cubes, glass));
+            }
+        } catch (Exception ignored) { }
+        return out;
     }
 
     /** Cuadro de animacion (a) de cuantos (n), cada uno dura d ms (en pasos de 25 ms): para cajas y para poligonos. */

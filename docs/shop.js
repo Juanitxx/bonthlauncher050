@@ -4,13 +4,13 @@
   const SLOT = { cape: ['Capas', 'Capes', 'Capas'], hat: ['Cabeza', 'Head', 'Cabeça'], face: ['Rostro', 'Face', 'Rosto'], back: ['Espalda', 'Back', 'Costas'], gloves: ['Guantes', 'Gloves', 'Luvas'], shoes: ['Zapatos', 'Shoes', 'Sapatos'], aura: ['Compañeros', 'Companions', 'Companheiros'], emote: ['Emotes', 'Emotes', 'Emotes'], country: ['Países', 'Countries', 'Países'] };
   const T = {
     free: ['Gratis', 'Free', 'Grátis'], bundle: ['Pack', 'Bundle', 'Pacote'], items: n => [`${n} cosméticos`, `${n} cosmetics`, `${n} cosméticos`],
-    animated: ['Animada', 'Animated', 'Animada'], incl: ['Incluye', 'Includes', 'Inclui'], save: ['Ahorras', 'You save', 'Economize'],
+    animated: ['Animada', 'Animated', 'Animada'], cBasket: ['Añadir a la cesta', 'Add to basket', 'Adicionar à cesta'], cAdded: ['{0} está en tu cesta', '{0} is in your basket', '{0} está na sua cesta'], cTry: ['Probármelo', 'Try it on', 'Experimentar'], incl: ['Incluye', 'Includes', 'Inclui'], save: ['Ahorras', 'You save', 'Economize'],
     drag: ['Arrastra para girar', 'Drag to rotate', 'Arraste para girar'], owned: ['Lo tienes', 'Owned', 'Você tem'],
     buy: ['Comprar', 'Buy', 'Comprar'], getFree: ['Obtener gratis', 'Get for free', 'Pegar grátis'], loginBuy: ['Inicia sesión para comprar', 'Sign in to buy', 'Entre para comprar'],
     noCoins: ['Te faltan {0} Bonth Coins', 'You need {0} more Bonth Coins', 'Faltam {0} Bonth Coins'], getCoins: ['Conseguir monedas', 'Get coins', 'Conseguir moedas'],
     bought: ['¡Listo! Ya es tuyo. Póntelo en el launcher (Armario).', 'Done! It\'s yours. Equip it in the launcher (Wardrobe).', 'Pronto! Já é seu. Equipe no launcher (Armário).'],
-    gift: ['🎁 Regalar', '🎁 Gift', '🎁 Presentear'], giftTo: ['Regalar a un amigo', 'Gift to a friend', 'Presentear um amigo'], giftPick: ['Elige a un amigo', 'Pick a friend', 'Escolha um amigo'],
-    giftFor: ['Regalar a {0}', 'Gift to {0}', 'Presentear {0}'], gifted: ['🎁 Le regalaste {0} a {1}', '🎁 You gifted {0} to {1}', '🎁 Você presenteou {0} para {1}'],
+    gift: ['Regalar', 'Gift', 'Presentear'], giftTo: ['Regalar a un amigo', 'Gift to a friend', 'Presentear um amigo'], giftPick: ['Elige a un amigo', 'Pick a friend', 'Escolha um amigo'],
+    giftFor: ['Regalar a {0}', 'Gift to {0}', 'Presentear {0}'], gifted: ['Le regalaste {0} a {1}', 'You gifted {0} to {1}', 'Você presenteou {0} para {1}'],
     giftNone: ['Todavía no tienes amigos. Agrégalos desde el launcher (Amigos).', "You don't have friends yet. Add them in the launcher (Friends).", 'Você ainda não tem amigos. Adicione pelo launcher (Amigos).'],
     plusPrice: ['Precio Bonth+ (-15%)', 'Bonth+ price (-15%)', 'Preço Bonth+ (-15%)'], have: ['Tienes', 'You have', 'Você tem'],
     coinsTitle: ['Bonth Coins', 'Bonth Coins', 'Bonth Coins'], coinsSub: ['Las monedas caen en tu cuenta al momento y sirven en el launcher y aquí.', 'Coins land in your account instantly and work in the launcher and here.', 'As moedas caem na sua conta na hora e servem no launcher e aqui.'],
@@ -90,14 +90,117 @@
   const capeOf = (x, size = 220) => el('div', { className: 'lightSq' }, lazyImg(() => (window.capeThumb3d || thumb3d)(x, size)));
   const kindOf = o => o.kind === 'b' ? tt('bundle') + ' · ' + tt('items', o.items.length) : t(SLOT[o.x.group || o.x.slot] || ['']);
 
+  // ---- Cosmeticos animados en las tarjetas que se ven (sin trabar la pagina) ----
+  // Cada cosmetico animado se dibuja UNA vez en cuadros (de a uno, cuando el navegador esta libre) y luego solo se pasan
+  // los cuadros como un flipbook, 15 veces por segundo, nada mas en las tarjetas que estan en pantalla.
+  const Anim = (() => {
+    const cache = new Map(), vis = new Set(), todo = [];
+    let pumping = false;
+    const isAnim = x => !!x && !x.emote && !(x.cubes || []).some(c => typeof c.img === 'string' && /^(minime|brownbear|pandabear|polarbear):/.test(c.img))
+      && (x.cubes || []).some(c => c.an > 1 || c.spin || (c.img && +String(c.img).split(':')[1] > 1));
+    const evict = () => {   // no mas de 10 guardados: se suelta el que no se ve hace mas tiempo
+      if (cache.size <= 10) return;
+      const old = [...cache.values()].filter(a => !a.users.some(p => vis.has(p))).sort((a, b) => a.seen - b.seen);
+      for (const a of old.slice(0, cache.size - 10)) { cache.delete(a.key); a.frames = []; a.done = false; a.queued = false; }
+    };
+    const pump = () => {
+      if (pumping || !todo.length) return; pumping = true;
+      const step = deadline => {
+        const t0 = performance.now();
+        let did = 0;   // al menos un cuadro por vuelta (si el navegador nunca esta libre, igual avanza poco a poco)
+        while (todo.length && (did++ === 0 || (deadline && !deadline.didTimeout ? deadline.timeRemaining() > 6 : performance.now() - t0 < 8))) {
+          const a = todo[0];
+          if (!a.users.some(p => vis.has(p))) { todo.shift(); a.queued = false; continue; }   // ya no se ve: luego
+          try {
+            if (!a.tA) a.tA = window.thumbAnim3d ? window.thumbAnim3d(a.x, a.size, a.cape) : null;
+            if (!a.tA) { a.done = true; todo.shift(); continue; }
+            if (!a.tA.ready()) { todo.push(todo.shift()); break; }
+            if (!a.n) a.n = Math.max(8, Math.min(24, Math.round(a.tA.period / 90)));
+            a.frames.push(a.tA.frame(a.frames.length, a.n));
+            if (a.frames.length >= a.n) { a.done = true; a.tA = null; todo.shift(); a.queued = false; }
+          } catch (e) { a.done = true; todo.shift(); }
+        }
+        pumping = false;
+        if (todo.length) (window.requestIdleCallback ? requestIdleCallback(pump, { timeout: 250 }) : setTimeout(pump, 30));
+      };
+      window.requestIdleCallback ? requestIdleCallback(d => step(d), { timeout: 250 }) : setTimeout(() => step(null), 0);
+    };
+    const io2 = new IntersectionObserver(es => {
+      for (const e of es) {
+        const pic = e.target, a = pic._anim; if (!a) continue;
+        if (e.isIntersecting) { vis.add(pic); a.seen = performance.now(); if (!a.done && !a.queued) { a.queued = true; todo.push(a); pump(); } }
+        else vis.delete(pic);
+      }
+      evict();
+    }, { rootMargin: '80px' });
+    setInterval(() => {
+      if (document.hidden) return;
+      const now = performance.now();
+      for (const pic of vis) {
+        const a = pic._anim;
+        if (!a || !a.done || !a.frames.length || pic.classList.contains('live') || !document.body.contains(pic)) { if (!document.body.contains(pic)) vis.delete(pic); continue; }
+        const i = Math.floor(now / (a.period / a.frames.length)) % a.frames.length;
+        if (pic._fi === i) continue; pic._fi = i;
+        if (!pic._cv) {   // el canvas toma el lugar de la imagen quieta, con el mismo tamano
+          const img = pic.querySelector('img'); if (!img) continue;
+          const cv = el('canvas', { className: 'flipCv', width: a.size, height: a.size }); img.after(cv); img.style.display = 'none'; pic._cv = cv;
+        }
+        const g = pic._cv.getContext('2d'); g.clearRect(0, 0, a.size, a.size); g.drawImage(a.frames[i], 0, 0);
+      }
+    }, 1000 / 15);
+    return {
+      attach(pic, x, cape, size) {
+        if (!isAnim(x) || !window.thumbAnim3d) return;
+        const key = (cape ? 'c:' : 'i:') + x.id + ':' + size;
+        let a = cache.get(key);
+        if (!a) { a = { key, x, cape, size, frames: [], done: false, queued: false, users: [], seen: 0, period: 1000 }; cache.set(key, a); }
+        if (window.thumbAnim3d) { const p0 = (x.cubes || []).reduce((m, c) => Math.max(m, c.an > 1 ? c.an * (c.ad || 180) : 0, c.spin ? 360 / Math.abs(c.spin) * 1000 : 0, c.img && +String(c.img).split(':')[1] > 1 ? +String(c.img).split(':')[1] * Math.max(30, +String(c.img).split(':')[2] || 180) : 0), 0); a.period = Math.min(6000, p0 || 1000); }
+        a.users = a.users.filter(p => document.body.contains(p)); a.users.push(pic);
+        pic._anim = a; io2.observe(pic);
+      }
+    };
+  })();
+
+  // Iconos propios de la tienda (SVG de linea, mismo grosor): cesta, regalo y probador
+  const ICONS = {
+    cart: '<path d="M3 4h2.2l2.1 10a1.6 1.6 0 0 0 1.6 1.3h8.3a1.6 1.6 0 0 0 1.5-1.1L21 8H6.3"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/>',
+    gift: '<rect x="3.5" y="8.5" width="17" height="4.5" rx="1.2"/><path d="M5.5 13v6.2c0 .7.6 1.3 1.3 1.3h10.4c.7 0 1.3-.6 1.3-1.3V13M12 8.5v12M12 8.5C10.6 5 7 4.6 7 6.7S9.9 8.5 12 8.5zM12 8.5c1.4-3.5 5-3.9 5-1.8S14.1 8.5 12 8.5z"/>',
+    person: '<circle cx="12" cy="7.2" r="3.4"/><path d="M5.2 20.2c.6-3.9 3.3-6.3 6.8-6.3s6.2 2.4 6.8 6.3"/>',
+    shirt: '<path d="M8.6 3.8 3.5 6.6l1.9 4.1 2.1-1v10.1h9V9.7l2.1 1 1.9-4.1-5.1-2.8c-.6 1.6-1.9 2.5-3.4 2.5S9.2 5.4 8.6 3.8z"/>'
+  };
+  const ico = (n, cls = '') => el('span', { className: 'ico ' + cls, innerHTML: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[n] + '</svg>' });
+
   function card(o) {
     if (!o) return null;
-    const pic = o.kind === 'b' ? el('div', { className: 'pic multi' }, o.items.slice(0, 4).map(x => thumbOf(x, 140))) : el('div', { className: 'pic' }, o.x.slot === 'cape' ? capeOf(o.x) : thumbOf(o.x));
-    const have = owned(o), r = rest(o);
-    return el('button', { className: 'card' + (have ? ' have' : ''), onclick: () => (window.Shop && Shop.route ? Shop.route(o) : open(o)) }, pic,
+    const pic = o.kind === 'b' ? el('div', { className: 'pic multi' }, o.items.slice(0, 4).map(x => thumbOf(x, 140))) : el('div', { className: 'pic' }, o.x.slot === 'cape' ? capeOf(o.x, 260) : thumbOf(o.x, 260));
+    if (o.kind === 'i') Anim.attach(pic, o.x, o.x.slot === 'cape', 260);
+    const have = owned(o), r = rest(o), SP = () => window.ShopPage;
+    // botones de la tarjeta (siempre visibles): cesta, regalar y probador. No abren la pagina del cosmetico.
+    const act = (icon, title, fn, on) => { const b = el('button', { className: 'cAct a-' + icon + (on ? ' on' : ''), title, onclick: e => { e.stopPropagation(); fn(b); } }, ico(icon)); b.setAttribute('aria-label', title); return b; };
+    const acts = el('div', { className: 'cActs' },
+      !have && o.price > 0 ? act('cart', tt('cBasket'), b => { const B = SP() && SP().Basket; if (!B) return; if (B.has(o.id)) { B.remove(o.id); b.classList.remove('on'); } else { B.add(o.id); b.classList.add('on'); toast(tt('cAdded', nameOf(o))); } }, SP() && SP().Basket && SP().Basket.has(o.id)) : null,
+      o.kind === 'i' && o.price > 0 ? act('gift', tt('giftTo'), () => { if (Site.needLogin(() => {})) gift(o); }) : null,
+      act('shirt', tt('cTry'), b => { const F = SP() && SP().Fitting; if (F) b.classList.toggle('on', F.toggle(o)); }, SP() && SP().Fitting && SP().Fitting.has(o)));
+    const c = el('div', { className: 'card' + (have ? ' have' : ''), role: 'button', tabIndex: 0, onclick: () => (window.Shop && Shop.route ? Shop.route(o) : open(o)), onkeydown: e => { if (e.key === 'Enter') c.click(); } }, pic, acts,
       have ? el('i', { className: 'owned', textContent: '✓ ' + tt('owned') }) : r.have ? el('i', { className: 'owned part', textContent: '✓ ' + r.have + '/' + r.total }) : o.kind === 'b' && o.worth > o.price ? el('i', { className: 'save', textContent: '-' + Math.round((1 - o.price / o.worth) * 100) + '%' }) : null,
-      o.kind === 'i' && o.x.anim ? el('i', { className: 'anim', textContent: '✦ ' + tt('animated') }) : null,
       el('div', { className: 'meta' }, el('span', { className: 'nm', textContent: nameOf(o) }), el('span', { className: 'kind', textContent: kindOf(o) }), have ? el('span', { className: 'price owned', textContent: '✓ ' + tt('owned') }) : priceEl(r.price, r.have ? o.price : o.worth)));
+    // al pasar el raton: el cosmetico se pone en vivo (con su animacion) en vez de la miniatura quieta
+    let hv = null, hcv = null, ht = 0;
+    c.addEventListener('mouseenter', () => {
+      clearTimeout(ht);
+      ht = setTimeout(() => {
+        if (hv || !window.Viewer) return;
+        const items = o.kind === 'b' ? o.items : [o.x], one = items.length === 1 ? items[0] : null;
+        const cape = one && one.slot === 'cape', back = one && one.slot === 'back', em = one && one.emote, head = one && ['hat', 'face'].includes(one.slot);
+        hcv = el('canvas', { className: 'hoverCv', width: 300, height: 300 });
+        pic.append(hcv); pic.classList.add('live');
+        hv = new Viewer(hcv, { auto: true, ss: 1, yaw: cape || back ? 3.14 + 0.55 : 0.55, focus: head ? { cy: 29, size: 16 } : cape ? { cy: 16, size: 30 } : { cy: 18, size: 42 } });
+        const aura = items.find(i => i.particle);
+        hv.set({ items, aura: aura ? aura.color : null, emote: em || null }); hv.start();
+      }, 120);
+    });
+    c.addEventListener('mouseleave', () => { clearTimeout(ht); if (hv) { hv.stop(); hv = null; } if (hcv) { hcv.remove(); hcv = null; } pic.classList.remove('live'); });
+    return c;
   }
 
   /** Muneco 3D en vivo con el cosmetico puesto */
@@ -133,7 +236,7 @@
         catch (er) { toast(tt('err', er.message)); e.target.disabled = false; }
       } });
       // regalar a un amigo (aunque tu ya lo tengas)
-      if (o.price > 0) action = el('div', { className: 'row buyRow' }, action, el('button', { className: 'btn soft', textContent: tt('gift'), title: tt('giftTo'), onclick: () => { if (Site.needLogin(paint)) gift(o); } }));
+      if (o.price > 0) action = el('div', { className: 'row buyRow' }, action, el('button', { className: 'btn soft icoBtn', title: tt('giftTo'), onclick: () => { if (Site.needLogin(paint)) gift(o); } }, ico('gift', 'amber'), tt('gift')));
       const rel = ST.released && ST.released[o.id];
       side.replaceChildren(...[
         el('span', { className: 'tag', textContent: o.kind === 'b' ? tt('bundle') : t(SLOT[o.x.group || o.x.slot] || ['']) }), el('h3', { textContent: nameOf(o) }),
@@ -221,5 +324,5 @@
     return box;
   }
 
-  window.Shop = { load, entry, card, open, coins, plusShow, rest, liveViewer, nameOf, priceEl, thumbOf, kindOf, owned, SLOT, itemById, gift, tt, capeImg: capeOf, TN: x => TN(x.name, x.tr), T_bundles: () => t(['Packs', 'Bundles', 'Pacotes']), route: null, get CAT() { return CAT; }, get ST() { return ST; } };
+  window.Shop = { ico, load, entry, card, open, coins, plusShow, rest, liveViewer, nameOf, priceEl, thumbOf, kindOf, owned, SLOT, itemById, gift, tt, capeImg: capeOf, TN: x => TN(x.name, x.tr), T_bundles: () => t(['Packs', 'Bundles', 'Pacotes']), route: null, get CAT() { return CAT; }, get ST() { return ST; } };
 })();

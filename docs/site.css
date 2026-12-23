@@ -417,3 +417,63 @@ footer.foot a.brand{display:flex;padding:0}
 .diffT td.ok{color:var(--ok);font-weight:800}.diffT td.no{color:#ff6b62;font-weight:800}
 @media (max-width:860px){.pWrap{grid-template-columns:1fr}.biomeGrid{grid-template-columns:repeat(2,1fr)}}
 .modal .box.biomeBox,.modal .box.basketBox,.modal .box.storeLogin{min-height:0;grid-template-columns:1fr}
+/* ---- Tienda: tarjetas mas grandes (5 por fila), botones siempre visibles, animacion al pasar el raton ---- */
+.grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.grid.packs{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1180px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.grid.packs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.packs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.grid,.grid.packs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+.card .nm{font-size:15px}.card .meta{padding:12px 14px 14px}
+.card .pic{position:relative}
+.card .pic .hoverCv{position:absolute;inset:0;width:100%;height:100%;z-index:1;border-radius:14px 14px 0 0;background:radial-gradient(60% 60% at 50% 55%,rgba(255,255,255,.1),transparent 70%),var(--p)}
+.card .pic.live>:not(.hoverCv){visibility:hidden}
+.card .cActs{position:absolute;top:10px;left:10px;z-index:4;display:flex;gap:6px}
+.card .cAct{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:15px;background:rgba(10,11,16,.72);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);transition:transform .12s,background .12s,border-color .12s;cursor:pointer}
+.card .cAct:hover{transform:translateY(-1px);background:rgba(224,38,27,.35);border-color:rgba(224,38,27,.7)}
+.card .cAct.on{background:rgba(47,208,114,.25);border-color:rgba(47,208,114,.75)}
+.card:focus-visible{outline:2px solid var(--a2);outline-offset:2px}
+.mineBar.guest{background:rgba(255,255,255,.04);border-color:var(--line)}
+/* ---- Probador ---- */
+.fitBtn.has{border-color:rgba(91,141,255,.55);background:linear-gradient(180deg,rgba(91,141,255,.16),rgba(91,141,255,.04)),var(--p2)}
+.fitBtn .bCount{background:#5b8dff;color:#fff}
+.modal .box.fitBox{width:min(1100px,100%);grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:560px}
+.fitSide{padding:26px 26px 22px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.fitSide h3{font-size:22px}
+.fitSide .bList{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto}
+.fitRes{display:flex;flex-direction:column;gap:6px}
+.fitRes:empty{display:none}
+.fitPick{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:12px;background:var(--p2);border:1px solid var(--line);text-align:left;cursor:pointer}
+.fitPick:hover{border-color:rgba(91,141,255,.6)}
+.fitPick .bThumb{width:42px;height:42px}.fitPick span{flex:1;font-weight:600}.fitPick b{color:#8fb0ff}
+.fitClear{align-self:flex-start;color:var(--m);font-size:13px}
+.toast.fitToast{display:flex;align-items:center;gap:14px}
+@media (max-width:760px){.modal .box.fitBox{grid-template-columns:1fr}}
+.fitSide .search{width:100%;max-width:none}
+/* ---- Iconos propios de la tienda: botones redondos, cada accion con su color ---- */
+.ico{display:inline-grid;place-items:center;width:18px;height:18px;flex:none}.ico svg{width:100%;height:100%}
+.ico.green{color:#3ee08a}.ico.blue{color:#7fb0ff}.ico.amber{color:#ffbe55}
+.card .cActs{gap:7px}
+.card .cAct{width:34px;height:34px;border-radius:50%;font-size:0;border:1px solid transparent;backdrop-filter:blur(6px)}
+.card .cAct .ico{width:17px;height:17px}
+.card .cAct.a-cart{color:#3ee08a;background:rgba(14,44,28,.86);border-color:rgba(62,224,138,.28)}
+.card .cAct.a-gift{color:#ffbe55;background:rgba(48,34,10,.86);border-color:rgba(255,190,85,.28)}
+.card .cAct.a-shirt{color:#7fb0ff;background:rgba(14,28,52,.86);border-color:rgba(127,176,255,.28)}
+.card .cAct.a-cart:hover,.card .cAct.a-cart.on{background:#1f9f5c;color:#fff;border-color:#3ee08a}
+.card .cAct.a-gift:hover{background:#c98417;color:#fff;border-color:#ffbe55}
+.card .cAct.a-shirt:hover,.card .cAct.a-shirt.on{background:#3f74d6;color:#fff;border-color:#7fb0ff}
+.card .cAct:hover{transform:translateY(-1px) scale(1.06)}
+.basketBtn .ico{width:19px;height:19px}
+.icoH{display:flex;align-items:center;gap:9px}.icoH .ico{width:24px;height:24px}
+.fitToast .btn{display:inline-flex;align-items:center;gap:7px}
+.btn .ico{width:18px;height:18px;margin-right:6px;vertical-align:-3px}
+.btn.icon.gift .ico{margin:0;color:#ffbe55}
+.icoBtn{display:inline-flex;align-items:center}
+.loginBar{display:flex;align-items:center;gap:8px}
+/* cosmeticos animados en las tarjetas: el canvas toma el lugar de la imagen quieta */
+.card .pic canvas.flipCv{width:88%;height:88%;object-fit:contain}
+.lightSq canvas.flipCv{width:92%;height:92%;filter:drop-shadow(8px 12px 8px rgba(0,0,0,.28))}
+/* boton para ver el cosmetico en el personaje (pagina de cada cosmetico) */
+.skinTry{position:absolute;top:14px;right:14px;z-index:3;display:inline-flex;align-items:center;gap:8px;padding:9px 14px 9px 11px;border-radius:999px;font-weight:700;font-size:13px;color:#dfe8ff;background:rgba(12,14,20,.72);backdrop-filter:blur(6px);border:1px solid rgba(127,176,255,.35);cursor:pointer;transition:.15s}
+.skinTry .ico{width:18px;height:18px;color:#7fb0ff}
+.skinTry:hover{border-color:#7fb0ff;background:rgba(30,50,90,.75)}
+.skinTry.on{background:#3f74d6;border-color:#7fb0ff;color:#fff}.skinTry.on .ico{color:#fff}

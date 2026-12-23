@@ -47,6 +47,9 @@ public final class Emotes {
     static long boatStart(AbstractClientPlayer p) { Look.Emote e = of(p); return BoatEmote.is(e) ? start(p) : -1; }
 
     private static long lastSmoke;
+    /** El 67 de este jugador ya esta en marcha (para dibujar el 6 y el 7 encima de sus manos). */
+    public static boolean sixOn(AbstractClientPlayer p) { Look.Emote e = of(p); return e != null && "sesenta-siete".equals(e.id) && System.currentTimeMillis() - start(p) > 250; }
+    private static final java.util.Map<java.util.UUID, Long> kissDone = new java.util.HashMap<>();
 
     public static void tick(Minecraft mc) {
         if (mc.theWorld != null && mc.thePlayer != null) {
@@ -62,6 +65,23 @@ public final class Emotes {
                         mc.theWorld.spawnParticle(EnumParticleTypes.SMOKE_LARGE, p.posX - Math.sin(yaw) * 0.32, p.posY + p.getEyeHeight() - 0.12, p.posZ + Math.cos(yaw) * 0.32, 0, 0.02 + 0.01 * i, 0);
                 }
             }
+        }
+        if (mc.theWorld != null && mc.thePlayer != null) {   // corazones del emote "kiss-toss": una vez, al despegar la mano de la boca
+            for (EntityPlayer p : mc.theWorld.playerEntities) {
+                if (!(p instanceof AbstractClientPlayer) || p.getDistanceSqToEntity(mc.thePlayer) > 32 * 32) continue;
+                Look.Emote a = of((AbstractClientPlayer) p);
+                if (a == null || !"kiss-toss".equals(a.id)) continue;
+                long st = start((AbstractClientPlayer) p);
+                double t = (System.currentTimeMillis() - st) / 1000.0;
+                if (t < 1.15 || t > 1.7) continue;
+                Long done = kissDone.get(p.getUniqueID());
+                if (done != null && done == st) continue;
+                kissDone.put(p.getUniqueID(), st);
+                double yaw = Math.toRadians(p.renderYawOffset), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+                for (int i = 0; i < 3; i++)
+                    mc.theWorld.spawnParticle(EnumParticleTypes.HEART, p.posX + fx * (0.45 + 0.3 * i) + fz * (i - 1) * 0.15, p.posY + p.getEyeHeight() - 0.2 + 0.2 * i, p.posZ + fz * (0.45 + 0.3 * i) - fx * (i - 1) * 0.15, fx * 0.04, 0.02, fz * 0.04);
+            }
+            if (kissDone.size() > 64) kissDone.clear();
         }
         sound(mc);
         if (local == null) return;
@@ -88,7 +108,7 @@ public final class Emotes {
             double t = (System.currentTimeMillis() - st) / 1000.0;
             if (!e.loop && t > e.dur + 0.3) continue;
             on.add(p.getUniqueID());
-            EmoteSound.play(p.getUniqueID(), e.id, st, Math.sqrt(d2));
+            EmoteSound.play(p.getUniqueID(), e.id, st, Math.sqrt(d2), e.intro, e.dur);
         }
         EmoteSound.retain(on);
     }
@@ -141,13 +161,14 @@ public final class Emotes {
         if (!e.loop && t > e.dur + 0.6) return false;
         double k = Math.min(1.0, t / 0.25);
         if (!e.loop && t > e.dur) k = Math.max(0.0, 1.0 - (t - e.dur) / 0.3);
-        double tc = e.loop ? t : Math.min(t, e.dur);
+        double tc = emoteTime(e, t);
         for (Map.Entry<String, double[][]> en : e.tracks.entrySet()) {
             String n = en.getKey();
             ModelRenderer part = "Head".equals(n) ? m.bipedHead : "Body".equals(n) ? m.bipedBody : "RightArm".equals(n) ? m.bipedRightArm
                 : "LeftArm".equals(n) ? m.bipedLeftArm : "RightLeg".equals(n) ? m.bipedRightLeg : "LeftLeg".equals(n) ? m.bipedLeftLeg : null;
             if (part != null) blend(part, en.getValue(), tc, k);
         }
+        body(m, e, tc, k);
         // codos y rodillas: angulo de la mitad de abajo (BonthModel dibuja el brazo / la pierna en dos mitades)
         if (m instanceof BonthModel) {
             String[] J = {"RightForearm", "LeftForearm", "RightShin", "LeftShin"};
@@ -157,5 +178,59 @@ public final class Emotes {
             }
         }
         return true;
+    }
+
+    /** Pistas Root (todo el cuerpo se mueve, en pixeles) y Waist (el torso con cabeza y brazos se dobla desde la cadera). */
+    private static void body(ModelPlayer m, Look.Emote e, double tc, double k) {
+        double[][] wt = e.tracks.get("Waist"), rt = e.tracks.get("Root");
+        if (wt != null) {
+            double w = Math.toRadians(angle(wt[0], tc)) * k;
+            for (ModelRenderer part : new ModelRenderer[]{m.bipedHead, m.bipedBody, m.bipedRightArm, m.bipedLeftArm}) {
+                float[] pv = waistPivot(w, part.rotationPointY, part.rotationPointZ); part.rotationPointY = pv[0]; part.rotationPointZ = pv[1];
+                double[] r = waistRot(w, part.rotateAngleX, part.rotateAngleY, part.rotateAngleZ); part.rotateAngleX = (float) r[0]; part.rotateAngleY = (float) r[1]; part.rotateAngleZ = (float) r[2];
+            }
+        }
+        if (rt != null) {
+            float dy = (float) (angle(rt[1], tc) * k), dz = (float) (angle(rt[2], tc) * k);
+            for (ModelRenderer part : new ModelRenderer[]{m.bipedHead, m.bipedBody, m.bipedRightArm, m.bipedLeftArm, m.bipedRightLeg, m.bipedLeftLeg}) { part.rotationPointY -= dy; part.rotationPointZ += dz; }
+        }
+    }
+
+    /** Gira (pitch) una parte alrededor de la cadera: mueve su pivote y compone el giro (Rx(w) * Rz Ry Rx de la parte). */
+    static double[] waistRot(double w, double x, double y, double z) {
+        double cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y), cz = Math.cos(z), sz = Math.sin(z), cw = Math.cos(w), sw = Math.sin(w);
+        double a10 = sz * cy, a11 = sz * sy * sx + cz * cx, a12 = sz * sy * cx - cz * sx, a20 = -sy, a21 = cy * sx, a22 = cy * cx;
+        double m00 = cz * cy, m10 = cw * a10 - sw * a20, m20 = sw * a10 + cw * a20, m21 = sw * a11 + cw * a21, m22 = sw * a12 + cw * a22;
+        return new double[]{Math.atan2(m21, m22), Math.asin(Math.max(-1.0, Math.min(1.0, -m20))), Math.atan2(m10, m00)};
+    }
+    static float[] waistPivot(double w, float py, float pz) {
+        double c = Math.cos(w), s = Math.sin(w), dy = py - 12.0, dz = pz;
+        return new float[]{(float) (12.0 + dy * c - dz * s), (float) (dy * s + dz * c)};
+    }
+
+    /** Tiempo dentro del emote: sin bucle se queda en el final; con intro, la intro va una vez y despues se repite [intro, dur). */
+    static double emoteTime(Look.Emote e, double t) {
+        if (!e.loop) return Math.min(t, e.dur);
+        if (e.intro > 0 && e.dur > e.intro + 0.05 && t >= e.intro) return e.intro + (t - e.intro) % (e.dur - e.intro);
+        return t;
+    }
+
+    /** Objetos del emote (Saxophone): {emote, tiempo} o null. */
+    public static Object[] props(AbstractClientPlayer p) {
+        Look.Emote e = of(p); if (e == null || e.props == null || e.props.isEmpty()) return null;
+        double t = (System.currentTimeMillis() - start(p)) / 1000.0;
+        if (t < 0 || (!e.loop && t > e.dur)) return null;
+        return new Object[]{e, emoteTime(e, t)};
+    }
+
+    /** Pelota del emote (pistas Ball = centro en pixeles como el visor, BallK = [giro/10, escala]): {x, y, z, giro, escala} o null. */
+    public static double[] ball(AbstractClientPlayer p) {
+        Look.Emote e = of(p); if (e == null) return null;
+        double[][] b = e.tracks.get("Ball"), bk = e.tracks.get("BallK");
+        if (b == null || bk == null) return null;
+        double t = (System.currentTimeMillis() - start(p)) / 1000.0;
+        if (t < 0 || t > e.dur) return null;
+        double k = angle(bk[1], t); if (k < 0.02) return null;
+        return new double[]{angle(b[0], t), angle(b[1], t), angle(b[2], t), angle(bk[0], t) * 10.0, Math.min(1.0, k)};
     }
 }

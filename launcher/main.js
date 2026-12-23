@@ -143,7 +143,9 @@ async function writeLook(dir, settings) {
 const wheelMaxOf = st => (Number(st && st.wheelMax) === 16 ? 16 : 8);
 function normSlots(st) {
   const max = wheelMaxOf(st);
-  const em = Array.isArray(st.emotes) ? st.emotes : [];
+  let em = Array.isArray(st.emotes) ? st.emotes : [];
+  // Wave (gratis): cada cuenta lo tiene en la rueda desde el principio, una sola vez (si luego lo quitas, no vuelve)
+  if (!st.waveGiven) { st.waveGiven = 1; if (!em.includes('wave') && em.length < max) em = [...em, 'wave']; }
   let sl = Array.isArray(st.wheelSlots) ? st.wheelSlots.slice(0, max).map(x => (em.includes(x) ? x : '')) : [];
   while (sl.length < max) sl.push('');
   for (const id of em) if (!sl.includes(id)) { const i = sl.indexOf(''); if (i >= 0) sl[i] = id; }
@@ -153,7 +155,7 @@ function normSlots(st) {
 // Exclusivos: se desbloquean reclamando un codigo (o siendo owner).
 
 // Datos por cuenta: cosmeticos puestos, emotes, rueda y exclusivos desbloqueados se guardan en cada cuenta (no en el dispositivo).
-const ACC_KEYS = ['equipped', 'emotes', 'wheelSlots', 'unlocked'];
+const ACC_KEYS = ['equipped', 'emotes', 'wheelSlots', 'unlocked', 'waveGiven'];
 function switchAccountDataFrom(oldU, newU) { switchAccountData(oldU, newU); }
 function switchAccountData(oldU, newU) {
   if (oldU === newU) return;
@@ -161,7 +163,7 @@ function switchAccountData(oldU, newU) {
   if (oldU) { const o = {}; for (const k of ACC_KEYS) if (st[k] !== undefined) o[k] = st[k]; st.perAccount[oldU] = o; }
   if (newU && !oldU && !st.perAccount[newU] && !Object.keys(st.perAccount).length) { st.perAccount[newU] = {}; for (const k of ACC_KEYS) if (st[k] !== undefined) st.perAccount[newU][k] = st[k]; } // primera cuenta: se queda con lo que ya tenias
   const n = (newU && st.perAccount[newU]) || {};
-  st.equipped = n.equipped || {}; st.emotes = n.emotes || []; st.wheelSlots = n.wheelSlots || []; st.unlocked = n.unlocked || { items: [], emotes: [] };
+  st.equipped = n.equipped || {}; st.emotes = n.emotes || []; st.wheelSlots = n.wheelSlots || []; st.unlocked = n.unlocked || { items: [], emotes: [] }; st.waveGiven = n.waveGiven || 0;
   cloudInfo.owner = !!(newU && st.ownerUuids && st.ownerUuids[newU]); // se vuelve a comprobar con la cuenta nueva (grants)
   grantsP = null;
   // Monedas y Bonth+ son de cada cuenta: se borran al cambiar y se piden otra vez al servidor con la cuenta nueva.
