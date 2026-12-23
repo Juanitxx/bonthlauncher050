@@ -16,7 +16,7 @@ import java.util.Set;
 public class Look {
     public static final Set<String> PARTS = new HashSet<String>(Arrays.asList("Head", "Body", "RightArm", "LeftArm", "RightLeg", "LeftLeg"));
     /** Pistas extra de un emote: Root (mueve todo el cuerpo, pixeles), Waist (dobla el torso desde la cadera), Ball / BallK (pelota). */
-    public static final Set<String> EMOTE_EXTRA = new HashSet<String>(Arrays.asList("Root", "Waist", "Ball", "BallK"));
+    public static final Set<String> EMOTE_EXTRA = new HashSet<String>(Arrays.asList("Root", "RootR", "Waist", "Ball", "BallK"));
     /** Codos y rodillas de los emotes (BonthModel). */
     public static final Set<String> JOINTS = new HashSet<String>(Arrays.asList("RightForearm", "LeftForearm", "RightShin", "LeftShin"));
     public static final Set<String> PARTICLES = new HashSet<String>(Arrays.asList("minecraft:flame", "minecraft:soul_fire_flame", "minecraft:end_rod", "minecraft:heart", "minecraft:snowflake", "minecraft:note", "minecraft:totem_of_undying", "minecraft:enchant", "minecraft:happy_villager", "minecraft:witch", "minecraft:electric_spark", "minecraft:firework", "minecraft:portal", "minecraft:cloud", "minecraft:soul", "minecraft:crit"));
@@ -34,6 +34,8 @@ public class Look {
         public final String id, name; public final double dur; public final boolean loop; public final Map<String, double[][]> tracks;
         /** intro: segundos que van una sola vez antes del bucle; props: objetos del emote (sax, cuerda, luz...). */
         public double intro; public List<Prop> props = new ArrayList<Prop>();
+        /** variants: manos posibles (Rock Paper Scissors); los objetos "v<n>..." solo salen en su variante. */
+        public int variants;
         public Emote(String id, String name, double dur, boolean loop, Map<String, double[][]> tracks) { this.id = id; this.name = name; this.dur = dur; this.loop = loop; this.tracks = tracks; }
     }
     /** Objeto de un emote: malla propia; glass = lleva caras transparentes (luz). */
@@ -109,7 +111,7 @@ public class Look {
             List<Integer> pal = new ArrayList<Integer>();
             if (eo.has("pal")) for (JsonElement c : eo.getAsJsonArray("pal")) { int rgb = 0xFFFFFF; try { rgb = Integer.parseInt(c.getAsString().replace("#", ""), 16) & 0xFFFFFF; } catch (Exception ignored) {} pal.add(rgb); }
             for (JsonElement pe : eo.getAsJsonArray("props")) {
-                if (out.size() >= 12) break;
+                if (out.size() >= 32) break;
                 JsonObject po = pe.getAsJsonObject();
                 String id = po.get("id").getAsString();
                 if (!id.matches("[a-z0-9]{1,12}")) continue;
@@ -133,6 +135,10 @@ public class Look {
                         cols[i] = (al << 24) | rgb;
                     }
                     cubes.add(new Cube(mnx, mny, mnz, mxx, mxy, mxz, cols[0], 0f, 0f, GLASS, pv, cols)); glass = true;
+                }
+                if (!cubes.isEmpty() && (po.has("item") || po.has("block"))) { // item del juego (Rock Paper Scissors): la textura sale del Minecraft del jugador
+                    boolean blk = po.has("block"); List<float[]> vx = ItemVox.get(blk ? "block" : "item", po.get(blk ? "block" : "item").getAsString());
+                    if (vx != null) { cubes = new ArrayList<Cube>(); for (float[] v : vx) cubes.add(new Cube(v[0], v[1], v[2], v[3], v[4], v[5], Float.floatToRawIntBits(v[6]), 0f, 0f, 0)); }
                 }
                 if (!cubes.isEmpty()) out.add(new Prop(id, cubes, glass));
             }
@@ -169,6 +175,7 @@ public class Look {
             Emote em = new Emote(eo.get("id").getAsString(), name.length() > 24 ? name.substring(0, 24) : name, dur, eo.has("loop") && eo.get("loop").getAsBoolean(), tracks);
             em.intro = eo.has("intro") ? Math.max(0, Math.min(dur - 0.1, eo.get("intro").getAsDouble())) : 0;
             em.props = parseProps(eo);
+            em.variants = eo.has("variants") ? Math.max(0, Math.min(9, eo.get("variants").getAsInt())) : 0;
             return em;
         } catch (Exception e) { return null; }
     }

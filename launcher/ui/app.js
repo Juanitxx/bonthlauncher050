@@ -437,7 +437,7 @@ async function paintCosmetics() {
 }
 let hoverViewer = null, hoverCv = null, emoCat = '';
 let pvBox = null, pvCv = null, pvViewer = null, pvName = null;
-const EMO_CATS = [['', 'Todos'], ['navidad', 'Navidad'], ['exclusivos', 'Exclusivos']];
+const EMO_CATS = [['', 'Todos'], ['navidad', 'Navidad']];
 const wheelMax = () => (Number(s.wheelMax) === 16 ? 16 : 8); // 16 espacios con Bonth+
 function wheelSlots() {
   let a = Array.isArray(s.wheelSlots) ? s.wheelSlots.slice(0, wheelMax()) : [];
@@ -748,7 +748,7 @@ async function paintStore() {
     if (hero) body.push(shopHero(hero));
     if (f.length > 1) body.push(shopSection(t('shop.trending'), f.slice(1).map(x => x.id)));
     body.push(shopSection(t('shop.c.bundles'), (shop.bundles || []).map(b => b.id), true));
-    for (const sec of shop.sections || []) if (sec.id !== 'paises') body.push(shopSection(trName(sec), sec.ids || []));
+    for (const sec of shop.sections || []) if (sec.id !== 'paises' && sec.id !== 'nuevo') body.push(shopSection(trName(sec), sec.ids || []));
     body.push(plusBanner());
     body.push(shopCatalog(''));
     body.push(el('div', { className: 'coinBanner', onclick: openCoins }, coin('huge'), el('div', {}, el('h3', { textContent: t('shop.getCoins') }), el('p', { className: 'muted', textContent: t('shop.getCoinsSub') })), el('button', { className: 'primary', textContent: t('shop.seePacks') })));
@@ -1000,6 +1000,7 @@ try { $('#bootTxt').textContent = t('boot.loading'); $('#bootSub').textContent =
 const bootDone = () => { const b = $('#boot'); if (b && !b.classList.contains('out')) { b.classList.add('out'); setTimeout(() => b.remove(), 400); } };
 setTimeout(bootDone, 20000);
 async function init() {
+  try { api.itemTextures().then(m => { if (m && !m.error && Viewer.itemTex) Viewer.itemTex(m); }).catch(() => {}); } catch {} // items originales del juego para los emotes
   const data = await api.load();
   all = data.versions; bonthVersion = data.bonthVersion; ramGb = data.ramGb || 8;
   s = { ...DEFAULTS, ...data.settings };

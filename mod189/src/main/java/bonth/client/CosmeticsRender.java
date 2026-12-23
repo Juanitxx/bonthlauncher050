@@ -112,8 +112,9 @@ public final class CosmeticsRender {
         // objetos del emote (Saxophone: sax, cuerda, luz transparente, notas), movidos por las pistas P_/R_/K_<id>
         Object[] pn = p.isInvisible() ? null : Emotes.props(p);
         if (pn != null) {
-            Look.Emote em = (Look.Emote) pn[0]; double tc = (Double) pn[1];
+            Look.Emote em = (Look.Emote) pn[0]; double tc = (Double) pn[1]; int var = (Integer) pn[2];
             for (Look.Prop pr : em.props) {
+                if (!Emotes.propOn(em, pr.id, var)) continue;
                 try {
                     double[][] P = em.tracks.get("P_" + pr.id), R = em.tracks.get("R_" + pr.id), K = em.tracks.get("K_" + pr.id);
                     if (P == null) continue;

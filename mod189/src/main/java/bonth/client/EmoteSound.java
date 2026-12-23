@@ -25,6 +25,9 @@ public final class EmoteSound {
     private static final double RANGE = 25; // mas lejos de 25 bloques no se oye
     private EmoteSound() {}
 
+    /** Emotes que no llevan sonido aunque su archivo este en el mod (el 67). */
+    private static final java.util.Set<String> SILENT = new java.util.HashSet<String>(java.util.Arrays.asList("sesenta-siete"));
+
     public static void play(UUID who, String emoteId, long start, double dist) { play(who, emoteId, start, dist, 0, 0); }
 
     /** Con intro (Saxophone): el archivo trae la intro en silencio y despues el bucle; se repite solo el bucle y empieza
@@ -33,7 +36,7 @@ public final class EmoteSound {
         Voice v = VOICES.get(who);
         if (v != null && (!v.id.equals(emoteId) || v.start != start)) { close(v); VOICES.remove(who); v = null; }
         // otro emote sin audio, o ya esta muy lejos: el audio anterior ya se corto y no suena nada
-        if (MISSING.contains(emoteId) || dist > RANGE) { if (v != null) { close(v); VOICES.remove(who); } return; }
+        if (MISSING.contains(emoteId) || SILENT.contains(emoteId) || dist > RANGE) { if (v != null) { close(v); VOICES.remove(who); } return; }
         if (v == null) {
             byte[] data = CACHE.get(emoteId);
             if (data == null) { load(emoteId); return; }

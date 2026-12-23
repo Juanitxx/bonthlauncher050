@@ -80,7 +80,7 @@ public class Cloud {
                 r.plus = p.has("plus") ? p.get("plus").getAsInt() : 0;
                 if (p.has("look") && p.get("look").isJsonObject()) { Look nl = Look.parse(p.getAsJsonObject("look")); nl.parts(); r.look = nl; r.version = p.get("v").getAsInt(); }
                 JsonElement em = p.get("emote");
-                if (em != null && em.isJsonObject()) { r.emoteId = em.getAsJsonObject().get("id").getAsString(); r.emoteStart = now - em.getAsJsonObject().get("age").getAsLong(); }
+                if (em != null && em.isJsonObject()) { String eid = em.getAsJsonObject().get("id").getAsString(); int vi = eid.indexOf('~'); r.emoteVar = 0; if (vi > 0) { try { r.emoteVar = Integer.parseInt(eid.substring(vi + 1)); } catch (Exception ignored) {} eid = eid.substring(0, vi); } r.emoteId = eid; r.emoteStart = now - em.getAsJsonObject().get("age").getAsLong(); }
                 else r.emoteId = null;
             }
         } catch (Exception e) { System.err.println("[Bonth] Invalid server response: " + e); }

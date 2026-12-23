@@ -29,18 +29,21 @@ public class EmoteSound {
     // 26.3+ (SDL): con el motor de sonido de Minecraft
     private static final class McVoice { McSound.Loop loop; String id; long start; volatile double dist; volatile boolean on = true; }
     private static final Map<UUID, McVoice> MC = new HashMap<>();
-    private static final Set<String> MC_IDS = Set.of("jamal", "scooba", "sesenta-siete"); // los que estan en sounds.json
+    private static final Set<String> MC_IDS = Set.of("jamal", "scooba", "saxophone"); // los que estan en sounds.json (el 67 va sin sonido)
+
+    /** Emotes que no llevan sonido aunque su archivo este en el mod (el 67). */
+    private static final java.util.Set<String> SILENT = new java.util.HashSet<String>(java.util.Arrays.asList("sesenta-siete"));
 
     public static void play(UUID who, String emoteId, long start, double dist) { play(who, emoteId, start, dist, 0, 0); }
 
     /** Con intro (Saxophone): el archivo trae la intro en silencio y despues el bucle; se repite solo el bucle y empieza
      *  en el punto que toca segun cuanto lleva el emote (asi suena igual para todos, aunque llegues tarde). */
     public static void play(UUID who, String emoteId, long start, double dist, double intro, double dur) {
-        if (R26.sdl()) { playMc(who, emoteId, start, dist); return; }
+        if (R26.sdl()) { playMc(who, emoteId, start, dist, intro); return; }
         Voice v = VOICES.get(who);
         if (v != null && (!v.id.equals(emoteId) || v.start != start)) { close(v); VOICES.remove(who); v = null; }
         // otro emote sin audio, o ya esta muy lejos: el audio anterior ya se corto y no suena nada
-        if (MISSING.contains(emoteId) || dist > RANGE) { if (v != null) { close(v); VOICES.remove(who); } return; }
+        if (MISSING.contains(emoteId) || SILENT.contains(emoteId) || dist > RANGE) { if (v != null) { close(v); VOICES.remove(who); } return; }
         if (v == null) {
             byte[] data = CACHE.get(emoteId);
             if (data == null) { load(emoteId); return; }
@@ -56,10 +59,11 @@ public class EmoteSound {
         setGain(v.clip, dist);
     }
 
-    private static void playMc(UUID who, String emoteId, long start, double dist) {
+    private static void playMc(UUID who, String emoteId, long start, double dist, double intro) {
         McVoice v = MC.get(who);
         if (v != null && (!v.id.equals(emoteId) || v.start != start || dist > RANGE)) { v.on = false; McSound.stop(v.loop); MC.remove(who); v = null; }
         if (!MC_IDS.contains(emoteId) || dist > RANGE) return; // otro emote sin audio o muy lejos: el anterior ya se corto
+        if (v == null && intro > 0 && (System.currentTimeMillis() - start) / 1000.0 < intro) return; // con intro (Saxophone): la musica (solo el bucle) empieza al terminar la intro
         if (v == null) {
             McVoice nv = new McVoice(); nv.id = emoteId; nv.start = start; nv.dist = dist;
             nv.loop = McSound.play("emote." + emoteId, () -> { if (!nv.on) return -1; double k = Math.max(0, 1 - nv.dist / RANGE); return Config.data.emoteVolume * k * k; });

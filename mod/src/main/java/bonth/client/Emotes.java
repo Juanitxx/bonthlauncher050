@@ -11,6 +11,8 @@ import java.util.Map;
 public class Emotes {
     private record Active(Look.Emote emote, long start) {}
     private static Active local;
+    /** Variante que me toco en mi emote actual (Rock Paper Scissors). */
+    private static int localVar;
 
     /** Veces que se aplico un emote al modelo (diagnostico). */
     public static int applied;
@@ -23,7 +25,8 @@ public class Emotes {
         local = new Active(e, System.currentTimeMillis());
         if (BoatEmote.is(e)) { FreeLook.stop(mc); BoatEmote.onStart(mc); } // el bote se conduce con el raton: camara normal en tercera persona
         else if (mc.player != null) FreeLook.start(mc); // la camara pasa a free look para ver el emote
-        Cloud.sendEmote(e.id());
+        localVar = e.variants() > 1 ? java.util.concurrent.ThreadLocalRandom.current().nextInt(e.variants()) : 0; // al azar cada vez, igual para todos
+        Cloud.sendEmote(e.variants() > 1 ? e.id() + "~" + localVar : e.id());
     }
 
     public static void stop() {
@@ -114,6 +117,17 @@ public class Emotes {
         if (mc.player.isSneaking() || moving || (!local.emote.loop() && t > local.emote.dur() + 0.6)) stop();
     }
 
+    private static int variantOf(AbstractClientPlayerEntity p) {
+        if (p == MinecraftClient.getInstance().player) return localVar;
+        Looks.Remote r = Looks.REMOTE.get(p.getName().getString().toLowerCase());
+        return r == null ? 0 : r.emoteVar;
+    }
+    /** Objetos "v<n>..." de un emote con variantes: solo se dibujan los de la variante que toco. */
+    public static boolean propOn(Look.Emote e, String id, int v) {
+        if (e.variants() < 2 || id.length() < 2 || id.charAt(0) != 'v' || !Character.isDigit(id.charAt(1))) return true;
+        return id.charAt(1) - '0' == v;
+    }
+
     private static Active of(AbstractClientPlayerEntity p) {
         if (p == MinecraftClient.getInstance().player) return local;
         Looks.Remote r = Looks.REMOTE.get(p.getName().getString().toLowerCase());
@@ -154,7 +168,7 @@ public class Emotes {
         if (BoatEmote.handNow) return; // la mano de primera persona: tal cual la pone Minecraft
         FreeLook.headFix(p, m);
         // estos pivotes no los reinicia Minecraft en todas las versiones: el emote Street Baller los mueve, aqui vuelven a su sitio
-        { float[] h = Compat.pivot(m.head), b = Compat.pivot(m.body); Compat.setPivot(m.head, 0f, h[1], 0f); Compat.setPivot(m.body, 0f, b[1], 0f); }
+        { float[] h = Compat.pivot(m.head), b = Compat.pivot(m.body), rl = Compat.pivot(m.rightLeg), ll = Compat.pivot(m.leftLeg); Compat.setPivot(m.head, 0f, h[1], 0f); Compat.setPivot(m.body, 0f, b[1], 0f); Compat.setPivot(m.rightLeg, -1.9f, rl[1], rl[2]); Compat.setPivot(m.leftLeg, 1.9f, ll[1], ll[2]); }
         Active a = of(p);
         if (a == null) { Limbs.set(p, m, null); return; }
         Look.Emote e = a.emote;
@@ -199,10 +213,32 @@ public class Emotes {
                 double[] r = waistRot(w, part.pitch, part.yaw, part.roll); part.pitch = (float) r[0]; part.yaw = (float) r[1]; part.roll = (float) r[2];
             }
         }
-        if (rt != null) {
-            float dy = (float) (angle(rt[1], tc) * k), dz = (float) (angle(rt[2], tc) * k);
-            for (ModelPart part : new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) { float[] q = Compat.pivot(part); Compat.setPivot(part, q[0], q[1] - dy, q[2] + dz); }
+        double[][] rr = e.tracks().get("RootR");
+        if (rr != null) { // todo el cuerpo gira alrededor de la cadera (montado en el toro)
+            double[] R = mat(Math.toRadians(angle(rr[0], tc)) * k, Math.toRadians(angle(rr[1], tc)) * k, Math.toRadians(angle(rr[2], tc)) * k);
+            for (ModelPart part : new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) {
+                float[] q = Compat.pivot(part); double dy = q[1] - 12.0;
+                Compat.setPivot(part, (float) (R[0] * q[0] + R[1] * dy + R[2] * q[2]), (float) (12.0 + R[3] * q[0] + R[4] * dy + R[5] * q[2]), (float) (R[6] * q[0] + R[7] * dy + R[8] * q[2]));
+                double[] r = compose(R, part.pitch, part.yaw, part.roll); part.pitch = (float) r[0]; part.yaw = (float) r[1]; part.roll = (float) r[2];
+            }
         }
+        if (rt != null) {
+            float dx = (float) (angle(rt[0], tc) * k), dy = (float) (angle(rt[1], tc) * k), dz = (float) (angle(rt[2], tc) * k);
+            for (ModelPart part : new ModelPart[]{m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}) { float[] q = Compat.pivot(part); Compat.setPivot(part, q[0] - dx, q[1] - dy, q[2] + dz); }
+        }
+    }
+
+
+    /** Matriz de giro (fila por fila) Rz(z) Ry(y) Rx(x), como gira Minecraft una parte. */
+    static double[] mat(double x, double y, double z) {
+        double cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y), cz = Math.cos(z), sz = Math.sin(z);
+        return new double[]{cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx, sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx, -sy, cy * sx, cy * cx};
+    }
+    /** Giro R aplicado encima del giro propio de la parte (R * Rz Ry Rx): devuelve {x, y, z} en radianes. */
+    static double[] compose(double[] R, double x, double y, double z) {
+        double[] A = mat(x, y, z), M = new double[9];
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) M[i * 3 + j] = R[i * 3] * A[j] + R[i * 3 + 1] * A[3 + j] + R[i * 3 + 2] * A[6 + j];
+        return new double[]{Math.atan2(M[7], M[8]), Math.asin(Math.max(-1.0, Math.min(1.0, -M[6]))), Math.atan2(M[3], M[0])};
     }
 
     /** Gira (pitch) una parte alrededor de la cadera: mueve su pivote y compone el giro (Rx(w) * Rz Ry Rx de la parte). */
@@ -225,12 +261,12 @@ public class Emotes {
     }
 
     /** Objetos del emote (Saxophone) para dibujar ahora: el emote y su tiempo, o null. */
-    public record PropsNow(Look.Emote emote, double tc) {}
+    public record PropsNow(Look.Emote emote, double tc, int variant) {}
     public static PropsNow props(AbstractClientPlayerEntity p) {
         Active a = of(p); if (a == null || a.emote.props() == null || a.emote.props().isEmpty()) return null;
         double t = (System.currentTimeMillis() - a.start) / 1000.0;
         if (t < 0 || (!a.emote.loop() && t > a.emote.dur())) return null;
-        return new PropsNow(a.emote, emoteTime(a.emote, t));
+        return new PropsNow(a.emote, emoteTime(a.emote, t), variantOf(p));
     }
 
     /** Pelota del emote (pistas Ball = centro en pixeles como el visor, BallK = [giro/10, escala]): {x, y, z, giro, escala} o null. */

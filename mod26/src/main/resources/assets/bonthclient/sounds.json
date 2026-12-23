@@ -27,5 +27,12 @@
     "name": "bonthclient:emotesfx/sesenta-siete"
    }
   ]
+ },
+ "emote.saxophone": {
+  "sounds": [
+   {
+    "name": "bonthclient:emotesfx/saxophone"
+   }
+  ]
  }
 }

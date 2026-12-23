@@ -20,6 +20,8 @@ public class Looks {
         public volatile int plus;
         public volatile int version;
         public volatile String emoteId;
+        /** Variante del emote que le toco (Rock Paper Scissors: 0 piedra, 1 papel, 2 tijeras). */
+        public volatile int emoteVar;
         public volatile long emoteStart;
     }
 

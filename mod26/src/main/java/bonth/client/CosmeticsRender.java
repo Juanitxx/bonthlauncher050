@@ -171,6 +171,7 @@ public class CosmeticsRender {
         if (propsFor != null) {
             Emotes.PropsNow pn = propsFor; propsFor = null;
             for (Look.Prop pr : pn.emote().props()) {
+                if (!Emotes.propOn(pn.emote(), pr.id(), pn.variant())) continue;
                 try {
                     double[][] P = pn.emote().tracks().get("P_" + pr.id()), R = pn.emote().tracks().get("R_" + pr.id()), K = pn.emote().tracks().get("K_" + pr.id());
                     if (P == null) continue;

@@ -262,4 +262,23 @@ module.exports = function extras(ctx) {
       return { id, variant, skin: skinCache[id] || '' };
     });
   }));
+  // Texturas de items para los emotes (Rock Paper Scissors: piedra, papel, tijeras), sacadas del .jar del juego ya descargado.
+  const ITEM_TEX = ['block/stone', 'item/paper', 'item/shears'], itemCache = {};
+  handle('itemTextures', safe(() => {
+    if (ITEM_TEX.every(k => itemCache[k])) return itemCache;
+    // el .jar mas nuevo que haya (las versiones con Fabric estan en fabric-loader-...); la 1.8.9 solo si no hay otra
+    let jar = null;
+    try {
+      const vd = path.join(root(), 'versions'), js = [];
+      for (const v of fs.readdirSync(vd)) { const j = path.join(vd, v, v + '.jar'); try { const st = fs.statSync(j); if (st.size > 1e6) js.push({ j, old: /(^|-)1\.8(\.|$)/.test(v), t: st.mtimeMs }); } catch {} }
+      js.sort((a, b) => (a.old - b.old) || (b.t - a.t)); jar = js.length ? js[0].j : null;
+    } catch {}
+    let zip = null; try { if (jar) zip = new (require('adm-zip'))(jar); } catch {}
+    if (zip) for (const k of ITEM_TEX) {
+      if (itemCache[k]) continue;
+      const [kind, name] = k.split('/');
+      for (const p of [`assets/minecraft/textures/${kind}/${name}.png`, `assets/minecraft/textures/${kind}s/${name}.png`]) { const e = zip.getEntry(p); if (e) { itemCache[k] = 'data:image/png;base64,' + e.getData().toString('base64'); break; } }
+    }
+    return itemCache;
+  }));
 };

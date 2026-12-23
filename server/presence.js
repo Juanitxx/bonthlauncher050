@@ -211,7 +211,7 @@ function resolve(sel) {
     for (const c of it.cubes || []) if (cubes.length < 8000) cubes.push({ p: c.p, ...(c.v ? { v: c.v } : { f: c.f, t: c.t }), c: c.c, ...(it.slot === 'cape' ? { k: 1 } : c.k === 2 ? { k: 2 } : {}), ...(c.s ? { s: c.s } : {}), ...(c.b ? { b: c.b } : {}), ...(c.m ? { m: c.m } : {}), ...(c.n ? { a: c.a, n: c.n, ...(c.d ? { d: c.d } : {}) } : {}), ...(Array.isArray(c.w) ? { w: c.w.slice(0, 13).map(Number) } : {}), ...(typeof c.x === 'string' && /^[a-z0-9-]{1,40}:\d{1,2}:\d{2,5}$/.test(c.x) ? { x: c.x } : {}) });
     if (it.particle) particle = it.particle;
   }
-  const em = sel.emotes.map(id => emoteMap.get(id)).filter(Boolean).slice(0, PLUS_WHEEL).map(e => ({ id: e.id, name: e.name, dur: e.dur, loop: !!e.loop, parts: e.parts, ...(e.intro ? { intro: e.intro } : {}), ...(e.props ? { pal: e.pal, props: e.props } : {}) })); // intro y objetos (Saxophone)
+  const em = sel.emotes.map(id => emoteMap.get(id)).filter(Boolean).slice(0, PLUS_WHEEL).map(e => ({ id: e.id, name: e.name, dur: e.dur, loop: !!e.loop, parts: e.parts, ...(e.intro ? { intro: e.intro } : {}), ...(e.props ? { pal: e.pal, props: e.props } : {}), ...(e.variants ? { variants: e.variants } : {}), ...(e.rcube ? { rcube: 1 } : {}) })); // intro y objetos (Saxophone)
   return { cubes, particle, cape, emotes: em };
 }
 function lookOf(k) {

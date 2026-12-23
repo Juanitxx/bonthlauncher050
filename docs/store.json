@@ -94,6 +94,9 @@
   "capa-egirl-carry": 0
  },
  "emotes": {
+  "rock-paper-scissors": 300,
+  "crying": 300,
+  "bull-ride": 300,
   "saxophone": 300,
   "street-baller": 300,
   "sesenta-siete": 300,
@@ -131,44 +134,6 @@
   "capa-calavera"
  ],
  "sections": [
-  {
-   "id": "nuevo",
-   "name": "Lo nuevo",
-   "name_en": "Latest",
-   "name_pt": "Novidades",
-   "ids": [
-    "saxophone",
-    "street-baller",
-    "sesenta-siete",
-    "kiss-toss",
-    "capa-huss-huss-huss",
-    "capa-nah-id-win",
-    "capa-wood-you-love-me",
-    "pixel-shades",
-    "sweetheart-shades",
-    "fiesta-grande",
-    "twinkle-lights",
-    "duck-hat",
-    "bunny-hat",
-    "bunny-hat-pink",
-    "propeller-hat",
-    "gafas-3d",
-    "osos",
-    "panda-bear",
-    "polar-bear",
-    "capa-job-application",
-    "brown-bear",
-    "mini-me",
-    "jamal",
-    "scooba",
-    "capa-midnight-dreams",
-    "capa-egirl-carry",
-    "capa-rosa",
-    "capa-espada-serpiente",
-    "capa-calavera",
-    "capa-gato-lunar"
-   ]
-  },
   {
    "id": "paises",
    "name": "Capas de países",

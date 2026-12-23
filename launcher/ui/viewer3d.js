@@ -123,22 +123,58 @@
   // Objetos de un emote (props: el saxofon, la cuerda, la luz, las notas...): cada uno con su malla y pistas
   // P_<id> = posicion (pixeles), R_<id> = giro (grados, Rz(Ry(Rx))), K_<id> = [escala, transparencia].
   const propCache = new WeakMap();
-  function propMeshes(e) {
-    let m = propCache.get(e); if (m) return m;
-    const pal = (e.pal || []).map(c => c);
-    m = (e.props || []).map(pr => ({ id: pr.id, cubes: (pr.cubes || []).map(c => ({ c: [(c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2], h: [Math.abs(c[3] - c[0]) / 2, Math.abs(c[4] - c[1]) / 2, Math.abs(c[5] - c[2]) / 2], color: pal[c[6]] || '#888888' })),
-      polys: (pr.polys || []).map(q => ({ v: [0, 1, 2, 3].map(i => [q[i * 3], q[i * 3 + 1], q[i * 3 + 2]]), pc: [12, 13, 14, 15].map(i => pal[q[i]] || '#ffffff'), pa: [16, 17, 18, 19].map(i => q[i]) })) }));
-    propCache.set(e, m); return m;
+  // Items de Minecraft (Rock Paper Scissors): texturas originales que el launcher saca del juego ya descargado
+  // ({ 'item/paper': {w, h, px: Uint8ClampedArray} }). Sin ellas (la web) se usa el dibujo propio del emote.
+  const ITEX = {}; let ITEX_V = 0;
+  const hex6 = (r, g, b) => '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+  function itemVox(kind, name) { // igual que ItemVox.java del mod
+    const T = ITEX[kind + '/' + name]; if (!T) return null;
+    const out = [], at = (x, y) => { const i = (y * T.w + x) * 4; return [T.px[i], T.px[i + 1], T.px[i + 2], T.px[i + 3]]; };
+    if (kind === 'block') {
+      const n = 8, s = Math.max(1, Math.floor(T.w / n)), S = 5.8, h = S / 2, cs = S / n, col = [];
+      for (let gy = 0; gy < n; gy++) { col.push([]); for (let gx = 0; gx < n; gx++) { let r = 0, g = 0, b = 0, k = 0; for (let yy = 0; yy < s; yy++) for (let xx = 0; xx < s; xx++) { const q = at(Math.min(T.w - 1, gx * s + xx), Math.min(T.w - 1, gy * s + yy)); r += q[0]; g += q[1]; b += q[2]; k++; } col[gy].push(hex6(Math.floor(r / k), Math.floor(g / k), Math.floor(b / k))); } }
+      const add = (a, b, c) => out.push({ c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], h: [Math.abs(b[0] - a[0]) / 2, Math.abs(b[1] - a[1]) / 2, Math.abs(b[2] - a[2]) / 2], color: c });
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        const u0 = -h + i * cs, u1 = u0 + cs, v0 = h - (j + 1) * cs, v1 = v0 + cs, c = col[j][i];
+        add([u0, v0, -h], [u1, v1, -h + cs], c); add([-u1, v0, h - cs], [-u0, v1, h], c); add([-h, v0, -u1], [-h + cs, v1, -u0], c);
+        add([h - cs, v0, u0], [h, v1, u1], c); add([u0, h - cs, -v1], [u1, h, -v0], c); add([u0, -h, v0], [u1, -h + cs, v1], c);
+      }
+      return out;
+    }
+    const w = Math.min(64, T.w), hh = w, px = 8 / w, th = 0.45;
+    for (let y = 0; y < hh; y++) { let x = 0; while (x < w) { const a = at(x, y); if (a[3] < 128) { x++; continue; } let e = x; while (e + 1 < w) { const b = at(e + 1, y); if (b[0] !== a[0] || b[1] !== a[1] || b[2] !== a[2] || b[3] !== a[3]) break; e++; }
+      out.push({ c: [((x + e + 1) / 2 - w / 2) * px, (hh / 2 - y - 0.5) * px, 0], h: [(e + 1 - x) * px / 2, px / 2, th / 2], color: hex6(a[0], a[1], a[2]) }); x = e + 1; } }
+    return out.length ? out : null;
   }
-  function propBoxes(e, pose) {
+  function propMeshes(e) {
+    let m = propCache.get(e); if (m && m.v === ITEX_V) return m;
+    const pal = (e.pal || []).map(c => c);
+    m = (e.props || []).map(pr => ({ id: pr.id, cubes: ((pr.item || pr.block) && itemVox(pr.block ? 'block' : 'item', pr.block || pr.item)) || (pr.cubes || []).map(c => ({ c: [(c[0] + c[3]) / 2, (c[1] + c[4]) / 2, (c[2] + c[5]) / 2], h: [Math.abs(c[3] - c[0]) / 2, Math.abs(c[4] - c[1]) / 2, Math.abs(c[5] - c[2]) / 2], color: pal[c[6]] || '#888888' })),
+      polys: (pr.polys || []).map(q => ({ v: [0, 1, 2, 3].map(i => [q[i * 3], q[i * 3 + 1], q[i * 3 + 2]]), pc: [12, 13, 14, 15].map(i => pal[q[i]] || '#ffffff'), pa: [16, 17, 18, 19].map(i => q[i]) })) }));
+    m.v = ITEX_V; propCache.set(e, m); return m;
+  }
+  // Caras de un cubo girado (emotes con rcube: la mano del Rock Paper Scissors): 6 cuadrilateros con su sombra.
+  const CUBE_F = [[[1, -1, -1], [1, 1, -1], [1, 1, 1], [1, -1, 1], [1, 0, 0]], [[-1, -1, 1], [-1, 1, 1], [-1, 1, -1], [-1, -1, -1], [-1, 0, 0]],
+    [[-1, 1, -1], [-1, 1, 1], [1, 1, 1], [1, 1, -1], [0, 1, 0]], [[-1, -1, 1], [-1, -1, -1], [1, -1, -1], [1, -1, 1], [0, -1, 0]],
+    [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1], [0, 0, 1]], [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1], [0, 0, -1]]];
+  const shadeHex = (c, f) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * f))).toString(16).padStart(2, '0')).join('');
+  // Emotes con variantes (variants: n): los objetos "v<n>..." solo salen en la variante que toco esta vez.
+  const propOn = (e, id, variant) => { const m = e.variants > 1 && /^v(\d)/.exec(id); return !m || Number(m[1]) === variant; };
+  function propBoxes(e, pose, variant = 0) {
     if (!e || !e.props) return [];
     const out = [];
     for (const pr of propMeshes(e)) {
+      if (!propOn(e, pr.id, variant)) continue;
       const P = pose['P_' + pr.id], R = pose['R_' + pr.id] || [0, 0, 0], K = pose['K_' + pr.id] || [1, 1, 0];
       if (!P || !(K[0] > 0.02)) continue;
       const k = Math.min(1.5, K[0]), al = Math.max(0, Math.min(1, K[1]));
-      const tf = v => { const w = rz(ry(rx([v[0] * k, v[1] * k, v[2] * k], R[0] * D2R), R[1] * D2R), R[2] * D2R); return [w[0] + P[0], w[1] + P[1], w[2] + P[2]]; };
-      for (const c of pr.cubes) { const q = tf(c.c), h = c.h.map(x => x * k); out.push({ part: 'World', from: [q[0] - h[0], q[1] - h[1], q[2] - h[2]], to: [q[0] + h[0], q[1] + h[1], q[2] + h[2]], color: c.color }); }
+      const rot = v => rz(ry(rx(v, R[0] * D2R), R[1] * D2R), R[2] * D2R);
+      const tf = v => { const w = rot([v[0] * k, v[1] * k, v[2] * k]); return [w[0] + P[0], w[1] + P[1], w[2] + P[2]]; };
+      if (e.rcube) for (const c of pr.cubes) for (const f of CUBE_F) {
+        const n = rot(f[4]), sh = 0.8 + 0.2 * Math.max(0, n[1] * 0.8 - n[2] * 0.45 + n[0] * 0.2), col = shadeHex(c.color, sh);
+        out.push({ part: 'World', poly: f.slice(0, 4).flatMap(q => tf([c.c[0] + q[0] * c.h[0], c.c[1] + q[1] * c.h[1], c.c[2] + q[2] * c.h[2]])), pc: [col, col, col, col] });
+      }
+      else for (const c of pr.cubes) { const q = tf(c.c), h = c.h.map(x => x * k); out.push({ part: 'World', from: [q[0] - h[0], q[1] - h[1], q[2] - h[2]], to: [q[0] + h[0], q[1] + h[1], q[2] + h[2]], color: c.color }); }
       if (al > 0.01) for (const p of pr.polys) out.push({ part: 'World', poly: p.v.map(tf).flat(), pc: p.pc, pa: p.pa.map(a => a * al), glow: 1 });
     }
     return out;
@@ -465,6 +501,14 @@
       }
     }
     set({ items, aura, emote }) { if (items) this.items = items; if (aura !== undefined) this.aura = aura; if (emote !== undefined) { this.emote = emote; this.t0 = performance.now(); } }
+    // Variante del emote (Rock Paper Scissors): al azar cada vez que empieza (y en cada repeticion de la vista previa).
+    variantAt(t) {
+      const e = this.emote; if (!e || !(e.variants > 1)) return 0;
+      if (this.variant != null) return this.variant;
+      const cyc = e.loop ? 0 : Math.floor(Math.max(0, t) / (e.dur + 0.6));
+      if (this._vc !== cyc || this._ve !== e) { this._vc = cyc; this._ve = e; this._vv = Math.floor(Math.random() * e.variants); }
+      return this._vv;
+    }
     start() { clearTimeout(this.raf); const tick = () => { const idle = document.hidden || (window.BONTH_GAME && !document.hasFocus()); if (!idle && this.c.isConnected && this.c.getClientRects().length) this.draw(); this.raf = setTimeout(tick, idle ? 1500 : 50); }; tick(); }
     stop() { clearTimeout(this.raf); }
 
@@ -484,7 +528,7 @@
       const miniBoxes = MI ? [...(MI.model ? MI.model.flatMap(b => halves({ ...b, mini: 1 }).map(h => ({ ...h, mini: 1 }))) : S.man.map(b => ({ ...b, mini: 1 }))), ...(MI.props || []).flatMap(q => halves({ ...q, mini: 1 }).map(h => ({ ...h, mini: 1 })))] : [];
       // los cubos de los cosmeticos se preparan una vez (no en cada cuadro): solo cambian si cambian los cosmeticos o la skin
       if (this._ik !== this.items || this._iS !== S) { this._ik = this.items; this._iS = S; this._ib = this.items.flatMap(i => (i.cubes || []).filter(q => !isMiniMark(q)).flatMap(q => i.slot === 'cape' ? [{ ...slimFit(q), cl: 1 }] : (q.poly ? [q] : halves(slimFit(q))))); }
-      const boxes = [...miniBoxes, ...(this.mannequin ? (S ? S.man : MAN).filter(b => !this.headOnly || b.part === 'Head') : []), ...this._ib, ...ballBoxes(pose), ...propBoxes(this.emote, pose)];
+      const boxes = [...miniBoxes, ...(this.mannequin ? (S ? S.man : MAN).filter(b => !this.headOnly || b.part === 'Head') : []), ...this._ib, ...ballBoxes(pose), ...propBoxes(this.emote, pose, this.variantAt(t))];
       const k = H / this.focus.size, cam = 90, faces = [];
       // Las capas cuelgan inclinadas hacia atras desde los hombros (mas separadas abajo), con un vaiven suave; en un emote se levantan mas.
       const capeA = (9 + (this.emote ? 7 : 0) + 1.6 * Math.sin(t * 1.7)) * D2R, cs = Math.cos(capeA), sn = Math.sin(capeA);
@@ -502,6 +546,7 @@
         // sigue al torso del jugador
         const bp = pose.Body; if (bp) v = rotP(v, bp, PIV.Body);
         if (pose.Waist) v = rotP(v, pose.Waist, [0, 12, 0]);
+        if (pose.RootR) v = rotP(v, pose.RootR, [0, 12, 0]);
         return v;
       };
       const miniN = (n, part, seg) => {
@@ -511,6 +556,7 @@
         if (MI.root) n = rz(ry(rx(n, -MI.root[0] * D2R), -MI.root[1] * D2R), MI.root[2] * D2R);
         const bp = pose.Body; if (bp) n = rz(ry(rx(n, -bp[0] * D2R), -bp[1] * D2R), bp[2] * D2R);
         const wq = pose.Waist; if (wq) n = rz(ry(rx(n, -wq[0] * D2R), -wq[1] * D2R), wq[2] * D2R);
+        const rq = pose.RootR; if (rq) n = rz(ry(rx(n, -rq[0] * D2R), -rq[1] * D2R), rq[2] * D2R);
         return rx(ry(n, this.yaw), this.pitch);
       };
       const place = (v, part, cl, seg, mini) => {
@@ -521,6 +567,8 @@
         if (p) { const pv = PIV[part]; v = [v[0] - pv[0], v[1] - pv[1], v[2] - pv[2]]; v = rz(ry(rx(v, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); v = [v[0] + pv[0], v[1] + pv[1], v[2] + pv[2]]; }
         // emote con pista Waist: el torso (con cabeza y brazos) se dobla desde la cadera
         const wa = pose.Waist; if (wa && UPPER[part]) v = rotP(v, wa, [0, 12, 0]);
+        // emote con pista RootR: todo el cuerpo gira alrededor de la cadera (montado en el toro)
+        const rr = pose.RootR; if (rr && part !== 'World') v = rotP(v, rr, [0, 12, 0]);
         // emote con pista Root: mueve todo el cuerpo (en pixeles), p. ej. un salto; lo de 'World' (una pelota) se queda en su sitio
         const rt = pose.Root; if (rt && part !== 'World') v = [v[0] + rt[0], v[1] + rt[1], v[2] + rt[2]];
         return v;
@@ -529,7 +577,7 @@
       const wA = (9 + 7 * Math.sin(t * 2.3)) * D2R;
       const wing = (v, sd) => { const a = sd * wA, dx = v[0] - sd, dz = v[2] - 2.2; return [sd + dx * Math.cos(a) - dz * Math.sin(a), v[1], 2.2 + dx * Math.sin(a) + dz * Math.cos(a)]; };
       const view = (v) => { v = [v[0] - (this.focus.cx || 0), v[1] - this.focus.cy, v[2]]; return rx(ry(v, this.yaw), this.pitch); };
-      const viewN = (n, part, seg) => { const p = pose[part]; if (seg && JOINT[part]) { const q = pose[JOINT[part][3]]; if (q) n = rz(ry(rx(n, -q[0] * D2R), -q[1] * D2R), q[2] * D2R); } if (p) n = rz(ry(rx(n, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); const wa = pose.Waist; if (wa && UPPER[part]) n = rz(ry(rx(n, -wa[0] * D2R), -wa[1] * D2R), wa[2] * D2R); return rx(ry(n, this.yaw), this.pitch); };
+      const viewN = (n, part, seg) => { const p = pose[part]; if (seg && JOINT[part]) { const q = pose[JOINT[part][3]]; if (q) n = rz(ry(rx(n, -q[0] * D2R), -q[1] * D2R), q[2] * D2R); } if (p) n = rz(ry(rx(n, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); const wa = pose.Waist; if (wa && UPPER[part]) n = rz(ry(rx(n, -wa[0] * D2R), -wa[1] * D2R), wa[2] * D2R); const rr = pose.RootR; if (rr && part !== 'World') n = rz(ry(rx(n, -rr[0] * D2R), -rr[1] * D2R), rr[2] * D2R); return rx(ry(n, this.yaw), this.pitch); };
       const NC = new Map(); // normales por parte y cara (iguales para todos los cubos de esa parte en este cuadro)
       for (const b of boxes) {
         if (b.win) { const r = now % b.win[0]; let ok = false; for (let i = 1; i + 1 < b.win.length; i += 2) if (r >= b.win[i] && r < b.win[i + 1]) ok = true; if (!ok) continue; } // solo en su momento (Duck Hat)
@@ -804,5 +852,13 @@
     };
   }
   window.thumbAnim3d = thumbAnim;
+  // El launcher pasa las texturas de items del juego descargado: { 'item/paper': 'data:image/png;base64,...' }
+  Viewer.itemTex = async map => {
+    for (const [k, url] of Object.entries(map || {})) {
+      if (!/^(item|block)\/[a-z0-9_]{1,40}$/.test(k) || typeof url !== 'string' || !url.startsWith('data:image/png')) continue;
+      try { const img = new Image(); img.src = url; await img.decode(); const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); ITEX[k] = { w: img.width, h: img.height, px: g.getImageData(0, 0, img.width, img.height).data }; } catch {}
+    }
+    ITEX_V++;
+  };
   window.Viewer = Viewer; window.thumb3d = thumb; window.PAL3D = PAL;
 })();

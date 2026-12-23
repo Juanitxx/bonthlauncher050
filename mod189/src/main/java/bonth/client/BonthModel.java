@@ -59,7 +59,7 @@ public class BonthModel extends ModelPlayer {
         for (int i = 0; i < 4; i++) bend[i] = null;
         // Minecraft 1.8.9 no reinicia estos pivotes en cada cuadro: el emote del bote los mueve y aqui vuelven a su sitio
         bipedBody.rotationPointY = 0f; bipedRightArm.rotationPointY = armY; bipedLeftArm.rotationPointY = armY;
-        bipedHead.rotationPointX = 0f; bipedHead.rotationPointZ = 0f; bipedBody.rotationPointX = 0f; bipedBody.rotationPointZ = 0f; // el emote Street Baller los mueve
+        bipedHead.rotationPointX = 0f; bipedHead.rotationPointZ = 0f; bipedBody.rotationPointX = 0f; bipedBody.rotationPointZ = 0f; bipedRightLeg.rotationPointX = -1.9f; bipedLeftLeg.rotationPointX = 1.9f; // los emotes Street Baller y Bull los mueven
         // free look: la cabeza sigue mirando a donde mira el personaje de verdad, no a donde gira la camara
         if (FreeLook.active && entity == net.minecraft.client.Minecraft.getMinecraft().thePlayer) {
             bipedHead.rotateAngleX = FreeLook.realPitch * 0.017453292f;
