@@ -103,10 +103,10 @@ public class Look {
 
     /** Objetos de un emote (Saxophone: sax, cuerda, luz, notas): mallas en pixeles alrededor de su origen. polys con transparencia = luz. */
     static List<Prop> parseProps(JsonObject eo) {
-        List<Prop> out = new ArrayList<Integer>();
+        List<Prop> out = new ArrayList<Prop>();
         try {
             if (!eo.has("props") || !eo.get("props").isJsonArray()) return out;
-            List<Integer> pal = new ArrayList<>();
+            List<Integer> pal = new ArrayList<Integer>();
             if (eo.has("pal")) for (JsonElement c : eo.getAsJsonArray("pal")) { int rgb = 0xFFFFFF; try { rgb = Integer.parseInt(c.getAsString().replace("#", ""), 16) & 0xFFFFFF; } catch (Exception ignored) {} pal.add(rgb); }
             for (JsonElement pe : eo.getAsJsonArray("props")) {
                 if (out.size() >= 12) break;
