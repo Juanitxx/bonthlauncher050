@@ -112,10 +112,12 @@ async function fabricProfile(root, version) {
 // - modernfix: arranque mas rapido y menos memoria            - dynamic-fps: baja los FPS cuando la ventana no esta enfocada o minimizada
 // - fastquit: salir de un mundo sin esperar al guardado        - memoryleakfix: arregla fugas de memoria de Minecraft (menos tirones con el tiempo)
 // - starlight (hasta 1.20.1): motor de luz mucho mas rapido, misma luz   - lazydfu (versiones viejas): arranque mas rapido
-// En 26.x el render cambio por completo: solo van los que no tocan el render (los demas pueden tirar el juego).
+// - krypton: red mas eficiente (menos tirones en servidores)   - noisium: genera el mundo mas rapido en un jugador
+// - scalablelux (1.21+): motor de luz mas rapido, misma luz     - threadtweak: reparte mejor el trabajo entre los nucleos del procesador
+// En 26.x tambien van los de render (Sodium...): si alguno hace fallar el juego, el launcher lo desactiva solo y el siguiente arranque va sin el.
 const PERF_MODS = version => /^26\./.test(version)
-  ? ['lithium', 'ferrite-core', 'modernfix', 'fastquit', 'memoryleakfix']
-  : ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'moreculling', 'modernfix', 'dynamic-fps', 'fastquit', 'badoptimizations', 'memoryleakfix', 'starlight', 'lazydfu'];
+  ? ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'moreculling', 'modernfix', 'dynamic-fps', 'badoptimizations', 'fastquit', 'memoryleakfix', 'krypton', 'noisium', 'threadtweak']
+  : ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'moreculling', 'modernfix', 'dynamic-fps', 'fastquit', 'badoptimizations', 'memoryleakfix', 'lazydfu', 'krypton', 'noisium', 'threadtweak', ...(/^1\.(19|20\.1$|20$)/.test(version) ? ['starlight'] : ['scalablelux'])]; // un solo motor de luz por version
 
 function readMeta(dir) {
   try { return JSON.parse(fs.readFileSync(path.join(dir, 'bonth-mods.json'), 'utf8')); } catch { return {}; }
@@ -252,8 +254,8 @@ function legacySplash(dir, accent) {
     fs.mkdirSync(path.join(dir, 'config'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'config', 'splash.properties'), [
       'enabled=true', 'rotate=false', 'showMemory=false', 'logoOffset=0',
-      // Pantalla de Bonth: logo y "BONTH CLIENT" en el centro, barras rojas finas y textos apagados (nada de Forge)
-      'background=0x0D0D16', 'font=0x5A5F78', 'barBorder=0x22263A', 'bar=0xE0261B', 'barBackground=0x151827',
+      // Solo la pantalla de Bonth: logo y "BONTH CLIENT" en el centro. Los textos y barras de Forge van del mismo color que el fondo (no se ven).
+      'background=0x0B0B0D', 'font=0x0B0B0D', 'barBorder=0x0B0B0D', 'bar=0x0B0B0D', 'barBackground=0x0B0B0D',
       'resourcePackPath=resources', 'logoTexture=bonthclient:textures/splash_logo.png', 'forgeTexture=bonthclient:textures/blank.png'
     ].join('\n') + '\n');
   } catch {}

@@ -114,7 +114,7 @@ public class ModMenuScreen extends BScreen {
     private static int gridScroll = 0;
     private static String tc(String s) { return s == null || s.length() < 2 ? s : s.charAt(0) + s.substring(1).toLowerCase(java.util.Locale.ROOT); }
     /** Opciones a la derecha de la cuadricula (como el diseño) si hay espacio; si no, ocupan todo como antes. */
-    private boolean split() { return editing != null && PW >= 680 && editing != Module.CROSSHAIR && editing != Module.TIMECHANGER; }
+    private boolean split() { return false; } // las opciones abren la pestaña completa (sin panel al lado)
 
     /** Boton con borde (normal) o rojo lleno (activo). */
     private void tbtn(DrawContext c, int mx, int my, int x, int y, int w, int h, String label, boolean active, Runnable r) {

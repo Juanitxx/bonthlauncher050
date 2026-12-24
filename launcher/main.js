@@ -311,6 +311,32 @@ async function handleRequests() {
   } finally { processing = false; }
 }
 // Si el juego se cierra con error, se lee el registro y se muestran las lineas importantes (sirven para saber que version falla y por que).
+// Si un mod de FPS hace fallar el juego, se desactiva solo (queda como .disabled y no se vuelve a bajar) y el siguiente arranque va sin el.
+// Se busca su nombre solo en las lineas del error (no en la lista de mods del reporte). En 26.x, si se cae antes de cargar, se quitan los de render.
+let readyAt = 0, startedAt = 0;
+const PERF_SIGS = { sodium: /caffeinemc|jellysquid|sodium/i, immediatelyfast: /immediatelyfast/i, entityculling: /entityculling/i, moreculling: /moreculling/i, badoptimizations: /badoptimizations/i,
+  'dynamic-fps': /dynamic_?fps/i, krypton: /krypton/i, noisium: /noisium/i, scalablelux: /scalablelux/i, threadtweak: /threadtweak/i };
+function perfGuard(dir, version, beforeReady) {
+  try {
+    if (!dir) return;
+    const modsDir = path.join(dir, 'mods'), metaFile = path.join(modsDir, 'bonth-mods.json');
+    let meta = {}; try { meta = JSON.parse(fs.readFileSync(metaFile, 'utf8')); } catch { return; }
+    const texts = [];
+    const crashDir = path.join(dir, 'crash-reports');
+    if (fs.existsSync(crashDir)) { const f = fs.readdirSync(crashDir).filter(x => x.endsWith('.txt')).map(x => ({ x, t: fs.statSync(path.join(crashDir, x)).mtimeMs })).sort((a, b) => b.t - a.t)[0]; if (f && Date.now() - f.t < 5 * 60e3) texts.push(...fs.readFileSync(path.join(crashDir, f.x), 'utf8').split(/\r?\n/)); }
+    const lf = path.join(dir, 'logs', 'latest.log'); if (fs.existsSync(lf)) texts.push(...fs.readFileSync(lf, 'utf8').split(/\r?\n/).slice(-400));
+    const errLines = texts.filter(l => /^\s+at |Caused by|Exception|Mixin apply|mixin.*(failed|error)|Critical injection|InvalidInjection/i.test(l)).join('\n');
+    let bad = Object.keys(PERF_SIGS).filter(id => PERF_SIGS[id].test(errLines));
+    if (!bad.length && beforeReady && /^26\./.test(String(version))) bad = ['sodium', 'immediatelyfast', 'entityculling', 'moreculling'];
+    const off = [];
+    for (const id of bad) for (const [f, m] of Object.entries(meta)) {
+      if (!m || (m.slug !== id && m.id !== id)) continue;
+      const full = path.join(modsDir, f);
+      if (fs.existsSync(full)) { try { fs.renameSync(full, full + '.disabled'); off.push(m.title || id); } catch {} }
+    }
+    if (off.length) send('log', `Se desactivo ${off.join(', ')} porque hizo fallar el juego. Vuelve a darle a Jugar.`);
+  } catch {}
+}
 function diagnose(dir, code) {
   try {
     if (!dir) return;
@@ -555,14 +581,15 @@ handle('play', async settings => {
     applyPack(settings);
     config189(settings);
     send('progress', { label: 'Preparando...', pct: 2 });
+    startedAt = Date.now(); readyAt = 0;
     await game.play({
       root: root(), auth: current, accounts, settings, bundled: bundled(),
       log: m => send('log', m),
       progress: (label, pct) => send('progress', { label, pct }),
-      ready: () => { send('game-ready'); if (read().launcherOnPlay === 'hide' && win) win.hide(); },
+      ready: () => { readyAt = Date.now(); send('game-ready'); if (read().launcherOnPlay === 'hide' && win) win.hide(); },
       started: pid => titleWindow(pid, `Minecraft ${settings.version} - Bonth Client`),
       prepare: dir => { try { discord.set('Minecraft ' + settings.version, Date.now()); } catch {} writeGameSettings(dir, settings, true); writeLook(dir, settings); writeCloset(dir, settings); writeSkins(dir); watchGame(dir); writeThumbs(dir); },
-      closed: c => { try { discord.set('Launcher'); } catch {} const gd = gameDir; readGameSettings(gd); busy = false; stopTitler(); unwatchGame(); if (c) diagnose(gd, c); else diagnoseBonth(gd, settings.version); send('log', `Juego cerrado (${c})`); send('game-closed'); updateAfterGame(); if (afterGame.quit) { quitting = true; app.quit(); } else if (afterGame.show) showWin(); }
+      closed: c => { try { discord.set('Launcher'); } catch {} const gd = gameDir; readGameSettings(gd); busy = false; stopTitler(); unwatchGame(); if (c) { perfGuard(gd, settings.version, !readyAt); diagnose(gd, c); } else diagnoseBonth(gd, settings.version); send('log', `Juego cerrado (${c})`); send('game-closed'); updateAfterGame(); if (afterGame.quit) { quitting = true; app.quit(); } else if (afterGame.show) showWin(); }
     });
   } catch (e) { busy = false; unwatchGame(); send('game-closed'); throw e; }
 });

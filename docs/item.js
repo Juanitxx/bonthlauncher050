@@ -28,6 +28,17 @@
     added: ['Añadido a la cesta', 'Added to basket', 'Adicionado à cesta'], owned: ['Lo tienes', 'Owned', 'Você tem'],
     giftT: ['Regalar', 'Gift', 'Presentear'], buyNow: ['Comprar ya', 'Buy now', 'Comprar agora'], category: ['Categoría', 'Category', 'Categoria'],
     viewAll: ['Ver todo', 'View all', 'Ver tudo'],
+    custom: ['Personalizar vista previa', 'Customize preview', 'Personalizar prévia'], resetP: ['Reiniciar', 'Reset', 'Redefinir'],
+    pTex: ['Skin del jugador', 'Player texture', 'Skin do jogador'], arms: ['Brazos', 'Arms', 'Braços'], armsN: ['Normales (Steve)', 'Classic (Steve)', 'Normais (Steve)'], armsS: ['Finos (Alex)', 'Slim (Alex)', 'Finos (Alex)'],
+    skinBonth: ['Bonth (por defecto)', 'Bonth (default)', 'Bonth (padrão)'], skinMine: ['Mi skin ({0})', 'My skin ({0})', 'Minha skin ({0})'], skinOther: ['Buscar jugador…', 'Search player…', 'Buscar jogador…'],
+    skinPh: ['Nombre de Minecraft', 'Minecraft username', 'Nome do Minecraft'], skinGo: ['Buscar', 'Search', 'Buscar'], skinFail: ['No se encontró la skin de {0}', "Couldn't find {0}'s skin", 'Não foi encontrada a skin de {0}'],
+    pNote: ['Es solo una vista previa: el cosmético se ve igual con tu skin en el juego.', 'This is only a preview: the cosmetic looks the same with your skin in game.', 'É só uma prévia: o cosmético fica igual com sua skin no jogo.'],
+    recip: ['Destinatario', 'Recipient', 'Destinatário'], loginReq: ['Inicia sesión', 'Login required', 'Login necessário'], loginReqSub: ['Inicia sesión para comprar', 'Sign in to purchase items', 'Entre para comprar'], signIn: ['Iniciar sesión', 'Sign in', 'Entrar'],
+    forYou: ['Para tu cuenta', 'For your account', 'Para sua conta'],
+    visGame: ['Visible en Minecraft para todos los usuarios de Bonth Client', 'Visible in Minecraft to all Bonth Client users', 'Visível no Minecraft para todos os usuários do Bonth Client'],
+    visProf: ['Visible en tu perfil de Bonth', 'Visible on your Bonth profile', 'Visível no seu perfil Bonth'],
+    secure: ['Pago seguro con PayPal', 'Secure payment via PayPal', 'Pagamento seguro via PayPal'], instant: ['Disponible al instante', 'Available instantly', 'Disponível na hora'],
+    lifetime: ['Para siempre', 'Lifetime', 'Para sempre'], addCart: ['Añadir al carrito', 'Add to Cart', 'Adicionar ao carrinho'], inCart: ['En el carrito ✓', 'In cart ✓', 'No carrinho ✓'],
     trySkin: ['Probar en el personaje', 'Try on skin', 'Experimentar na skin'],
     fitting: ['Probador', 'Try-on room', 'Provador'], fitOpen: ['Abrir probador', 'Open try-on room', 'Abrir provador'], fitAdded: ['{0} está en tu probador', '{0} is in your try-on room', '{0} está no seu provador'],
     fitSub: ['Mira cómo se ven juntos en tu muñeco antes de comprar. Uno por espacio: si agregas otro sombrero, cambia el que tenías.', 'See how they look together on your character before you buy. One per spot: adding another hat swaps the one you had.', 'Veja como ficam juntos no seu boneco antes de comprar. Um por espaço: outro chapéu troca o que você tinha.'],
@@ -396,30 +407,80 @@
       stage.append(skinBtn);
     }
 
-    const side = el('div', { className: 'pSide' });
+    const side = el('div', { className: 'pSide pCard' });
+    const svgI = d => { const x = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); x.setAttribute('viewBox', '0 0 24 24'); x.setAttribute('class', 'si'); x.innerHTML = d; return x; };
+    const IC = { users: '<path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19M10 10.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 19v-1.5a3.5 3.5 0 0 0-2.6-3.4M15.5 4.6a3 3 0 0 1 0 5.8"/>', user: '<path d="M18 20v-1.5A3.5 3.5 0 0 0 14.5 15h-5A3.5 3.5 0 0 0 6 18.5V20M12 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/>',
+      card: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10.5h18M7 15h3"/>', bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>', login: '<path d="M10 17l5-5-5-5M15 12H4M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/>', inf: '<path d="M7.5 15.5C5.6 15.5 4 13.9 4 12s1.6-3.5 3.5-3.5c3.5 0 5.5 7 9 7 1.9 0 3.5-1.6 3.5-3.5s-1.6-3.5-3.5-3.5c-3.5 0-5.5 7-9 7z"/>' };
     const paintSide = () => {
       const me = Site.me, have = Shop.owned(o), r = Shop.rest(o), pay = me && me.discount && r.price > 0 ? Math.ceil(r.price * (1 - me.discount)) : r.price;
       const inB = Basket.has(o.id), rel = Shop.ST.released && Shop.ST.released[o.id];
-      const btns = have ? [el('button', { className: 'btn soft big', disabled: true, textContent: '✓ ' + tt('owned') })] : o.price > 0 ? [
-        el('button', { className: 'btn green big' + (inB ? ' done' : ''), onclick: () => { if (inB) { openBasket(); return; } Basket.add(o.id); toast(tt('added')); paintSide(); } }, Shop.ico('cart'), inB ? tt('inBasket') : tt('addBasket')),
-        el('button', { className: 'btn icon gift', title: tt('giftT'), onclick: () => { if (Site.needLogin(paintSide)) Shop.gift(o); } }, Shop.ico('gift')),
-        el('button', { className: 'btn icon buyNow', title: tt('buyNow'), onclick: () => Shop.open(o) }, '⚡')
-      ] : [el('button', { className: 'btn main big', textContent: Shop.tt('getFree'), onclick: () => Shop.open(o) })];
+      // boton grande de carrito y debajo, mitad y mitad: regalar y comprar ya
+      const btns = have ? [el('button', { className: 'btn soft big wide', disabled: true, textContent: '✓ ' + tt('owned') })] : o.price > 0 ? [
+        el('button', { className: 'btn cartBig' + (inB ? ' done' : ''), onclick: () => { if (inB) { openBasket(); return; } Basket.add(o.id); toast(tt('added')); paintSide(); } }, Shop.ico('cart'), inB ? tt('inCart') : tt('addCart')),
+        el('div', { className: 'halfRow' },
+          el('button', { className: 'btn half giftH', onclick: () => { if (Site.needLogin(paintSide)) Shop.gift(o); } }, Shop.ico('gift'), tt('giftT')),
+          el('button', { className: 'btn half buyH', onclick: () => Shop.open(o) }, svgI(IC.bolt), tt('buyNow')))
+      ] : [el('button', { className: 'btn cartBig', textContent: Shop.tt('getFree'), onclick: () => Shop.open(o) })];
+      const recip = me ? el('div', { className: 'recip' }, el('img', { src: Site.head(me.name, 32), alt: '' }), el('div', {}, el('b', { textContent: me.name }), el('small', { textContent: tt('forYou') })))
+        : el('div', { className: 'recip' }, el('div', { className: 'rIco' }, svgI(IC.login)), el('div', {}, el('b', { textContent: tt('loginReq') }), el('small', { textContent: tt('loginReqSub') })), el('button', { className: 'btn main sm', textContent: tt('signIn'), onclick: () => Site.openLogin(paintSide) }));
       side.replaceChildren(...[
         me && me.discount && r.price > 0 ? el('span', { className: 'offTag', textContent: '🏷 -' + Math.round(me.discount * 100) + '% Bonth+' }) : null,
         el('h1', { textContent: Shop.nameOf(o) }),
+        o.price > 0 && !have ? el('div', { className: 'pLife' }, svgI(IC.inf), tt('lifetime')) : null,
         o.price > 0 && !have ? el('div', { className: 'pPrice' }, pay < r.price ? el('s', { textContent: usd(r.price) }) : null, el('b', { textContent: usd(pay) }), el('span', { className: 'or', textContent: ' ' + Shop.tt('or') + ' ' }), el('span', { className: 'coinsP' }, coinSvg(), fmt(pay)))
           : have ? el('div', { className: 'pPrice owned', textContent: '✓ ' + tt('owned') }) : el('div', { className: 'pPrice', textContent: Shop.tt('free') }),
         el('div', { className: 'pMeta' }, el('div', {}, '🎨 ', el('b', { textContent: Shop.kindOf(o) })),
           rel ? el('div', {}, '📅 ' + Shop.tt('released') + ' ', el('b', { textContent: new Date(rel).toLocaleDateString(I18N.lang === 'en' ? 'en-US' : I18N.lang === 'pt' ? 'pt-BR' : 'es-ES', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) })) : null),
-        el('p', { className: 'pDesc', textContent: o.kind === 'b' ? Shop.tt('dBundle') : o.x.slot === 'cape' ? Shop.tt('dCape') : o.x.emote ? Shop.tt('dEmote') : Shop.tt('dItem') }),
         o.kind === 'b' ? el('div', { className: 'inc' }, o.items.map(x => el('div', {}, Shop.thumbOf(x, 120), Shop.TN(x)))) : null,
-        el('div', { className: 'pBtns' }, ...btns)].filter(Boolean));
+        el('hr', { className: 'pSep' }),
+        o.price > 0 && !have ? el('div', { className: 'pLbl', textContent: tt('recip') }) : null,
+        o.price > 0 && !have ? recip : null,
+        el('div', { className: 'pVis' }, el('span', {}, svgI(IC.users), tt('visGame')), el('span', {}, svgI(IC.user), tt('visProf'))),
+        el('div', { className: 'pBtns col' }, ...btns),
+        o.price > 0 && !have ? el('div', { className: 'pTrust' }, el('span', {}, svgI(IC.card), tt('secure')), el('span', {}, svgI(IC.bolt), tt('instant'))) : null].filter(Boolean));
     };
+    // Personalizar la vista previa (como Laby): elegir la skin del muñeco (la de Bonth, la tuya o la de cualquier jugador) y el tipo de brazos
+    const SKIN_KEY = 'bonthPreviewSkin';
+    let skinName = (() => { try { return localStorage.getItem(SKIN_KEY) || ''; } catch { return ''; } })(), slim = false;
+    const fetchSkin = async name => {
+      for (const u of [`https://mc-heads.net/skin/${encodeURIComponent(name)}`, `https://minotar.net/skin/${encodeURIComponent(name)}`]) {
+        try { const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); if (!r.ok) continue; const b = await r.blob(); return await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(b); }); } catch {}
+      }
+      return null;
+    };
+    const applySkin = async (name, quiet) => {
+      if (!name) { await Viewer.setSkin('bonth-skin.png', slim); skinName = ''; }
+      else { const url = await fetchSkin(name); if (!url) { if (!quiet) toast(tt('skinFail', name)); return false; } await Viewer.setSkin(url, slim); skinName = name; }
+      try { skinName ? localStorage.setItem(SKIN_KEY, skinName) : localStorage.removeItem(SKIN_KEY); } catch {}
+      if (!onSkin && !needBody) { onSkin = true; setLook(); const sb = stage.querySelector('.skinTry'); if (sb) sb.classList.add('on'); }
+      paintCustom(); return true;
+    };
+    const custom = el('div', { className: 'pCustom pCard' });
+    const paintCustom = () => {
+      const me = Site.me, opts = [['', tt('skinBonth')]];
+      if (me) opts.push([me.name, tt('skinMine', me.name)]);
+      if (skinName && (!me || skinName !== me.name)) opts.push([skinName, skinName]);
+      opts.push(['?', tt('skinOther')]);
+      const sel = el('select', { onchange: e => { const v = e.target.value; if (v === '?') { search.hidden = false; inp.focus(); e.target.value = skinName; return; } applySkin(v); } }, ...opts.map(([v, n]) => el('option', { value: v, textContent: n, selected: v === skinName })));
+      const inp = el('input', { placeholder: tt('skinPh'), maxLength: 16, onkeydown: e => { if (e.key === 'Enter') go.click(); } });
+      const go = el('button', { className: 'btn main sm', textContent: tt('skinGo'), onclick: async () => { const n = inp.value.trim(); if (!NAME_RE.test(n)) { toast(tt('badName')); return; } go.disabled = true; await applySkin(n); go.disabled = false; } });
+      const search = el('div', { className: 'skinSearch', hidden: true }, inp, go);
+      const arms = el('select', { onchange: async e => { slim = e.target.value === 's'; await applySkin(skinName, true); } }, el('option', { value: 'n', textContent: tt('armsN'), selected: !slim }), el('option', { value: 's', textContent: tt('armsS'), selected: slim }));
+      const head = skinName ? el('img', { className: 'selHead', src: Site.head(skinName, 24), alt: '' }) : el('img', { className: 'selHead', src: 'logo.png', alt: '' });
+      custom.replaceChildren(
+        el('div', { className: 'cTop' }, el('b', {}, '🎨 ', tt('custom')), el('button', { className: 'cReset', onclick: () => { slim = false; applySkin(''); } }, '↺ ', tt('resetP'))),
+        el('div', { className: 'cGrid' },
+          el('label', {}, el('span', { textContent: tt('pTex') }), el('div', { className: 'selWrap' }, head, sel)),
+          el('label', {}, el('span', { textContent: tt('arms') }), arms)),
+        search,
+        el('p', { className: 'hint', textContent: tt('pNote') }));
+    };
+    paintCustom();
+    if (skinName) applySkin(skinName, true);
     paintSide();
     const crumbs = el('div', { className: 'crumbs' }, el('a', { href: 'store', textContent: '⌂ ' + tt('store'), onclick: e => { e.preventDefault(); back(); } }), ' / ', el('span', { textContent: tt('products') }), ' / ', el('b', { textContent: Shop.nameOf(o) }));
-    main.replaceChildren(el('div', { className: 'pTop' }, crumbs, basketButton()), el('div', { className: 'pWrap' }, stage, side));
-    const upd = () => { if (side.isConnected) paintSide(); else ['bonth:me', 'bonth:basket', 'bonth:bought'].forEach(ev => document.removeEventListener(ev, upd)); };
+    main.replaceChildren(el('div', { className: 'pTop' }, crumbs, basketButton()), el('div', { className: 'pWrap' }, el('div', { className: 'pLeft' }, stage, custom), side));
+    const upd = () => { if (side.isConnected) { paintSide(); paintCustom(); } else ['bonth:me', 'bonth:basket', 'bonth:bought'].forEach(ev => document.removeEventListener(ev, upd)); };
     ['bonth:me', 'bonth:basket', 'bonth:bought'].forEach(ev => document.addEventListener(ev, upd));
     window.scrollTo({ top: 0 });
   }

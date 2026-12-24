@@ -135,22 +135,17 @@ function paintVersions() {
     if ((q && !v.id.includes(q)) || (loaderFilter !== 'all' && !v.loaders.includes(loaderFilter))) continue;
     const g = groupOf(v.id); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(v);
   }
-  // Una seccion por grupo (1.21.x, 26.x...) con una tarjeta por version: Jugar y "···" (ajustes de esa version).
+  // Una tarjeta por grupo (26.x, 1.21.x...): al hacer clic se elige el grupo y la version exacta se elige en el panel de la derecha.
+  const cur = groupOf(s.version);
   $('#verGrid').replaceChildren(...[...groups].map(([g, list]) => {
     const e = eraOf(g);
-    const cards = list.map(v => {
-      const on = v.id === s.version, pic = pics[v.id];
-      const ban = el('div', { className: 'vBan' + (pic ? ' hasimg' : '') }, el('b', { textContent: v.id }));
-      ban.style.background = pic ? `linear-gradient(0deg,rgba(0,0,0,.8),rgba(0,0,0,.1) 70%),url("${pic}") center/cover` : on ? 'linear-gradient(135deg,#2a1012,#111114 75%)' : 'linear-gradient(135deg,#1c1c21,#111114 75%)';
-      if (v.id === (all.find(x => x.bonth) || {}).id) ban.append(el('em', { className: 'vRec', textContent: t('ver.rec') }));
-      const sub = v.loaders.map(l => NAMES[l] || l).join(' / ') + (v.bonth ? ' · Bonth Mod' : '');
-      return el('div', { className: 'vCard' + (on ? ' on' : ''), onclick: () => setVersion(v.id) }, ban,
-        el('div', { className: 'vBody' }, el('small', { className: 'muted', textContent: sub }),
-          el('div', { className: 'row' },
-            el('button', { className: (on ? 'primary' : 'soft') + ' grow', onclick: ev => { ev.stopPropagation(); setVersion(v.id); const b = $('#verPlay'); if (b && !b.disabled) b.click(); } }, '▶ ', t('mp.play')),
-            el('button', { className: 'soft dots', title: t('ver.settings'), onclick: ev => { ev.stopPropagation(); setVersion(v.id); const b = $('#verInstSet'); if (b) b.click(); } }, '···'))));
-    });
-    return el('div', { className: 'vSec' }, el('h4', { className: 'vSecH', textContent: `▾ ${g} · ${e.name}` }), el('div', { className: 'vCards' }, ...cards));
+    const a = el('div', { className: 'art' });
+    a.insertAdjacentHTML('beforeend', emblem(e.key, 60)); a.append(el('small', { textContent: 'MINECRAFT' }), el('b', { textContent: g }));
+    const pv = list.find(v => v.id === s.version && pics[v.id]) || list.find(v => pics[v.id]), pic = pv ? pics[pv.id] : null;
+    a.style.background = pic ? `linear-gradient(0deg,rgba(0,0,0,.8),rgba(0,0,0,.05) 65%),url("${pic}") center/cover` : art(e.hue);
+    if (pic) a.classList.add('hasimg');
+    return el('button', { className: 'verCard' + (g === cur ? ' on' : ''), onclick: () => setVersion(g === cur ? s.version : (list.find(v => v.id === s.version) || list[0]).id) }, a,
+      el('div', { className: 'cap' }, el('span', { textContent: e.name }), el('small', { textContent: t('ver.versionsIn', list.length) })));
   }));
   const v = curVersion(), g = groupOf(v.id), e = eraOf(g);
   const cover = $('#verCover'), cpic = pics[v.id];
@@ -410,7 +405,7 @@ async function sendOutfit() {
   let ext = 0;
   for (const i of items) for (const q of i.cubes) { if (q.poly) for (let k = 0; k < 12; k += 3) ext = Math.max(ext, Math.abs(q.poly[k])); else ext = Math.max(ext, Math.abs(q.from[0]), Math.abs(q.to[0])); }
   const size = Math.max(50, (2 * ext + 8) * 190 / 128);
-  await api.thumbs({ 'sheet-outfit': viewerSheet({ items, frames: 24, cols: 6, fw: 192, fh: 285, spin: true, size, cy: 20 }) });
+  await api.thumbs({ 'sheet-outfit': viewerSheet({ items, frames: 24, cols: 6, fw: 256, fh: 380, spin: true, size, cy: 20 }) });
 }
 async function sendSheets() {
   if (sheetBusy) { sheetAgain = true; return; }
@@ -428,7 +423,7 @@ async function sendSheets() {
         if ((s.emotes || []).includes(e.id)) o['sheet-emo-' + e.id] = viewerSheet({ items, emote: e, frames: 12, cols: 4, fw: 192, fh: 255 });
       }
       await api.thumbs(o);
-      await new Promise(r => setTimeout(r, window.BONTH_GAME ? 150 : 40)); // deja respirar a la interfaz (y al juego) entre tandas
+      await new Promise(r => setTimeout(r, window.BONTH_GAME ? 450 : 40)); // deja respirar a la interfaz (y al juego) entre tandas
     }
   } finally { sheetBusy = false; if (sheetAgain) { sheetAgain = false; queueSheets(); } }
 }
