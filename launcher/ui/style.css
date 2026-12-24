@@ -898,3 +898,8 @@ dialog.askBox p{font-size:13.5px;line-height:1.5;margin-bottom:22px}
 .mtChk input:hover{border-color:#5a5a64}
 .mtChk input:checked{background:var(--a);border-color:var(--a)}
 .mtChk input:checked::after{content:'';width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+/* logo original de Bonth Client (arriba y en la tarjeta grande del inicio) */
+.brand .logoImg{width:24px;height:24px;border-radius:6px;display:block;flex:none}
+.hero img.heroB{position:absolute;right:56px;top:34px;width:220px;height:220px;border-radius:44px;transform:rotate(9deg);box-shadow:0 30px 60px -20px #000,0 0 0 1px #3a1418;z-index:0;pointer-events:none;background:none;display:block}
+.hero img.heroB{width:200px;height:200px;border-radius:40px;right:48px;top:42px}
+@media (max-width:1320px){.hero img.heroB{width:150px;height:150px;border-radius:30px;right:34px;top:64px}}
