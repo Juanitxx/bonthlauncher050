@@ -134,16 +134,22 @@ function paintVersions() {
     if ((q && !v.id.includes(q)) || (loaderFilter !== 'all' && !v.loaders.includes(loaderFilter))) continue;
     const g = groupOf(v.id); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(v);
   }
-  const cur = groupOf(s.version);
+  // Una seccion por grupo (1.21.x, 26.x...) con una tarjeta por version: Jugar y "···" (ajustes de esa version).
   $('#verGrid').replaceChildren(...[...groups].map(([g, list]) => {
     const e = eraOf(g);
-    const a = el('div', { className: 'art' });
-    a.insertAdjacentHTML('beforeend', emblem(e.key, 72)); a.append(el('small', { textContent: 'MINECRAFT' }), el('b', { textContent: g }));
-    const pv = list.find(v => v.id === s.version && pics[v.id]) || list.find(v => pics[v.id]), pic = pv ? pics[pv.id] : null;
-    a.style.background = pic ? `linear-gradient(0deg,rgba(0,0,0,.78),rgba(0,0,0,.05) 62%),url("${pic}") center/cover` : art(e.hue);
-    if (pic) a.classList.add('hasimg');
-    return el('button', { className: 'verCard' + (g === cur ? ' on' : ''), onclick: () => setVersion(g === cur ? s.version : (list.find(v => v.id === s.version) || list[0]).id) }, a,
-      el('div', { className: 'cap' }, el('span', { textContent: e.name }), el('small', { textContent: t('ver.versionsIn', list.length) })), inMaint(g) ? el('em', { className: 'maint', textContent: t('ver.maint') }) : '');
+    const cards = list.map(v => {
+      const on = v.id === s.version, pic = pics[v.id];
+      const ban = el('div', { className: 'vBan' + (pic ? ' hasimg' : '') }, el('b', { textContent: v.id }));
+      ban.style.background = pic ? `linear-gradient(0deg,rgba(0,0,0,.8),rgba(0,0,0,.1) 70%),url("${pic}") center/cover` : on ? 'linear-gradient(135deg,#2a1012,#111114 75%)' : 'linear-gradient(135deg,#1c1c21,#111114 75%)';
+      if (v.id === (all.find(x => x.bonth) || {}).id) ban.append(el('em', { className: 'vRec', textContent: t('ver.rec') }));
+      const sub = v.loaders.map(l => NAMES[l] || l).join(' / ') + (v.bonth ? ' · Bonth Mod' : '');
+      return el('div', { className: 'vCard' + (on ? ' on' : ''), onclick: () => setVersion(v.id) }, ban,
+        el('div', { className: 'vBody' }, el('small', { className: 'muted', textContent: sub }),
+          el('div', { className: 'row' },
+            el('button', { className: (on ? 'primary' : 'soft') + ' grow', onclick: ev => { ev.stopPropagation(); setVersion(v.id); const b = $('#verPlay'); if (b && !b.disabled) b.click(); } }, '▶ ', t('mp.play')),
+            el('button', { className: 'soft dots', title: t('ver.settings'), onclick: ev => { ev.stopPropagation(); setVersion(v.id); const b = $('#verInstSet'); if (b) b.click(); } }, '···'))));
+    });
+    return el('div', { className: 'vSec' }, el('h4', { className: 'vSecH', textContent: `▾ ${g} · ${e.name}` }), el('div', { className: 'vCards' }, ...cards));
   }));
   const v = curVersion(), g = groupOf(v.id), e = eraOf(g);
   const cover = $('#verCover'), cpic = pics[v.id];
@@ -968,6 +974,7 @@ function applyAccent() {
   root.setProperty('--ag', `rgba(${r},${g},${b},.55)`);
   root.setProperty('--tint', `rgba(${r},${g},${b},.14)`); // fondo del boton activo del menu y pestañas
   root.setProperty('--a-soft', `rgba(${r},${g},${b},.16)`); root.setProperty('--a-line', `rgba(${r},${g},${b},.42)`); root.setProperty('--a-deep', `rgba(${r},${g},${b},.26)`);
+  root.setProperty('--on-a', (0.299 * r + 0.587 * g + 0.114 * b) > 170 ? '#111114' : '#ffffff'); // texto legible sobre el color elegido
   window.ACCENT_RGB = [r, g, b];
 }
 
@@ -1005,6 +1012,7 @@ async function init() {
   const data = await api.load();
   all = data.versions; bonthVersion = data.bonthVersion; ramGb = data.ramGb || 8;
   s = { ...DEFAULTS, ...data.settings };
+  if (!s.theme2) { s.accent = DEFAULTS.accent; s.theme2 = 1; } // rediseño negro y rojo: vuelve al rojo una vez (luego se puede cambiar)
   s.equipped ||= {}; s.emotes ||= []; s.profiles ||= []; delete s.noBonth; s.perfMods = true;
   s.ram = Math.min(s.ram || 4, Math.max(2, Math.floor(ramGb * 0.75)));
   if (!all.some(v => v.id === s.version && v.loaders.includes(s.loader))) { const b = all.find(v => v.bonth) || all[0]; s.version = b.id; s.loader = b.loaders.includes('fabric') ? 'fabric' : b.loaders[0]; }

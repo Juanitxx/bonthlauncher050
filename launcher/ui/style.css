@@ -789,3 +789,59 @@ dialog{background:#111114;border:1px solid #26262c;border-radius:14px;color:var(
 .packBig{position:absolute;right:12px;top:10px;width:44px;height:44px;border-radius:10px;background:#1a0b0d;border:1px solid #3a1418;color:var(--a);display:grid;place-items:center;font-weight:800;font-size:20px}
 .packTileBody{padding:12px;display:flex;flex-direction:column;gap:6px}.packTileBody .row{margin-top:6px;flex-wrap:nowrap}
 .packTileBody .soft{padding:9px 11px}
+/* ===================== Tema Bonth v2: plano, como el diseño (sin brillos) ===================== */
+:root{--on-a:#fff}
+/* nada de brillos ni degradados en botones y paneles */
+.primary,.chipBtn.on,.segTabs button.on,.launch,.chip.login,#rail button.on,#rail button.on::before{box-shadow:none!important;text-shadow:none}
+.primary,.chipBtn.on,.segTabs button.on,.chip.login{background:var(--a)!important;color:var(--on-a)!important;border-color:var(--a)!important}
+.primary:hover,.chipBtn.on:hover{filter:brightness(1.1)}
+.launch{background:var(--a)!important;color:var(--on-a)!important;border-radius:10px}
+h2,h3{text-shadow:none}
+.panel,.setCard,.itemCard,.shopCard{border-color:#23232a!important;background:#111114!important}
+#top,#rail{border-color:#1a1a1f!important;background:#08080a!important}
+/* barra de arriba */
+#top{height:46px}
+.logoB{width:22px;height:22px;border-radius:6px;background:var(--a);color:var(--on-a);font:800 13px/22px 'Inter','Segoe UI',sans-serif;text-align:center;flex:none}
+.crumbBtn{font-size:13px;color:#d4d4da}.crumbBtn b{font-weight:600}
+.crumbPath,#appVer{font-size:12.5px;color:#8e8e98}
+.navBtn{color:#8e8e98}
+.coinPill{background:#111114!important;border:1px solid #23232a!important;border-radius:10px!important;padding:5px 8px 5px 10px}
+.coinPill b{color:#f2f2f4!important;font-weight:600}
+#acctBtn.chip{background:#111114;border:1px solid #23232a;border-radius:10px;padding:5px 12px 5px 6px}
+#acctBtn.chip.login{border-radius:10px;padding:8px 16px}
+.winctl button{color:#8e8e98}
+/* Versiones: cabecera, pestañas y tarjetas por version */
+.verHead{display:flex;align-items:center;gap:10px}
+.verHead h2{font-size:26px;font-weight:700}
+.verHead button{height:40px;padding:0 16px;font-weight:700}
+.verBar input{height:40px;background:#111114}
+.verGrid:not([hidden]){display:flex!important;flex-direction:column;gap:18px}
+.vSecH{font-size:11.5px;color:#9a9aa3;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.vCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.vCard{border:1px solid #23232a;border-radius:12px;background:#111114;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:border-color .15s}
+.vCard:hover{border-color:#34343c}
+.vCard.on{border-color:#3a1418}
+.vBan{height:92px;position:relative;display:flex;align-items:flex-end;padding:10px 12px}
+.vBan b{font:700 22px 'Space Grotesk','Inter',sans-serif;color:#f2f2f4}
+.vBan.hasimg b{text-shadow:0 2px 8px #000}
+.vRec{position:absolute;top:8px;right:8px;font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:var(--a);color:var(--on-a);padding:3px 7px;border-radius:5px}
+.vBody{padding:10px 12px 12px;display:flex;flex-direction:column;gap:10px}.vBody small{font-size:12px}
+.vBody .row{display:flex;gap:8px;flex-wrap:nowrap}
+.vBody button,.packTileBody button{height:38px;padding:0 12px;font-weight:700;border-radius:9px}
+.dots{width:38px;flex:none;padding:0!important;letter-spacing:1px;color:#b9b9c2}
+.soft{background:#141417!important;border:1px solid #2e2e35!important;color:#f2f2f4}.soft:hover{background:#1c1c21!important;filter:none}
+/* modpacks */
+.packTile.on{border-color:#3a1418;box-shadow:none}
+.packTileBody .row{display:flex;gap:8px}
+.packPop{position:fixed;z-index:200;width:190px;background:#111114;border:1px solid #26262c;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:2px;box-shadow:0 18px 40px -12px #000}
+.packPop button{background:none;text-align:left;padding:9px 10px;border-radius:7px;font-size:13px}
+.packPop button:hover{background:#1a1a1f;filter:none}.packPop .danger{color:#ff5a61}
+/* panel de la derecha plano */
+.verSide{background:#111114!important;border:1px solid #23232a!important}
+.segTabs small{font-weight:500}
+/* inicio: tarjeta grande roja oscura con la B inclinada (como el diseño) */
+.hero{border-radius:14px!important;border:1px solid #26262c!important;background:radial-gradient(70% 120% at 78% 25%,rgba(150,20,28,.55),transparent 62%),linear-gradient(115deg,#1a0709,#0f0f12 62%)!important}
+.hero .heroB{position:absolute;right:56px;top:34px;width:210px;height:210px;border-radius:30px;background:linear-gradient(160deg,#16161a,#0c0c0e);border:1px solid #3a1418;transform:rotate(9deg);display:grid;place-items:center;font:italic 900 130px/1 'Inter','Segoe UI',sans-serif;color:var(--a);box-shadow:0 30px 60px -20px #000;z-index:0;pointer-events:none}
+.hero .tag{align-self:flex-start;background:var(--tint);color:#ff4d55;border-radius:999px;padding:4px 10px;font-size:11px;letter-spacing:.1em}
+.hero h1{font-family:'Inter','Segoe UI',sans-serif;font-weight:800}
+@media (max-width:1100px){.hero .heroB{display:none}}

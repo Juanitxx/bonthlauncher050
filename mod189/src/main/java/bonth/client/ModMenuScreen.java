@@ -37,27 +37,21 @@ public class ModMenuScreen extends BScreen {
         hits.clear();
         PW = Math.max(520, Math.min(800, width - 16));
         PH = Math.max(300, Math.min(480, height - 16));
-        CX = 140; CW = PW - CX - 18;
+        CX = 138; CW = PW - CX - 14;
         if (mc.theWorld == null) Draw.background(width, height); else Draw.fill(0, 0, width, height, 0x66000000);
         beginPanel(PW, PH);
         int mx = px(mxs), my = py(mys);
-        Draw.frame(PW, PH, 10, Config.data.uiTransparent ? 0xE40F0F11 : 0xFF0F0F11, Config.color());
-        Draw.logo(14, 11, 22);
-        Draw.scaledText("BONTH CLIENT", 42, 18, 1.0f, -1);
-        for (int i = 0; i < TABS.length; i++) {
-            final int ti = i;
-            button(mx, my, 160 + i * 96, 11, 90, 22, TABS[i], tab == i && ti < 2 ? Draw.alpha(Config.color(), 0xE0) : 0xFF262628, () -> {
-                if (ti == 2) { mc.displayGuiScreen(new WaypointScreen(this)); return; }
-                tab = ti; scroll = 0; editing = null; searchFocus = false; nickFocus = false;
-            });
-        }
-        button(mx, my, PW - 166, 11, 124, 22, undo == null ? "X APAGAR TODOS" : "DESHACER", undo == null ? 0xFF6A2030 : 0xFF2A5A8A, this::toggleAll);
-        button(mx, my, PW - 36, 11, 24, 22, "X", 0xFF4A2630, () -> { Config.save(); mc.displayGuiScreen(null); });
-        Draw.fill(12, 44, PW - 12, 45, 0x22FFFFFF);
-        Draw.fill(CX - 10, 54, CX - 9, PH - 12, 0x18FFFFFF);
+        Draw.round(-1, -1, PW + 2, PH + 2, 11, 0xFF24242A);
+        Draw.round(0, 0, PW, PH, 10, Config.data.uiTransparent ? 0xEC0B0B0D : 0xFF0B0B0D);
+        header(mx, my);
+        Draw.fill(0, HEAD, PW, HEAD + 1, 0xFF1D1D22);
+        Draw.fill(CX - 14, HEAD + 1, CX - 13, PH - 1, 0xFF1D1D22);
         sidebar(mx, my);
-        if (tab == 0) { if (editing == null) mods(mx, my); else options(mx, my); }
-        else settings(mx, my);
+        if (tab == 0) {
+            if (editing == null) grid(mx, my, CX, CW);
+            else if (split()) { grid(mx, my, CX, PW - CX - DW - 14); Draw.fill(PW - DW - 1, HEAD + 1, PW - DW, PH - 1, 0xFF1D1D22); detail(mx, my); }
+            else options(mx, my);
+        } else settings(mx, my);
         if (!message.isEmpty() && System.currentTimeMillis() < messageUntil) {
             int w = Draw.width(message) + 16;
             Draw.round((PW - w) / 2, PH - 26, w, 18, 6, 0xF0232325);
@@ -97,28 +91,146 @@ public class ModMenuScreen extends BScreen {
         }
     }
 
-    private void sidebar(int mx, int my) {
-        int sw = CX - 26;
-        t("PERFILES", 14, 58, 0xFF8A8AA0);
-        int y = 72;
-        for (String name : new ArrayList<>(Config.data.profiles.keySet())) {
-            if (y > PH - 144) break;
-            boolean on = name.equals(Config.data.profile);
-            boolean hover = Draw.in(mx, my, 12, y, sw, 20);
-            Draw.round(12, y, sw, 20, 6, on ? 0xFF38383A : hover ? 0xFF272729 : 0xFF1A1A1C);
-            if (on) Draw.round(12, y + 5, 3, 10, 1, Config.color());
-            t(Draw.trim(Tr.t(name), sw - 30), 21, y + 6, on ? -1 : 0xFFA8ACC0);
-            hits.add(new Hit(12, y, on || name.equals("Default") ? sw : sw - 20, 20, () -> { Config.switchProfile(name); scroll = 0; }));
-            if (!name.equals("Default")) button(mx, my, 12 + sw - 18, y + 2, 16, 16, "x", 0xFF3A2228, () -> Config.deleteProfile(name));
-            y += 24;
+
+    // ---------- Diseño nuevo (negro y rojo, como el launcher) ----------
+    private static final int HEAD = 46, DW = 256;
+    private static int gridScroll = 0;
+    private static String tc(String s) { return s == null || s.length() < 2 ? s : s.charAt(0) + s.substring(1).toLowerCase(java.util.Locale.ROOT); }
+    /** Opciones a la derecha de la cuadricula (como el diseño) si hay espacio; si no, ocupan todo como antes. */
+    private boolean split() { return editing != null && PW >= 680 && editing != Module.CROSSHAIR && editing != Module.TIMECHANGER; }
+
+    /** Boton con borde (normal) o rojo lleno (activo). */
+    private void tbtn(int mx, int my, int x, int y, int w, int h, String label, boolean active, Runnable r) {
+        boolean hov = Draw.in(mx, my, x, y, w, h);
+        if (active) Draw.round(x, y, w, h, 7, hov ? BScreen.lighten(Config.color() | 0xFF000000) : (Config.color() | 0xFF000000));
+        else { Draw.round(x, y, w, h, 7, 0xFF2A2A30); Draw.round(x + 1, y + 1, w - 2, h - 2, 6, hov ? 0xFF1C1C21 : 0xFF141417); }
+        String s = Tr.t(label);
+        Draw.textShadow(s, x + (w - Draw.width(s)) / 2, y + (h - 8) / 2, active ? -1 : 0xFFE4E4EA);
+        hits.add(new Hit(x, y, w, h, r));
+    }
+    /** Interruptor rojo/gris como en el diseño. */
+    private void sw(int x, int y, boolean on) {
+        Draw.round(x, y, 24, 13, 6, on ? (Config.color() | 0xFF000000) : 0xFF3A3A42);
+        Draw.round(on ? x + 13 : x + 2, y + 2, 9, 9, 4, on ? 0xFFFFFFFF : 0xFFB4B4BE);
+    }
+    private static String[] wrap2(String s, int w) {
+        String[] words = s.split(" ");
+        StringBuilder a = new StringBuilder(); int i = 0;
+        for (; i < words.length; i++) { String nx = a.length() == 0 ? words[i] : a + " " + words[i]; if (Draw.width(nx) > w && a.length() > 0) break; a.setLength(0); a.append(nx); }
+        StringBuilder b = new StringBuilder();
+        for (; i < words.length; i++) b.append(b.length() == 0 ? "" : " ").append(words[i]);
+        return new String[]{a.toString(), Draw.trim(b.toString(), w)};
+    }
+
+    private void header(int mx, int my) {
+        String[] H = {"MODS", "HUD", "COSMETICOS", "EMOTES", "SETTINGS", "WAYPOINTS"};
+        int x = 12;
+        for (int i = 0; i < H.length; i++) {
+            final int hi = i;
+            int w = Draw.width(Tr.t(H[i])) + 22;
+            if (i == 5 && x + w > PW - 250) break; // pantalla chica: sin waypoints aqui
+            tbtn(mx, my, x, 10, w, 26, H[i], (i == 0 && tab == 0) || (i == 4 && tab == 1), () -> {
+                if (hi == 1) { mc.displayGuiScreen(new HudEditorScreen(this)); return; }
+                if (hi == 2) { Config.save(); mc.displayGuiScreen(new CosmeticsScreen(this)); return; }
+                if (hi == 3) { Config.save(); mc.displayGuiScreen(new EmoteSlotsScreen(this)); return; }
+                if (hi == 5) { mc.displayGuiScreen(new WaypointScreen(this)); return; }
+                tab = hi == 4 ? 1 : 0; scroll = 0; gridScroll = 0; editing = null; searchFocus = false; nickFocus = false;
+            });
+            x += w + 6;
         }
+        // derecha: cerrar, buscador y apagar todos
+        int cx = PW - 38;
+        boolean ch = Draw.in(mx, my, cx, 10, 26, 26);
+        Draw.round(cx, 10, 26, 26, 7, ch ? 0xFF4A1418 : 0xFF2A0E11);
+        Draw.textShadow("x", cx + 10, 18, 0xFFFF5A61);
+        hits.add(new Hit(cx, 10, 26, 26, () -> { Config.save(); mc.displayGuiScreen(null); }));
+        String off = undo == null ? Tr.t("X APAGAR TODOS") : Tr.t("DESHACER");
+        int ow = Draw.width(off) + 18;
+        int sw = Math.min(180, cx - 8 - x - 8 - ow - 8);
+        boolean showOff = sw >= 90;
+        if (!showOff) sw = Math.max(60, cx - 8 - x);
+        int sx = cx - 8 - sw;
+        Draw.round(sx, 10, sw, 26, 7, searchFocus ? Draw.alpha(Config.color(), 0xC0) : 0xFF2A2A30);
+        Draw.round(sx + 1, 11, sw - 2, 24, 6, 0xFF111114);
+        String q = search.isEmpty() && !searchFocus ? Tr.t("Buscar...") : search + (searchFocus && System.currentTimeMillis() / 500 % 2 == 0 ? "_" : "");
+        Draw.text(Draw.trim(q, sw - 18), sx + 9, 19, search.isEmpty() ? 0xFF6E6E78 : -1);
+        hits.add(new Hit(sx, 10, sw, 26, () -> { searchFocus = true; if (tab != 0) { tab = 0; scroll = 0; } }));
+        if (showOff) tbtn(mx, my, sx - 8 - ow, 10, ow, 26, off, false, this::toggleAll);
+    }
+
+    private void sidebar(int mx, int my) {
+        int w = CX - 34, y = HEAD + 12;
+        String[] items = tab == 0 ? FILTERS : SUBS;
+        for (int i = 0; i < items.length; i++) {
+            final int ii = i;
+            boolean on = tab == 0 ? filter == i : sub == i, hov = Draw.in(mx, my, 10, y, w, 22);
+            if (on) Draw.round(10, y, w, 22, 6, 0xFF1F0D0F); else if (hov) Draw.round(10, y, w, 22, 6, 0xFF17171B);
+            Draw.textShadow(tc(Tr.t(items[i])), 20, y + 7, on ? 0xFFFF4D55 : hov ? -1 : 0xFFB4B4BE);
+            hits.add(new Hit(10, y, w, 22, () -> { if (tab == 0) { filter = ii; gridScroll = 0; } else { sub = ii; scroll = 0; } }));
+            y += 25;
+        }
+        y += 10;
+        Draw.text(tc(Tr.t("PERFILES")).toUpperCase(java.util.Locale.ROOT), 12, y, 0xFF6E6E78);
+        y += 14;
+        for (String name : new ArrayList<>(Config.data.profiles.keySet())) {
+            if (y > PH - 104) break;
+            boolean on = name.equals(Config.data.profile), hov = Draw.in(mx, my, 10, y, w, 20);
+            if (on) Draw.round(10, y, w, 20, 6, 0xFF1A1A1F); else if (hov) Draw.round(10, y, w, 20, 6, 0xFF151519);
+            if (on) Draw.round(10, y + 5, 2, 10, 1, Config.color() | 0xFF000000);
+            Draw.textShadow(Draw.trim(Tr.t(name), w - 30), 18, y + 6, on ? -1 : 0xFFA8A8B2);
+            hits.add(new Hit(10, y, on || name.equals("Default") ? w : w - 18, 20, () -> { Config.switchProfile(name); gridScroll = 0; }));
+            if (!name.equals("Default")) { boolean xh = Draw.in(mx, my, 10 + w - 16, y + 3, 14, 14); Draw.textShadow("x", 10 + w - 12, y + 6, xh ? 0xFFFF5A61 : 0xFF6E6E78); hits.add(new Hit(10 + w - 16, y + 3, 14, 14, () -> Config.deleteProfile(name))); }
+            y += 22;
+        }
+        int hw = (w - 4) / 2;
+        tbtn(mx, my, 10, PH - 96, w, 20, "NUEVO PERFIL", false, () -> say("Creado: " + Config.newProfile()));
+        tbtn(mx, my, 10, PH - 72, hw, 20, "COPIAR", false, () -> { GuiScreen.setClipboardString(Config.export()); say("Perfil copiado al portapapeles"); });
+        tbtn(mx, my, 14 + hw, PH - 72, hw, 20, "PEGAR", false, () -> { String n = Config.importProfile(GuiScreen.getClipboardString()); say(n == null ? "El portapapeles no tiene un perfil valido" : "Perfil importado: " + n); });
         int un = Social.unread();
-        button(mx, my, 12, PH - 118, sw, 20, un > 0 ? Tr.t("AMIGOS") + " (" + un + ")" : Social.loaded && Social.online > 0 ? Tr.t("AMIGOS") + " \u00b7 " + Social.online : "AMIGOS", un > 0 ? 0xFFE0761B : 0xFF1E9E63, /* verde (naranja si hay mensajes): que se vea bien */ () -> { Config.save(); mc.displayGuiScreen(new SocialScreen(this)); });
-        int hw = (sw - 4) / 2;
-        button(mx, my, 12, PH - 92, hw, 18, "COPIAR", 0xFF262628, () -> { GuiScreen.setClipboardString(Config.export()); say("Perfil copiado al portapapeles"); });
-        button(mx, my, 16 + hw, PH - 92, hw, 18, "PEGAR", 0xFF262628, () -> { String n = Config.importProfile(GuiScreen.getClipboardString()); say(n == null ? "El portapapeles no tiene un perfil valido" : "Perfil importado: " + n); });
-        button(mx, my, 12, PH - 68, sw, 20, "NUEVO PERFIL", 0xFF262628, () -> say("Creado: " + Config.newProfile()));
-        button(mx, my, 12, PH - 42, sw, 24, "EDITAR HUD", 0xFF3B63C4, () -> mc.displayGuiScreen(new HudEditorScreen(this)));
+        String fr = un > 0 ? Tr.t("AMIGOS") + " (" + un + ")" : Social.loaded && Social.online > 0 ? Tr.t("AMIGOS") + " \u00b7 " + Social.online : Tr.t("AMIGOS");
+        tbtn(mx, my, 10, PH - 44, w, 26, fr, un > 0, () -> { Config.save(); mc.displayGuiScreen(new SocialScreen(this)); });
+    }
+
+    private void grid(int mx, int my, int gx, int gw) {
+        List<Module> list = entries();
+        int cols = Math.max(1, (gw + 10) / 148), cw = (gw - (cols - 1) * 10) / cols, ch = 62, pitch = ch + 10;
+        int top = HEAD + 12, bottom = PH - 12, view = bottom - top, rows = (list.size() + cols - 1) / cols, content = rows * pitch;
+        gridScroll = Math.max(0, Math.min(gridScroll, Math.max(0, content - view)));
+        clip(gx, top, gx + gw + 4, bottom);
+        for (int i = 0; i < list.size(); i++) {
+            Module m = list.get(i);
+            int cx = gx + (i % cols) * (cw + 10), cy = top + (i / cols) * pitch - gridScroll;
+            if (cy + ch < top || cy > bottom) continue;
+            tile(mx, my, m, cx, cy, cw, ch, top, bottom);
+        }
+        Draw.noScissor();
+        if (list.isEmpty()) Draw.textShadow("No hay mods con ese nombre", gx + 4, top + 8, 0xFF8A8A94);
+        if (content > view) {
+            int bar = Math.max(16, view * view / content), pos = top + (view - bar) * gridScroll / Math.max(1, content - view);
+            Draw.round(gx + gw + 4, pos, 3, bar, 1, 0xFF3A3A42);
+        }
+    }
+
+    private void tile(int mx, int my, Module m, int cx, int cy, int cw, int ch, int top, int bottom) {
+        boolean on = m.on(), sel = m == editing, hov = Draw.in(mx, my, cx, Math.max(cy, top), cw, ch) && my < bottom && my >= top;
+        Draw.round(cx, cy, cw, ch, 8, sel ? Draw.alpha(Config.color(), 0xB0) : hov ? 0xFF34343C : 0xFF24242A);
+        Draw.round(cx + 1, cy + 1, cw - 2, ch - 2, 7, sel ? 0xFF1C0C0F : on ? 0xFF151517 : 0xFF121214);
+        Draw.textShadow(Draw.trim(Tr.t(m.label), cw - 46 - (m.isNew ? 28 : 0)), cx + 10, cy + 9, -1);
+        if (m.isNew) { int nx = cx + cw - 64; Draw.round(nx, cy + 8, 24, 12, 4, Config.color() | 0xFF000000); Draw.text("NEW", nx + (24 - Draw.width("NEW")) / 2, cy + 10, -1); }
+        sw(cx + cw - 34, cy + 8, on);
+        String[] d = wrap2(Tr.t(m.description), cw - 20);
+        Draw.text(d[0], cx + 10, cy + 27, 0xFF8E8E98);
+        if (!d[1].isEmpty()) Draw.text(d[1], cx + 10, cy + 38, 0xFF8E8E98);
+        clipHit(cx + cw - 40, cy + 2, 38, 22, top, bottom, () -> m.state().enabled = !m.state().enabled);
+        clipHit(cx, cy, cw - 42, ch, top, bottom, () -> { editing = editing == m ? null : m; scroll = 0; });
+        clipHit(cx + cw - 42, cy + 24, 42, ch - 24, top, bottom, () -> { editing = editing == m ? null : m; scroll = 0; });
+    }
+
+    /** Opciones del mod elegido en la columna derecha (reutiliza las filas de siempre, con el ancho de la columna). */
+    private void detail(int mx, int my) {
+        int ocx = CX, ocw = CW;
+        CX = PW - DW + 10; CW = DW - 24;
+        try { options(mx, my); } finally { CX = ocx; CW = ocw; }
     }
 
     // ---------- Mods ----------
@@ -146,69 +258,9 @@ public class ModMenuScreen extends BScreen {
         return out;
     }
 
-    private void mods(int mx, int my) {
-        int x = CX;
-        for (int i = 0; i < FILTERS.length; i++) {
-            final int fi = i;
-            int w = Draw.width(FILTERS[i]) + 18;
-            button(mx, my, x, 56, w, 20, FILTERS[i], filter == i ? Draw.alpha(Config.color(), 0xE0) : 0xFF2A2A2C, () -> { filter = fi; scroll = 0; });
-            x += w + 5;
-        }
-        int sx = x + 6, sw = CX + CW - sx;
-        Draw.round(sx, 56, sw, 20, 6, searchFocus ? 0xFF1F1F21 : 0xFF0D0D0F);
-        if (searchFocus) Draw.border(sx, 56, sw, 20, Draw.alpha(Config.color(), 0xC0));
-        t(search.isEmpty() && !searchFocus ? "Buscar..." : search + (searchFocus && System.currentTimeMillis() / 500 % 2 == 0 ? "_" : ""), sx + 8, 62, search.isEmpty() ? 0xFF6A6F80 : -1);
-        hits.add(new Hit(sx, 56, sw, 20, () -> searchFocus = true));
-
-        List<Module> list = entries();
-        int cols = Math.max(3, (CW + 10) / 150), cw = (CW - (cols - 1) * 10) / cols, ch = 106, pitch = ch + 10;
-        int top = 86, bottom = PH - 12, view = bottom - top, rows = (list.size() + cols - 1) / cols, content = rows * pitch;
-        scroll = Math.max(0, Math.min(scroll, Math.max(0, content - view)));
-        clip(CX, top, CX + CW + 4, bottom);
-        for (int i = 0; i < list.size(); i++) {
-            final Module em = list.get(i);
-            int cx = CX + (i % cols) * (cw + 10), cy = top + (i / cols) * pitch - scroll;
-            if (cy + ch < top || cy > bottom) continue;
-            boolean hover = Draw.in(mx, my, cx, Math.max(cy, top), cw, ch) && my < bottom;
-            Draw.round(cx, cy, cw, ch, 8, hover ? 0xFF242426 : 0xFF1A1A1C);
-            card(mx, my, em, cx, cy, cw, top, bottom);
-        }
-        Draw.noScissor();
-        if (list.isEmpty()) t("No hay mods con ese nombre", CX + 4, top + 8, 0xFF8A8FA3);
-        if (content > view) {
-            int bar = Math.max(16, view * view / content), pos = top + (view - bar) * scroll / Math.max(1, content - view);
-            Draw.round(CX + CW + 4, pos, 3, bar, 1, 0xFF565658);
-        }
-    }
-
     private void clipHit(int x, int y, int w, int h, int top, int bottom, Runnable r) {
         int y1 = Math.max(y, top), y2 = Math.min(y + h, bottom);
         if (y2 - y1 > 0) hits.add(new Hit(x, y1, w, y2 - y1, r));
-    }
-
-    private void card(int mx, int my, Module m, int cx, int cy, int cw, int top, int bottom) {
-        boolean on = m.on();
-        // Simbolo grande y centrado sobre una chapa redonda, con el nombre debajo (estilo Lunar).
-        int bx = cx + (cw - 40) / 2;
-        Draw.round(bx, cy + 9, 40, 40, 12, 0xFF111113);
-        Draw.item(m.icon, bx + 8, cy + 17, 1.5f);
-        String nm = Draw.trim(Tr.t(m.label), cw - 12);
-        t(nm, cx + (cw - Draw.width(nm)) / 2, cy + 55, -1);
-        if (m.isNew) { Draw.round(cx + 6, cy + 6, 26, 12, 4, Config.color()); t("NEW", cx + 6 + (26 - Draw.width("NEW")) / 2, cy + 8, -1); }
-        clipHit(cx, cy, cw, 66, top, bottom, () -> m.state().enabled = !m.state().enabled);
-        int ow = cw - 12 - 30;
-        boolean oh = Draw.in(mx, my, cx + 6, cy + 68, ow, 15) && my >= top && my < bottom;
-        Draw.round(cx + 6, cy + 68, ow, 15, 5, oh ? 0xFF3B3B3D : 0xFF2A2A2C);
-        t("OPTIONS", cx + 6 + (ow - Draw.width("OPTIONS")) / 2, cy + 72, 0xFFD0D3E0);
-        clipHit(cx + 6, cy + 68, ow, 15, top, bottom, () -> { editing = m; scroll = 0; });
-        boolean gh = Draw.in(mx, my, cx + cw - 32, cy + 68, 26, 15) && my >= top && my < bottom;
-        Draw.round(cx + cw - 32, cy + 68, 26, 15, 5, gh ? 0xFF3B3B3D : 0xFF2A2A2C);
-        Icons.gear(cx + cw - 32 + (26 - 9) / 2, cy + 68 + 3, 9, 0xFFD0D3E0);
-        clipHit(cx + cw - 32, cy + 68, 26, 15, top, bottom, () -> { editing = m; scroll = 0; });
-        Draw.round(cx + 6, cy + 87, cw - 12, 14, 5, on ? 0xFF27A35A : 0xFFB8344A);
-        String s = on ? "ENABLED" : "DISABLED";
-        t(s, cx + 6 + (cw - 12 - Draw.width(s)) / 2, cy + 90, -1);
-        clipHit(cx + 6, cy + 87, cw - 12, 14, top, bottom, () -> m.state().enabled = !m.state().enabled);
     }
 
     // ---------- Filas de opciones (estilo Lunar: nombre a la izquierda, control a la derecha, mucho aire) ----------
@@ -223,7 +275,7 @@ public class ModMenuScreen extends BScreen {
     private void rowBase(int mx, int my, String label, int y) {
         boolean hov = Draw.in(mx, my, CX, y, CW, ROW - 2) && my >= rTop && my < rBottom;
         if (hov) Draw.round(CX + 2, y, CW - 4, ROW - 2, 6, 0x12FFFFFF);
-        t(Draw.trim(Tr.t(label), CW - 230), CX + 14, y + 8, 0xFFDDE0EA);
+        t(Draw.trim(Tr.t(label), CW > 400 ? CW - 230 : CW / 2 - 18), CX + 14, y + 8, 0xFFDDE0EA);
     }
 
     // ---------- Opciones de un mod ----------
@@ -231,9 +283,9 @@ public class ModMenuScreen extends BScreen {
         Module m = editing;
         Draw.round(CX, 54, 30, 30, 9, 0xFF111113);
         Draw.item(m.icon, CX + 3, 57, 1.5f);
-        Draw.scaledText(Tr.t(m.label), CX + 40, 57, 1.0f, -1);
-        t(Draw.trim(Tr.t(m.description), CW - 140), CX + 40, 71, 0xFF8A8FA3);
-        button(mx, my, CX + CW - 80, 58, 80, 20, "< VOLVER", 0xFF2A2A2C, () -> editing = null);
+        Draw.scaledText(Draw.trim(Tr.t(m.label), CW - 70), CX + 40, 57, 1.0f, -1);
+        t(Draw.trim(Tr.t(m.description), CW - 46), CX + 40, 71, 0xFF8A8FA3);
+        if (CW < 320) tbtn(mx, my, CX + CW - 22, 54, 22, 20, "x", false, () -> editing = null); else tbtn(mx, my, CX + CW - 80, 58, 80, 20, "< VOLVER", false, () -> editing = null);
         rTop = 92; rBottom = PH - 12;
         int y = rTop - scroll;
         clip(CX, rTop, CX + CW + 4, rBottom);
@@ -255,7 +307,7 @@ public class ModMenuScreen extends BScreen {
                 if (vis(y)) {
                     rowBase(mx, my, "Nick falso", y);
                     String shown = Config.data.nick + (nickFocus && System.currentTimeMillis() / 500 % 2 == 0 ? "_" : "");
-                    button(mx, my, right() - 140, y + 3, 140, 18, Draw.trim(shown, 130), nickFocus ? Draw.alpha(Config.color(), 0xE0) : 0xFF2A2A2C, () -> { nickFocus = true; searchFocus = false; });
+                    button(mx, my, right() - Math.min(140, CW / 2 - 4), y + 3, Math.min(140, CW / 2 - 4), 18, Draw.trim(shown, 130), nickFocus ? Draw.alpha(Config.color(), 0xE0) : 0xFF2A2A2C, () -> { nickFocus = true; searchFocus = false; });
                 }
                 y += ROW;
             }
@@ -295,7 +347,7 @@ public class ModMenuScreen extends BScreen {
             case CHOICE: {
                 int idx = (int) m.num(key);
                 rowBase(mx, my, o.label, y);
-                int bw = 150, bx = right() - bw;
+                int bw = Math.min(150, CW / 2 - 4), bx = right() - bw;
                 String v = o.choices[Math.floorMod(idx, o.choices.length)];
                 Draw.round(bx, y + 3, bw, 18, 6, 0xFF202022);
                 button(mx, my, bx, y + 3, 20, 18, "<", 0xFF2A2A2C, () -> m.state().opts.put(key, (double) Math.floorMod(idx - 1, o.choices.length)));
@@ -337,17 +389,14 @@ public class ModMenuScreen extends BScreen {
 
     private void toggleRow(int mx, int my, String label, int y, boolean value, java.util.function.Consumer<Boolean> set) {
         rowBase(mx, my, label, y);
-        int w = 46, x = right() - w;
-        Draw.round(x, y + 4, w, 16, 8, value ? 0xFF27A35A : 0xFF3D3D3F);
-        Draw.round(value ? x + w - 14 : x + 2, y + 6, 12, 12, 6, 0xFFFFFFFF);
-        String s = value ? "ON" : "OFF";
-        t(s, value ? x + 7 : x + w - 8 - Draw.width(s), y + 8, value ? -1 : 0xFFB0B4C4);
-        hits.add(new Hit(x - 4, y + 2, w + 8, 20, () -> set.accept(!value)));
+        int x = right() - 24;
+        sw(x, y + 5, value);
+        hits.add(new Hit(x - 6, y + 2, 36, 20, () -> set.accept(!value)));
     }
 
     private void sliderRow(int mx, int my, String label, int y, double value, double min, double max, double step, DoubleConsumer set) {
         rowBase(mx, my, label, y);
-        int sw = 170, sx = right() - sw - 44;
+        int sw = CW > 400 ? 170 : CW / 2 - 52, sx = right() - sw - 44;
         double frac = Math.max(0, Math.min(1, (value - min) / Math.max(1e-9, max - min)));
         Draw.round(sx, y + 10, sw, 4, 2, 0xFF38383A);
         Draw.round(sx, y + 10, Math.max(4, (int) (sw * frac)), 4, 2, Config.color());
@@ -375,7 +424,7 @@ public class ModMenuScreen extends BScreen {
     private void keyRow(int mx, int my, String label, int y, KeyBinding key) {
         rowBase(mx, my, label, y);
         String value = waiting == key ? "pulsa una tecla..." : (key.getKeyCode() == 0 ? "NONE" : Keyboard.getKeyName(key.getKeyCode()));
-        button(mx, my, right() - 140, y + 3, 140, 18, Draw.trim(value, 130), waiting == key ? Draw.alpha(Config.color(), 0xE0) : 0xFF2A2A2C, () -> waiting = key);
+        button(mx, my, right() - Math.min(140, CW / 2 - 4), y + 3, Math.min(140, CW / 2 - 4), 18, Draw.trim(value, 130), waiting == key ? Draw.alpha(Config.color(), 0xE0) : 0xFF2A2A2C, () -> waiting = key);
     }
 
     // ---------- Time Changer: barra de la hora con iconos (amanecer, mediodia, atardecer, medianoche) ----------
@@ -445,14 +494,7 @@ public class ModMenuScreen extends BScreen {
 
     private void settings(int mx, int my) {
         Config d = Config.data;
-        int x = CX;
-        for (int i = 0; i < SUBS.length; i++) {
-            final int si = i;
-            int w = Draw.width(Tr.t(SUBS[i])) + 22;
-            button(mx, my, x, 56, w, 20, SUBS[i], sub == i ? Draw.alpha(Config.color(), 0xE0) : 0xFF2A2A2C, () -> { sub = si; scroll = 0; });
-            x += w + 5;
-        }
-        rTop = 84; rBottom = PH - 12;
+        rTop = HEAD + 12; rBottom = PH - 12;
         int y = rTop - scroll;
         clip(CX, rTop, CX + CW + 4, rBottom);
         if (sub == 0) {
@@ -529,7 +571,7 @@ public class ModMenuScreen extends BScreen {
 
     @Override protected void bDrag(int mxs, int mys, int btn) { if (dragSet != null) applyDrag(px(mxs)); }
     @Override protected void bRelease(int mxs, int mys, int btn) { if (dragSet != null) { dragSet = null; Config.save(); } }
-    @Override protected void bScroll(int mx, int my, int dir) { scroll = Math.max(0, scroll - (int) (dir * 20 * Config.data.scrollSpeed / 100.0)); }
+    @Override protected void bScroll(int mx, int my, int dir) { int d = (int) (dir * 20 * Config.data.scrollSpeed / 100.0); if (tab == 0 && (editing == null || (split() && px(mx) < PW - DW))) gridScroll = Math.max(0, gridScroll - d); else scroll = Math.max(0, scroll - d); }
 
     @Override
     protected boolean bKey(char chr, int key) {

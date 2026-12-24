@@ -763,30 +763,50 @@ async function importPack(file) {
 let verTab = 'ver';
 function initVerTabs() {
   const main = document.querySelector('#versions .verMain'); if (!main || $('#verTabs')) return;
+  // cabecera: titulo y botones a la derecha, debajo las pestañas (como el diseño)
+  const head = el('div', { className: 'verHead' },
+    el('h2', { textContent: t('tab.versions') }), el('div', { className: 'grow' }),
+    el('button', { className: 'soft', onclick: run(() => importPack()) }, t('mp.import')),
+    el('button', { className: 'primary', onclick: () => openPacks() }, '+ ', t('mp.newBtn')));
   const tabs = el('div', { id: 'verTabs', className: 'segTabs', role: 'tablist' });
   const grid = el('div', { id: 'packGrid', className: 'packGrid', hidden: true });
-  main.prepend(tabs); main.append(grid);
+  main.prepend(head, tabs); main.append(grid);
   const show = () => {
-    tabs.replaceChildren(...[['ver', t('mp.tabVer'), null], ['packs', t('mp.tabPacks'), packs.length]].map(([id, name, n]) => el('button', { role: 'tab', className: verTab === id ? 'on' : '', onclick: () => { verTab = id; show(); } }, name, n != null ? el('small', { textContent: ' · ' + n }) : '')));
+    tabs.replaceChildren(...[['ver', t('mp.tabVer'), all ? all.length : null], ['packs', t('mp.tabPacks'), packs.length]].map(([id, name, n]) => el('button', { role: 'tab', className: verTab === id ? 'on' : '', onclick: () => { verTab = id; show(); } }, name, n != null ? el('small', { textContent: ' · ' + n }) : '')));
     const onPacks = verTab === 'packs';
     main.querySelector('.verBar').hidden = onPacks; $('#verGrid').hidden = onPacks; grid.hidden = !onPacks;
     if (onPacks) paintPackGrid(grid);
   };
   setTimeout(() => { initVerTabs.show = show; show(); }, 0); // despues de que carguen los modpacks
 }
+// menu "···" de un modpack: carpeta, exportar y borrar
+function packMenu(btn, p) {
+  document.querySelectorAll('.packPop').forEach(x => x.remove());
+  const close = () => { pop.remove(); document.removeEventListener('mousedown', away, true); };
+  const away = e => { if (!pop.contains(e.target) && e.target !== btn) close(); };
+  const item = (txt, fn, cls = '') => el('button', { className: cls, onclick: run(async () => { close(); await fn(); }) }, txt);
+  const pop = el('div', { className: 'packPop' },
+    item(t('mp.folder'), () => api.modpackOpen(p.id)),
+    item(t('mp.export'), async () => { const r = await api.modpackExport(p.id); if (r && r.error) throw new Error(r.error); if (r) toast(t('mp.exported')); }),
+    item(t('mp.remove'), async () => { if (!confirm(t('mp.removeQ', p.name))) return; const r = await api.modpackRemove(p.id); if (r && r.error) throw new Error(r.error); if (s.modpack === p.id) { s.modpack = ''; save(); } await loadPacks(); }, 'danger'));
+  const r = btn.getBoundingClientRect();
+  pop.style.top = (r.bottom + 6) + 'px'; pop.style.left = Math.max(8, r.right - 190) + 'px';
+  document.body.append(pop); setTimeout(() => document.addEventListener('mousedown', away, true), 0);
+}
 function paintPackGrid(grid) {
-  const top = el('div', { className: 'packGridTop' },
-    el('button', { className: 'primary', onclick: () => openPacks() }, '+ ', t('mp.newBtn')),
-    el('button', { className: 'soft', onclick: run(() => importPack()) }, '⬇ ', t('mp.import')));
-  const cards = packs.map(p => el('div', { className: 'packTile' + (p.id === s.modpack ? ' on' : '') },
-    el('div', { className: 'packBanner' }, el('span', { className: 'packBig', textContent: (p.name[0] || '?').toUpperCase() }), el('b', { textContent: p.version })),
-    el('div', { className: 'packTileBody' },
-      el('b', { textContent: p.name }), el('small', { className: 'muted', textContent: `${NAMES[p.loader] || p.loader} · ${t('mp.mods', p.mods)}` }),
-      el('div', { className: 'row' },
-        el('button', { className: 'primary grow', onclick: () => { s.version = p.version; s.loader = p.loader; s.modpack = p.id; save(); paint(); if (window.paintVersionsPub) paintVersionsPub(); paintPackRow(); const b = $('#verPlay'); if (b && !b.disabled) b.click(); } }, '▶ ', t('mp.play')),
-        el('button', { className: 'soft', title: t('mp.folder'), onclick: () => api.modpackOpen(p.id) }, icon('folder')),
-        el('button', { className: 'soft', title: t('mp.export'), onclick: run(async () => { const r = await api.modpackExport(p.id); if (r && r.error) throw new Error(r.error); if (r) toast(t('mp.exported')); }) }, '⬆')))));
-  grid.replaceChildren(top, packs.length ? el('div', { className: 'packTiles' }, ...cards) : el('div', { className: 'empty' }, el('p', { className: 'muted', textContent: t('mp.empty') })));
+  const cards = packs.map(p => {
+    const on = p.id === s.modpack;
+    const dots = el('button', { className: 'soft dots', title: t('mp.more') }, '···');
+    dots.onclick = ev => { ev.stopPropagation(); packMenu(dots, p); };
+    return el('div', { className: 'packTile' + (on ? ' on' : '') },
+      el('div', { className: 'packBanner' }, el('span', { className: 'packBig', textContent: (p.name[0] || '?').toUpperCase() }), el('b', { textContent: p.version })),
+      el('div', { className: 'packTileBody' },
+        el('b', { textContent: p.name }), el('small', { className: 'muted', textContent: `${NAMES[p.loader] || p.loader} · ${t('mp.mods', p.mods)}` }),
+        el('div', { className: 'row' },
+          el('button', { className: (on ? 'primary' : 'soft') + ' grow', onclick: () => { s.version = p.version; s.loader = p.loader; s.modpack = p.id; save(); paint(); if (window.paintVersionsPub) paintVersionsPub(); paintPackRow(); const b = $('#verPlay'); if (b && !b.disabled) b.click(); } }, '▶ ', t('mp.play')),
+          dots)));
+  });
+  grid.replaceChildren(packs.length ? el('div', { className: 'packTiles' }, ...cards) : el('div', { className: 'empty' }, el('p', { className: 'muted', textContent: t('mp.empty') })));
 }
 
 function initPacks() {

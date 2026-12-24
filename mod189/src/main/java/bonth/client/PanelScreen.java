@@ -19,7 +19,7 @@ public abstract class PanelScreen extends BScreen {
         Draw.frame(PW, PH, 10, Config.data.uiTransparent ? 0xDC0F0F11 : 0xFF0F0F11, Config.color());
         Draw.logo(10, 7, 20);
         Draw.scaledText(heading, 36, 12, 1.0f, -1);
-        button(mx, my, PW - 30, 8, 22, 18, "X", 0xFF4A2630, () -> close());
+        button(mx, my, PW - 30, 8, 22, 18, "x", 0xFF2A0E11, () -> close());
     }
 
     protected void end() {
