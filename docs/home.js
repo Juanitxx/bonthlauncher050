@@ -31,6 +31,27 @@
       [['¿Cómo consigo Bonth Coins?', 'How do I get Bonth Coins?', 'Como consigo Bonth Coins?'], ['En los sorteos y eventos de nuestro Discord, con códigos, y muy pronto comprándolas aquí en la web.', 'In our Discord giveaways and events, with codes, and very soon by buying them here on the site.', 'Nos sorteios e eventos do nosso Discord, com códigos, e em breve comprando aqui no site.']],
       [['¿Puedo usar solo los mods?', 'Can I use just the mods?', 'Posso usar só os mods?'], ['Sí: en Descargas están los .jar de cada versión para ponerlos en tu carpeta mods (Fabric) o con Forge en 1.8.9.', 'Yes: Downloads has the .jar for each version to drop into your mods folder (Fabric), or with Forge on 1.8.9.', 'Sim: em Downloads estão os .jar de cada versão para colocar na sua pasta mods (Fabric) ou com Forge na 1.8.9.']]
     ],
+    h1b: ['Cliente de Minecraft <em>gratis</em>.', 'Free Minecraft <em>client</em>.', 'Cliente de Minecraft <em>grátis</em>.'],
+    lead2: ['Juega de 1.8.9 a la última versión desde un solo launcher: más de 40 mods de PvP y HUD, más FPS, modpacks, mods de Modrinth, cosméticos 3D y amigos.', 'Play 1.8.9 to the latest version from one launcher: 40+ PvP and HUD mods, more FPS, modpacks, Modrinth mods, 3D cosmetics and friends.', 'Jogue da 1.8.9 à última versão em um só launcher: mais de 40 mods de PvP e HUD, mais FPS, modpacks, mods do Modrinth, cosméticos 3D e amigos.'],
+    dlWin: ['Descargar para Windows', 'Download for Windows', 'Baixar para Windows'], other: ['Otras descargas', 'Other downloads', 'Outros downloads'],
+    hLauncher: ['Tu launcher de Minecraft.', 'Your Minecraft launcher.', 'Seu launcher de Minecraft.'],
+    three: [
+      ['🗂', ['Tus versiones', 'Your versions', 'Suas versões'], ['Cada versión con sus propios mods, mundos y ajustes.', 'Each version with its own mods, worlds and settings.', 'Cada versão com seus próprios mods, mundos e ajustes.']],
+      ['🧩', ['Mods y modpacks', 'Mods & modpacks', 'Mods e modpacks'], ['Busca en Modrinth e instala con un clic, o arma tu modpack.', 'Search Modrinth and install in one click, or build your modpack.', 'Busque no Modrinth e instale com um clique, ou monte seu modpack.']],
+      ['👥', ['Juega con amigos', 'Play together', 'Jogue com amigos'], ['Mira quién está en línea, chatea y únete a su servidor.', 'See who is online, chat and join their server.', 'Veja quem está online, converse e entre no servidor deles.']]
+    ],
+    hPacks: ['Tus modpacks, a tu manera.', 'Your modpacks, your way.', 'Seus modpacks, do seu jeito.'],
+    pPacks: ['Crea un modpack para cualquier versión, ponle nombre e icono, mete los mods que quieras y juega con un clic. Exporta tu modpack en un archivo .bnt para pasárselo a tus amigos.', 'Create a modpack for any version, give it a name and icon, add the mods you want and play in one click. Export it as a .bnt file to share with your friends.', 'Crie um modpack para qualquer versão, dê nome e ícone, coloque os mods que quiser e jogue com um clique. Exporte em um arquivo .bnt para seus amigos.'],
+    tryIt: ['Pruébalo en Bonth Client →', 'Try it in Bonth Client →', 'Experimente no Bonth Client →'],
+    hMods: ['Todos tus mods, ordenados.', 'All your mods, organized.', 'Todos os seus mods, organizados.'],
+    pMods: ['Cada mod con su foto, versión y archivo. Actívalos, desactívalos o bórralos de a varios, y ábrelos en Modrinth con un clic.', 'Every mod with its icon, version and file. Enable, disable or remove several at once, and open them on Modrinth in one click.', 'Cada mod com sua foto, versão e arquivo. Ative, desative ou apague vários de uma vez e abra no Modrinth com um clique.'],
+    hClient: ['Un cliente de Minecraft con más de 40 mods.', 'A Minecraft client with 40+ mods.', 'Um cliente de Minecraft com mais de 40 mods.'],
+    pClient: ['Todo se configura dentro del juego con Shift derecho: HUD, PvP, mira, zoom y más.', 'Everything is set up in game with Right Shift: HUD, PvP, crosshair, zoom and more.', 'Tudo é configurado no jogo com Shift direito: HUD, PvP, mira, zoom e mais.'],
+    chips: [['Keystrokes', 'Keystrokes', 'Keystrokes'], ['CPS', 'CPS', 'CPS'], ['Zoom', 'Zoom', 'Zoom'], ['Waypoints', 'Waypoints', 'Waypoints'], ['Mira personalizada', 'Custom crosshair', 'Mira personalizada'], ['Armor Status', 'Armor Status', 'Armor Status'], ['Media player', 'Media player', 'Media player'], ['Hit Sound', 'Hit Sound', 'Hit Sound'], ['Time Changer', 'Time Changer', 'Time Changer'], ['Freelook', 'Freelook', 'Freelook'], ['Más FPS', 'More FPS', 'Mais FPS'], ['+40 mods', '40+ mods', '+40 mods']],
+    hCos: ['Cosméticos 3D que todos ven.', '3D cosmetics everyone sees.', 'Cosméticos 3D que todos veem.'],
+    pCos: ['Capas, alas, sombreros, mascotas, auras y emotes. Los ven todos los que juegan con Bonth Client, en cualquier versión.', 'Capes, wings, hats, pets, auras and emotes. Everyone playing with Bonth Client sees them, on any version.', 'Capas, asas, chapéus, mascotes, auras e emotes. Todos que jogam com Bonth Client veem, em qualquer versão.'],
+    hDl: ['Descarga Bonth Client.', 'Download Bonth Client.', 'Baixe o Bonth Client.'], pDl: ['Gratis. Necesitas una cuenta de Minecraft para jugar.', 'Free. You need a Minecraft account to play.', 'Grátis. Você precisa de uma conta de Minecraft para jogar.'],
+    dlJar: ['Mods .jar (Fabric y Forge)', 'Mod .jar (Fabric & Forge)', 'Mods .jar (Fabric e Forge)'], winSub: ['Instalador · Windows 10 y 11', 'Installer · Windows 10 & 11', 'Instalador · Windows 10 e 11'], jarSub: ['Para tu propio launcher', 'For your own launcher', 'Para seu próprio launcher'],
     ctaH: ['¿Listo para jugar?', 'Ready to play?', 'Pronto para jogar?'], ctaP: ['Descárgalo, inicia sesión con Microsoft y entra con tus amigos en un minuto.', 'Download it, sign in with Microsoft and jump in with your friends in a minute.', 'Baixe, entre com a Microsoft e jogue com seus amigos em um minuto.'], join: ['Únete al Discord', 'Join the Discord', 'Entre no Discord']
   };
   const main = document.getElementById('main');
@@ -41,33 +62,44 @@
     if (viewer) viewer.stop(); clearInterval(cycle);
     const cv = el('canvas', { width: 520, height: 690 });
     const pill = el('span', { className: 'pill' }, el('i'), online ? t(T.pill, online) : t(T.pill0));
+    const shot = (src, cls = '') => el('div', { className: 'shot ' + cls }, el('img', { src, alt: '', loading: 'lazy' }));
     main.replaceChildren(...[
-      el('section', { className: 'homeHero' },
-        el('div', {}, pill, html('h1', { style: 'margin-top:18px' }, t(T.h1)), el('p', { className: 'lead', textContent: t(T.lead) }),
-          el('div', { className: 'row' }, el('a', { className: 'btn main big', href: 'download' }, '⬇ ', t(T.dl)), el('a', { className: 'btn soft big', href: 'store', textContent: t(T.seeStore) })),
-          el('div', { className: 'stats' }, el('div', {}, el('b', { textContent: '1.8.9 – 26.x' }), el('span', { textContent: t(T.vers) })), el('div', { className: 'cosN' }, el('b', { textContent: '—' }), el('span', { textContent: t(T.cos) })), el('div', {}, el('b', { textContent: t(T.freeW) }), el('span', { textContent: t(T.price) })))),
-        el('div', { className: 'heroStage' }, cv)),
-      el('section', { className: 'block' }, el('div', { className: 'kicker', textContent: t(T.kFeat) }), el('div', { className: 'sh' }, el('h2', { textContent: t(T.hFeat) })),
-        el('div', { className: 'features' }, T.f.map(([ic, h, p]) => el('div', { className: 'feat' }, el('div', { className: 'ic', textContent: ic }), el('h3', { textContent: t(h) }), el('p', { textContent: t(p) }))))),
-      el('section', { className: 'block split' },
-        el('div', {}, el('div', { className: 'kicker', textContent: t(T.kVer) }), el('h2', { style: 'font-size:34px;margin-bottom:12px', textContent: t(T.hVer) }), el('p', { className: 'muted', textContent: t(T.pVer) })),
-        el('div', { className: 'panel' }, el('div', { className: 'versions' }, ['1.8.9', '1.19.4', '1.20.1', '1.20.2', '1.20.3', '1.20.4', '1.20.5', '1.20.6', '1.21', '1.21.1', '1.21.2', '1.21.3', '1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10', '1.21.11', '26.1', '26.1.1', '26.1.2', '26.2', '26.3', '26.4'].map(v => el('span', { textContent: v }))))),
+      // portada: titulo grande centrado y debajo el launcher (como dawn.gg)
+      el('section', { className: 'dHero' },
+        pill, html('h1', {}, t(T.h1b)), el('p', { className: 'lead', textContent: t(T.lead2) }),
+        el('div', { className: 'row center' }, el('a', { className: 'btn main big', href: 'download' }, winLogo(), t(T.dlWin)), el('a', { className: 'btn ghost big', href: 'download', textContent: t(T.other) })),
+        el('div', { className: 'heroShot' }, el('img', { src: 'img/launcher-home.jpg', alt: 'Bonth Client launcher' }))),
+      el('section', { className: 'block dThree', id: 'launcher' }, el('h2', { className: 'dH', textContent: t(T.hLauncher) }),
+        el('div', { className: 'threeRow' }, T.three.map(([ic, h, p]) => el('div', { className: 'three' }, el('div', { className: 'ic', textContent: ic }), el('h3', { textContent: t(h) }), el('p', { className: 'muted', textContent: t(p) }))))),
+      el('section', { className: 'block dSplit' },
+        el('div', { className: 'txt' }, el('h2', { textContent: t(T.hPacks) }), el('p', { className: 'muted', textContent: t(T.pPacks) }), el('a', { className: 'tryLink', href: 'download', textContent: t(T.tryIt) })),
+        shot('img/launcher-modpacks.jpg')),
+      el('section', { className: 'block dSplit rev' },
+        shot('img/launcher-content.jpg'),
+        el('div', { className: 'txt' }, el('h2', { textContent: t(T.hMods) }), el('p', { className: 'muted', textContent: t(T.pMods) }), el('a', { className: 'tryLink', href: 'download', textContent: t(T.tryIt) }))),
+      el('section', { className: 'block dClient' }, el('h2', { className: 'dH', textContent: t(T.hClient) }), el('p', { className: 'muted center', textContent: t(T.pClient) }),
+        el('div', { className: 'chips' }, T.chips.map(c => el('span', { className: 'chip', textContent: t(c) }))),
+        el('div', { className: 'row center' }, el('a', { className: 'btn main big', href: 'download', textContent: t(T.dl) }))),
+      el('section', { className: 'block dSplit dCos' },
+        el('div', { className: 'txt' }, el('h2', { textContent: t(T.hCos) }), el('p', { className: 'muted', textContent: t(T.pCos) }), el('div', { className: 'row' }, el('a', { className: 'btn soft', href: 'store', textContent: t(T.seeStore) }))),
+        el('div', { className: 'cosStage' }, cv)),
       el('section', { className: 'block plusBand' }, el('div', {}, html('h2', {}, t(T.plusH)), el('p', { className: 'muted', style: 'margin-top:8px;font-size:17px', textContent: t(T.plusP) })), el('a', { className: 'btn plus big', href: 'plus', textContent: t(T.plusB) })),
-      news.length ? el('section', { className: 'block' }, el('div', { className: 'kicker', textContent: t(T.kNews) }), el('div', { className: 'sh' }, el('h2', { textContent: t(T.hNews) }), el('a', { className: 'muted', style: 'margin-left:auto', href: 'news', textContent: t(T.allNews) })), el('div', { className: 'newsGrid' }, news.slice(0, 3).map(newsCard))) : null,
-      el('section', { className: 'block faq', id: 'faq' }, el('div', { className: 'sh' }, el('h2', { textContent: t(T.hFaq) })), T.faq.map(([q, a]) => el('details', {}, el('summary', { textContent: t(q) }), el('p', { textContent: t(a) })))),
-      el('section', { className: 'block cta' }, el('h2', { textContent: t(T.ctaH) }), el('p', { className: 'muted', style: 'margin-bottom:24px', textContent: t(T.ctaP) }),
-        el('div', { className: 'row', style: 'justify-content:center' }, el('a', { className: 'btn main big', href: 'download', textContent: t(T.dl) }), el('a', { className: 'btn soft big', href: DISCORD, target: '_blank', rel: 'noopener', textContent: t(T.join) })))].filter(Boolean));
+      news.length ? el('section', { className: 'block' }, el('div', { className: 'sh' }, el('h2', { textContent: t(T.hNews) }), el('a', { className: 'muted', style: 'margin-left:auto', href: 'news', textContent: t(T.allNews) })), el('div', { className: 'newsGrid' }, news.slice(0, 3).map(newsCard))) : null,
+      el('section', { className: 'block dDl', id: 'downloads' }, el('h2', { className: 'dH', textContent: t(T.hDl) }), el('p', { className: 'muted center', textContent: t(T.pDl) }),
+        el('div', { className: 'hDls' },
+          el('a', { className: 'hDl main', href: 'download' }, el('div', { className: 'os' }, winLogo(26)), el('div', {}, el('b', { textContent: 'Windows' }), el('small', { textContent: t(T.winSub) })), el('span', { className: 'go', textContent: '↓' })),
+          el('a', { className: 'hDl', href: 'download' }, el('div', { className: 'os', textContent: '☕' }), el('div', {}, el('b', { textContent: t(T.dlJar) }), el('small', { textContent: t(T.jarSub) })), el('span', { className: 'go', textContent: '↓' })))),
+      el('section', { className: 'block faq', id: 'faq' }, el('h2', { className: 'dH', textContent: t(T.hFaq) }), T.faq.map(([q, a]) => el('details', {}, el('summary', { textContent: t(q) }), el('p', { textContent: t(a) }))))].filter(Boolean));
     requestAnimationFrame(() => {
       viewer = Shop.liveViewer(cv, null);
       Shop.load().then(({ ST }) => {
-        const n = main.querySelector('.cosN b'); if (n) n.textContent = Object.keys(ST.items).length + '+';
-        // el muneco va cambiando de cosmetico: destacados y luego capas al azar
         const pool = [...ST.featured, ...Object.keys(ST.items).filter(id => ST.items[id] > 0)].map(Shop.entry).filter(o => o && o.kind === 'i').slice(0, 12);
         let i = 0; const next = () => { if (!pool.length) return; const o = pool[i++ % pool.length]; const aura = o.x.particle; viewer.yaw = o.x.slot === 'cape' || o.x.slot === 'back' ? 3.64 : 0.5; viewer.set({ items: [o.x], aura: aura ? o.x.color : null }); };
         next(); cycle = setInterval(next, 3500);
       }).catch(() => {});
     });
   }
+  const winLogo = (sz = 18) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 20 20'); s.setAttribute('width', sz); s.setAttribute('height', sz); s.innerHTML = '<path fill="currentColor" d="M0 2.8l8.2-1.1v7.9H0zm9.2-1.3L20 0v9.6H9.2zM0 10.5h8.2v7.9L0 17.2zm9.2 0H20V20l-10.8-1.5z"/>'; return s; };
   const newsCard = n => el('a', { className: 'newsCard', href: 'news?id=' + encodeURIComponent(n.id) }, el('div', { className: 'img', style: n.image ? `background-image:url("${n.image}")` : '' }), el('div', { className: 'b' }, el('small', { textContent: n.date || '' }), el('h3', { textContent: n['title_' + I18N.lang] || n.title }), el('p', { className: 'muted', style: 'font-size:14px', textContent: n['text_' + I18N.lang] || n.text || '' })));
   window.newsCard = newsCard;
   paint();

@@ -212,15 +212,20 @@
   let userBox;
   function paintHeader() {
     const top = document.getElementById('top'); if (!top) return;
-    const nav = el('nav', { className: 'nav' }, NAV.map(([k, href]) => el('a', { href, className: (page === k ? 'on' : '') + (k === 'plus' ? ' plusLink' : ''), textContent: t(k) })));
-    userBox = el('div', {});
+    const nav = el('nav', { className: 'nav' }, NAV.map(([k, href]) => el('a', { href, className: (page === k ? 'on' : '') + (k === 'plus' ? ' plusLink' : '') }, k === 'plus' ? el('i', { className: 'gem', textContent: '◆' }) : null, t(k))));
+    userBox = el('div', { className: 'userBox' });
+    // idioma: un boton pequeño con menu (como las webs de launchers modernos)
+    const langMenu = el('div', { className: 'langMenu', hidden: true }, [['es', 'Español'], ['en', 'English'], ['pt', 'Português']].map(([l, n]) => el('button', { className: I18N.lang === l ? 'on' : '', onclick: () => setLang(l) }, el('b', { textContent: l.toUpperCase() }), n)));
+    const langBtn = el('button', { className: 'langBtn', onclick: e => { e.stopPropagation(); langMenu.hidden = !langMenu.hidden; } }, globe(), I18N.lang.toUpperCase());
+    addEventListener('click', () => { langMenu.hidden = true; });
     top.replaceChildren(el('header', { className: 'top' }, el('div', { className: 'wrap' },
       el('a', { className: 'brand', href: './' }, el('img', { src: 'logo.png', alt: '' }), el('span', { textContent: 'Bonth Client' })), nav, el('div', { className: 'grow' }),
-      el('div', { className: 'lang' }, ['es', 'en', 'pt'].map(l => el('button', { className: I18N.lang === l ? 'on' : '', textContent: l.toUpperCase(), onclick: () => setLang(l) }))),
-      userBox, el('a', { className: 'btn main dlTop', href: 'download', textContent: t('download') }),
+      el('div', { className: 'langDd' }, langBtn, langMenu),
+      userBox, el('a', { className: 'btn main dlTop', href: 'download' }, t('download'), el('span', { className: 'dlArrow', textContent: '↓' })),
       el('button', { className: 'burger', textContent: '☰', onclick: () => nav.classList.toggle('open') }))));
     paintUser();
   }
+  const globe = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', '16'); s.setAttribute('height', '16'); s.innerHTML = '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="1.8"/>'; return s; };
   function paintUser() {
     if (!userBox) return;
     if (!me) { userBox.replaceChildren(el('button', { className: 'btn soft', textContent: t('login'), onclick: () => openLogin() })); return; }
@@ -236,11 +241,12 @@
     const f = document.getElementById('foot'); if (!f) return;
     f.replaceChildren(el('footer', { className: 'foot' }, el('div', { className: 'wrap' },
       el('div', { className: 'cols' },
-        el('div', {}, el('a', { className: 'brand', href: './' }, el('img', { src: 'logo.png', alt: '' }), 'Bonth Client'), el('p', { style: 'margin-top:10px;max-width:320px', textContent: t('footTxt') })),
-        el('div', {}, el('h4', { textContent: t('product') }), el('a', { href: 'download', textContent: t('download') }), el('a', { href: 'store', textContent: t('store') }), el('a', { href: 'plus', textContent: 'Bonth+' })),
-        el('div', {}, el('h4', { textContent: t('community') }), el('a', { href: DISCORD, target: '_blank', rel: 'noopener', textContent: 'Discord' }), el('a', { href: 'news', textContent: t('news') })),
-        el('div', {}, el('h4', { textContent: t('help') }), el('a', { href: 'issues', textContent: t('issues') }), el('a', { href: '#', textContent: t('why'), onclick: e => { e.preventDefault(); welcome(true); } }))),
-      el('p', { className: 'legal', textContent: '© ' + new Date().getFullYear() + ' Bonth Client · ' + t('legal') }))));
+        el('div', { className: 'fbrand' }, el('a', { className: 'brand', href: './' }, el('img', { src: 'logo.png', alt: '' }), 'Bonth Client'), el('p', { textContent: t('footTxt') }),
+          el('a', { className: 'btn main', href: 'download' }, t('download'), el('span', { className: 'dlArrow', textContent: '↓' }))),
+        el('div', {}, el('h4', { textContent: 'Bonth Client' }), el('a', { href: './#launcher', textContent: t(['El launcher', 'The launcher', 'O launcher']) }), el('a', { href: 'download', textContent: t('download') }), el('a', { href: 'store', textContent: t('store') }), el('a', { href: 'plus', textContent: 'Bonth+' })),
+        el('div', {}, el('h4', { textContent: t('community') }), el('a', { href: DISCORD, target: '_blank', rel: 'noopener', textContent: 'Discord' }), el('a', { href: 'news', textContent: t('news') }), el('a', { href: './#faq', textContent: t(['Preguntas', 'FAQ', 'Perguntas']) })),
+        el('div', {}, el('h4', { textContent: t('help') }), el('a', { href: 'issues', textContent: t('issues') }), el('a', { href: 'account', textContent: t('account') }), el('a', { href: '#', textContent: t('why'), onclick: e => { e.preventDefault(); welcome(true); } }))),
+      el('div', { className: 'legalRow' }, el('span', { textContent: '© ' + new Date().getFullYear() + ' Bonth Client' }), el('span', { className: 'legal', textContent: t('legal') })))));
   }
   function setLang(l) { I18N.lang = l; try { localStorage.setItem('bonthLang', l); } catch {} document.documentElement.lang = l; paintHeader(); paintFooter(); document.dispatchEvent(new Event('bonth:lang')); }
 

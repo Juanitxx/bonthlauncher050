@@ -141,7 +141,10 @@ public class ModMenuScreen extends BScreen {
 
     private void header(DrawContext c, int mx, int my) {
         String[] H = {"MODS", "HUD", "COSMETICOS", "EMOTES", "SETTINGS", "WAYPOINTS"};
-        int x = 12;
+        Draw.logo(c, 12, 12, 22);
+        boolean wide = PW >= 720;
+        if (wide) Draw.scaledText(c, "BONTH CLIENT", 40, 19, 1.0f, -1);
+        int x = wide ? 40 + Draw.width("BONTH CLIENT") + 14 : 42;
         for (int i = 0; i < H.length; i++) {
             final int hi = i;
             int w = Draw.width(Tr.t(H[i])) + 22;
@@ -210,7 +213,7 @@ public class ModMenuScreen extends BScreen {
 
     private void grid(DrawContext c, int mx, int my, int gx, int gw) {
         List<Module> list = new ArrayList<>(); for (Entry e : entries()) if (e.module() != null) list.add(e.module());
-        int cols = Math.max(1, (gw + 10) / 148), cw = (gw - (cols - 1) * 10) / cols, ch = 62, pitch = ch + 10;
+        int cols = Math.max(1, (gw + 10) / 148), cw = (gw - (cols - 1) * 10) / cols, ch = 74, pitch = ch + 10;
         int top = HEAD + 12, bottom = PH - 12, view = bottom - top, rows = (list.size() + cols - 1) / cols, content = rows * pitch;
         gridScroll = Math.max(0, Math.min(gridScroll, Math.max(0, content - view)));
         scissor(c, gx, top, gx + gw + 4, bottom);
@@ -232,12 +235,15 @@ public class ModMenuScreen extends BScreen {
         boolean on = m.on(), sel = m == editing, hov = Draw.in(mx, my, cx, Math.max(cy, top), cw, ch) && my < bottom && my >= top;
         Draw.round(c, cx, cy, cw, ch, 8, sel ? Draw.alpha(Config.color(), 0xB0) : hov ? 0xFF34343C : 0xFF24242A);
         Draw.round(c, cx + 1, cy + 1, cw - 2, ch - 2, 7, sel ? 0xFF1C0C0F : on ? 0xFF151517 : 0xFF121214);
-        Draw.textShadow(c, Draw.trim(Tr.t(m.label), cw - 46 - (m.isNew ? 28 : 0)), cx + 10, cy + 9, -1);
-        if (m.isNew) { int nx = cx + cw - 64; Draw.round(c, nx, cy + 8, 24, 12, 4, Config.color() | 0xFF000000); Draw.text(c, "NEW", nx + (24 - Draw.width("NEW")) / 2, cy + 10, -1); }
-        sw(c, cx + cw - 34, cy + 8, on);
+        Draw.round(c, cx + 9, cy + 9, 30, 30, 8, on ? 0xFF1F0D0F : 0xFF1B1B20);
+        Draw.item(c, m.icon, cx + 12, cy + 12, 1.5f);
+        Draw.textShadow(c, Draw.trim(Tr.t(m.label), cw - 86), cx + 46, cy + 11, -1);
+        if (m.isNew) { Draw.round(c, cx + 46, cy + 23, 24, 11, 4, Config.color() | 0xFF000000); Draw.text(c, "NEW", cx + 46 + (24 - Draw.width("NEW")) / 2, cy + 25, -1); }
+        else Draw.text(c, on ? Tr.t("ENABLED") : Tr.t("DISABLED"), cx + 46, cy + 24, on ? 0xFFFF4D55 : 0xFF6E6E78);
+        sw(c, cx + cw - 34, cy + 10, on);
         String[] d = wrap2(Tr.t(m.description), cw - 20);
-        Draw.text(c, d[0], cx + 10, cy + 27, 0xFF8E8E98);
-        if (!d[1].isEmpty()) Draw.text(c, d[1], cx + 10, cy + 38, 0xFF8E8E98);
+        Draw.text(c, d[0], cx + 10, cy + 46, 0xFF8E8E98);
+        if (!d[1].isEmpty()) Draw.text(c, d[1], cx + 10, cy + 57, 0xFF8E8E98);
         clipHit(cx + cw - 40, cy + 2, 38, 22, top, bottom, () -> m.state().enabled = !m.state().enabled);
         clipHit(cx, cy, cw - 42, ch, top, bottom, () -> { editing = editing == m ? null : m; scroll = 0; });
         clipHit(cx + cw - 42, cy + 24, 42, ch - 24, top, bottom, () -> { editing = editing == m ? null : m; scroll = 0; });

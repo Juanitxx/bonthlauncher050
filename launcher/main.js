@@ -251,7 +251,7 @@ function writeThumbs(dir) {
     const d = path.join(dir, 'bonth-skins'); fs.mkdirSync(d, { recursive: true });
     for (const [id, url] of Object.entries(thumbs)) {
       const m = /^data:image\/png;base64,(.+)$/.exec(String(url));
-      if (m && m[1].length < 1200000) {
+      if (m && m[1].length < 4000000) { // hojas mas grandes (vistas previas mas nitidas)
         const f = path.join(d, 'cos-' + id.toLowerCase().replace(/[^a-z0-9_-]/g, '_') + '.png'), buf = Buffer.from(m[1], 'base64');
         // Solo se reescribe si cambio (el juego recarga la imagen cuando el archivo cambia).
         try { if (fs.existsSync(f) && fs.statSync(f).size === buf.length && fs.readFileSync(f).equals(buf)) continue; } catch {}

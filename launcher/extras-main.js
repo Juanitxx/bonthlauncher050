@@ -48,6 +48,45 @@ module.exports = function extras(ctx) {
 
   // ---------- Contenido de cada version (mods, resource packs, shaders) ----------
   const EXT = { mods: /\.jar(\.disabled)?$/i, resourcepacks: /\.zip(\.disabled)?$|^[^.]+$/i, shaders: /\.zip(\.disabled)?$|^[^.]+$/i };
+  // Nombre, version, descripcion e icono sacados del propio archivo (fabric.mod.json, mods.toml, mcmod.info o pack.png),
+  // para que salga la foto de cada mod aunque no se haya instalado desde el launcher. Se guarda por fecha del archivo.
+  const infoCache = new Map();
+  const txtOf = v => typeof v === 'string' ? v : Array.isArray(v) ? v.map(txtOf).join('') : v && typeof v === 'object' ? txtOf(v.text || '') + txtOf(v.extra || '') : '';
+  function fileInfo(full, st) {
+    const key = full + ':' + st.mtimeMs;
+    if (infoCache.has(key)) return infoCache.get(key);
+    const out = {};
+    try {
+      let read;
+      if (st.isDirectory()) read = n => { try { return fs.readFileSync(path.join(full, n)); } catch { return null; } };
+      else { const z = new (require('adm-zip'))(full); read = n => { const e = z.getEntry(n); return e ? e.getData() : null; }; }
+      let icon = null;
+      const fj = read('fabric.mod.json') || read('quilt.mod.json');
+      if (fj) {
+        const j = JSON.parse(fj.toString('utf8').replace(/^\uFEFF/, '')), q = j.quilt_loader ? { ...(j.quilt_loader.metadata || {}), version: j.quilt_loader.version } : j;
+        out.title = q.name; out.ver = q.version; out.desc = q.description; icon = q.icon;
+        if (icon && typeof icon === 'object') { const ks = Object.keys(icon).sort((a, b) => +a - +b); icon = icon[ks.filter(k => +k <= 128).pop() || ks[0]]; }
+      } else {
+        const toml = read('META-INF/mods.toml') || read('META-INF/neoforge.mods.toml');
+        if (toml) {
+          const t = toml.toString('utf8'), g = k => (new RegExp('^\\s*' + k + '\\s*=\\s*"([^"]*)"', 'm').exec(t) || [])[1];
+          out.title = g('displayName'); out.ver = g('version'); out.desc = g('description'); icon = g('logoFile');
+        } else {
+          const mc = read('mcmod.info');
+          if (mc) { const j = JSON.parse(mc.toString('utf8')), m = Array.isArray(j) ? j[0] : (j.modList || [])[0]; if (m) { out.title = m.name; out.ver = m.version; out.desc = m.description; icon = m.logoFile; } }
+          const pm = read('pack.mcmeta');
+          if (pm) { try { out.desc = txtOf(JSON.parse(pm.toString('utf8').replace(/^\uFEFF/, '')).pack.description).replace(/§./g, ''); } catch {} }
+        }
+      }
+      const img = read(String(icon || 'pack.png').replace(/^\/+/, ''));
+      if (img && img.length < 300000 && img[0] === 0x89 && img[1] === 0x50) out.icon = 'data:image/png;base64,' + img.toString('base64');
+    } catch {}
+    for (const k of ['title', 'ver', 'desc']) if (typeof out[k] !== 'string' || !out[k].trim() || /\$\{/.test(out[k])) delete out[k]; else out[k] = out[k].trim().slice(0, 200);
+    if (infoCache.size > 600) infoCache.clear();
+    infoCache.set(key, out);
+    return out;
+  }
+
   handle('instContent', safe((v, l, kind) => {
     const kinds = kind === 'all' ? ['mods', 'resourcepacks', 'shaders'] : [kind];
     const out = [];
@@ -57,7 +96,8 @@ module.exports = function extras(ctx) {
         if (!EXT[k].test(f) || f === 'bonth-client.jar' || f.startsWith('.')) continue;
         let st; try { st = fs.statSync(path.join(d, f)); } catch { continue; }
         const base = f.replace(/\.disabled$/, '');
-        out.push({ kind: k, file: f, enabled: !f.endsWith('.disabled'), size: st.isDirectory() ? 0 : st.size, dir: st.isDirectory(), mtime: st.mtimeMs, ...(meta[base] || {}) });
+        const mm = meta[base] || {}, fi = fileInfo(path.join(d, f), st);
+        out.push({ kind: k, file: f, enabled: !f.endsWith('.disabled'), size: st.isDirectory() ? 0 : st.size, dir: st.isDirectory(), mtime: st.mtimeMs, ...fi, ...mm, icon: mm.icon || fi.icon });
       }
     }
     return out.sort((a, b) => (a.title || a.file).localeCompare(b.title || b.file));

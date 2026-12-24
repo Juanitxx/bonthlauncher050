@@ -15,6 +15,7 @@ const ICONS = {
   shirt: '<path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z"/>',
   discord: '<path d="M8.5 7.5c2.3-.7 4.7-.7 7 0M7.6 16.6c2.8 1.2 6 1.2 8.8 0M9 4.6l-.9 1.6A16 16 0 0 0 4.6 8 17 17 0 0 0 3 16.8 13 13 0 0 0 7.2 19l1-1.6M15 4.6l.9 1.6A16 16 0 0 1 19.4 8a17 17 0 0 1 1.6 8.8 13 13 0 0 1-4.2 2.2l-1-1.6"/><circle cx="9.3" cy="12.6" r="1.3"/><circle cx="14.7" cy="12.6" r="1.3"/>',
   back: '<path d="M15 18l-6-6 6-6"/>', fwd: '<path d="M9 18l6-6-6-6"/>', folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>', dots: '<circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   min: '<path d="M5 12h14"/>', max: '<rect x="5" y="5" width="14" height="14" rx="1"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>'
 };
 const icon = n => { const sp = document.createElement('span'); sp.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[n]}</svg>`; return sp.firstChild; };
@@ -121,7 +122,7 @@ const art = (hue, big) => `linear-gradient(${big ? 140 : 160}deg,hsl(${hue} 72% 
 function curVersion() { return all.find(v => v.id === s.version) || all[0]; }
 function setVersion(id, loader) {
   const v = all.find(x => x.id === id); if (!v) return;
-  s.version = v.id; s.loader = loader && v.loaders.includes(loader) ? loader : (v.loaders.includes(s.loader) ? s.loader : v.loaders[0]);
+  s.version = v.id; s.loader = loader && v.loaders.includes(loader) ? loader : (v.loaders.includes(s.loader) ? s.loader : v.loaders[0]); s.modpack = '';
   const ap = s.profiles.find(p => p.id === s.profile); if (ap) { ap.version = s.version; ap.loader = s.loader; }
   save(); paint(); paintVersions();
 }
@@ -409,7 +410,7 @@ async function sendOutfit() {
   let ext = 0;
   for (const i of items) for (const q of i.cubes) { if (q.poly) for (let k = 0; k < 12; k += 3) ext = Math.max(ext, Math.abs(q.poly[k])); else ext = Math.max(ext, Math.abs(q.from[0]), Math.abs(q.to[0])); }
   const size = Math.max(50, (2 * ext + 8) * 190 / 128);
-  await api.thumbs({ 'sheet-outfit': viewerSheet({ items, frames: 24, cols: 6, fw: 128, fh: 190, spin: true, size, cy: 20 }) });
+  await api.thumbs({ 'sheet-outfit': viewerSheet({ items, frames: 24, cols: 6, fw: 192, fh: 285, spin: true, size, cy: 20 }) });
 }
 async function sendSheets() {
   if (sheetBusy) { sheetAgain = true; return; }
@@ -424,7 +425,7 @@ async function sendSheets() {
       for (const e of list.slice(i, i + 3)) {
         o['emo-' + e.id] = viewerEmoteStill(e, items);
         // La hoja animada (12 cuadros) solo se dibuja para los emotes de la rueda: hacerla para todos tardaba segundos cada vez que te equipabas algo.
-        if ((s.emotes || []).includes(e.id)) o['sheet-emo-' + e.id] = viewerSheet({ items, emote: e, frames: 12, cols: 4, fw: 128, fh: 170 });
+        if ((s.emotes || []).includes(e.id)) o['sheet-emo-' + e.id] = viewerSheet({ items, emote: e, frames: 12, cols: 4, fw: 192, fh: 255 });
       }
       await api.thumbs(o);
       await new Promise(r => setTimeout(r, window.BONTH_GAME ? 150 : 40)); // deja respirar a la interfaz (y al juego) entre tandas

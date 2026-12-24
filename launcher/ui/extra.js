@@ -232,28 +232,60 @@ window.openInstance = openInstance;
 const IT_ICON = { content: '📂', worlds: '🌍', datapacks: '🗄', servers: '🖧', files: '🗂', gallery: '📷', java: '☕' };
 async function paintInstance() {
   const v = s.version, l = s.loader;
-  $('#instTabs').replaceChildren(...INST_TABS.map(id => el('button', { className: id === instTab ? 'on' : '', onclick: () => { instTab = id; paintInstance(); } }, IT_ICON[id] + ' ', t('it.' + id))));
+  $('#instTabs').replaceChildren(...INST_TABS.map(id => el('button', { className: id === instTab ? 'on' : '', onclick: () => { instTab = id; paintInstance(); } }, t('it.' + id))));
   const body = $('#instBody'); body.replaceChildren(el('div', { className: 'muted pad', textContent: t('loading') }));
   const out = [];
   if (instTab === 'content') {
     const kindSel = el('select', { onchange: e => { instKind = e.target.value; paintInstance(); } }, ...['all', 'mods', 'resourcepacks', 'shaders'].map(k => el('option', { value: k, textContent: t('ik.' + k), selected: k === instKind })));
     const q = el('input', { placeholder: t('it.searchContent') });
-    const list = el('div', { className: 'instList' });
+    const list = el('div', { className: 'mtTable' });
     const items = await api.instContent(v, l, instKind);
+    const picked = new Set();
+    const bulk = el('div', { className: 'mtBulk', hidden: true });
+    const KIND_IC = { mods: '🧩', resourcepacks: '🖼', shaders: '✨' };
     const draw = () => {
       const f = q.value.trim().toLowerCase(), rows = (items.error ? [] : items).filter(x => !f || (x.title || x.file).toLowerCase().includes(f));
-      list.replaceChildren(...(rows.length ? rows.map(x => el('div', { className: 'instRow' + (x.enabled ? '' : ' off') },
-        x.icon && /^https:\/\/cdn\.modrinth\.com\//.test(x.icon) ? el('img', { className: 'icon', src: x.icon, alt: '' }) : el('div', { className: 'icon', textContent: { mods: '🧩', resourcepacks: '🖼', shaders: '✨' }[x.kind] }),
-        el('div', { className: 'info' }, el('b', { textContent: x.title || prettyName(x.file) }), el('small', { className: 'muted', textContent: t('ik.' + x.kind) + ' · ' + x.file + (x.size ? ' · ' + (x.size / 1048576).toFixed(1) + ' MB' : '') })),
-        el('label', { className: 'switch', title: t('it.toggle') }, el('input', { type: 'checkbox', checked: x.enabled, onchange: run(async () => { await api.instToggle(v, l, x.kind, x.file); paintInstance(); }) }), el('i')),
-        el('button', { className: 'x', title: t('it.remove'), textContent: '✕', onclick: run(async () => { if (!confirm(t('it.removeQ', x.title || x.file))) return; await api.instRemove(v, l, x.kind, x.file); paintInstance(); }) })))
-        : [el('div', { className: 'empty' }, el('p', { className: 'muted', textContent: t('it.noContent') }))]));
+      for (const k of [...picked]) if (!rows.some(x => x.file === k)) picked.delete(k);
+      const all = el('input', { type: 'checkbox', checked: rows.length > 0 && rows.every(x => picked.has(x.file)), onchange: e => { rows.forEach(x => e.target.checked ? picked.add(x.file) : picked.delete(x.file)); draw(); } });
+      const head = el('div', { className: 'mtRow mtHead' }, el('label', { className: 'mtChk' }, all), el('span', { textContent: t('it.project') }), el('span', { textContent: t('it.version') }), el('span', { className: 'mtAct', textContent: t('it.actions') }));
+      const body = rows.map(x => {
+        const ic = x.icon && /^(https:\/\/cdn\.modrinth\.com\/|data:image\/png;base64,)/.test(x.icon) ? el('img', { className: 'mtIcon', src: x.icon, alt: '', onload: e => { if (e.target.naturalWidth <= 64) e.target.classList.add('px'); } }) : el('div', { className: 'mtIcon', textContent: KIND_IC[x.kind] });
+        const name = x.title || prettyName(x.file);
+        const more = el('button', { className: 'mtBtn', title: t('mp.more') }, icon('dots'));
+        more.onclick = ev => { ev.stopPropagation(); rowMenu(more, x); };
+        return el('div', { className: 'mtRow' + (x.enabled ? '' : ' off') + (picked.has(x.file) ? ' sel' : '') },
+          el('label', { className: 'mtChk' }, el('input', { type: 'checkbox', checked: picked.has(x.file), onchange: e => { e.target.checked ? picked.add(x.file) : picked.delete(x.file); draw(); } })),
+          el('div', { className: 'mtProj' }, ic, el('div', { className: 'mtTxt' }, el('b', { textContent: name }), el('small', { className: 'muted', textContent: x.desc ? x.desc : t('ik.' + x.kind) }))),
+          el('div', { className: 'mtVer' }, el('b', { textContent: x.ver || (x.dir ? t('it.folderItem') : '—') }), el('small', { className: 'muted', textContent: x.file + (x.size ? ' · ' + (x.size / 1048576).toFixed(1) + ' MB' : '') })),
+          el('div', { className: 'mtAct' },
+            el('label', { className: 'switch', title: t('it.toggle') }, el('input', { type: 'checkbox', checked: x.enabled, onchange: run(async () => { await api.instToggle(v, l, x.kind, x.file); paintInstance(); }) }), el('i')),
+            el('button', { className: 'mtBtn del', title: t('it.remove'), onclick: run(async () => { if (!(await askConfirm(t('it.removeQ', name), { title: t('it.remove'), ok: t('confirm.del') }))) return; await api.instRemove(v, l, x.kind, x.file); paintInstance(); }) }, icon('trash')),
+            more));
+      });
+      list.replaceChildren(head, ...(body.length ? body : [el('div', { className: 'empty' }, el('p', { className: 'muted', textContent: t('it.noContent') }))]));
+      const sel = rows.filter(x => picked.has(x.file));
+      bulk.hidden = !sel.length;
+      bulk.replaceChildren(el('b', { textContent: t('it.selected', sel.length) }), el('span', { className: 'grow' }),
+        el('button', { className: 'soft', onclick: run(async () => { for (const x of sel) if (!x.enabled) await api.instToggle(v, l, x.kind, x.file); paintInstance(); }) }, t('it.enable')),
+        el('button', { className: 'soft', onclick: run(async () => { for (const x of sel) if (x.enabled) await api.instToggle(v, l, x.kind, x.file); paintInstance(); }) }, t('it.disable')),
+        el('button', { className: 'askOk', onclick: run(async () => { if (!(await askConfirm(t('it.removeManyQ', sel.length), { title: t('it.remove'), ok: t('confirm.del') }))) return; for (const x of sel) await api.instRemove(v, l, x.kind, x.file); paintInstance(); }) }, icon('trash'), ' ', t('confirm.del')));
+    };
+    // menu de una fila: abrir en Modrinth y abrir su carpeta
+    const rowMenu = (btn, x) => {
+      document.querySelectorAll('.packPop').forEach(z => z.remove());
+      const pop = el('div', { className: 'packPop' });
+      const close = () => { pop.remove(); document.removeEventListener('mousedown', away, true); };
+      const away = e => { if (!pop.contains(e.target)) close(); };
+      if (x.slug || x.id) pop.append(el('button', { onclick: () => { close(); api.openExternal(`https://modrinth.com/project/${x.slug || x.id}`); } }, t('it.onModrinth')));
+      pop.append(el('button', { onclick: () => { close(); api.instOpen(v, l, x.kind); } }, t('it.folder')));
+      const r = btn.getBoundingClientRect(); pop.style.top = (r.bottom + 6) + 'px'; pop.style.left = Math.max(8, r.right - 190) + 'px';
+      document.body.append(pop); setTimeout(() => document.addEventListener('mousedown', away, true), 0);
     };
     q.oninput = draw; draw();
     const addKind = instKind === 'all' ? 'mods' : instKind;
     out.push(el('div', { className: 'instBar' }, kindSel, q, el('button', { className: 'soft', onclick: run(async () => { await api.instAdd(v, l, addKind); paintInstance(); }) }, '+ ', t('it.addFile')),
       el('button', { className: 'soft', onclick: () => api.instOpen(v, l, addKind) }, icon('folder'), ' ', t('it.folder')),
-      el('button', { className: 'primary', onclick: () => { document.querySelector('.instDlg').close(); modTab = 'explore'; go('mods'); } }, '🔎 ', t('it.explore'))), list);
+      el('button', { className: 'primary', onclick: () => { document.querySelector('.instDlg').close(); modTab = 'explore'; go('mods'); } }, icon('search'), ' ', t('it.explore'))), bulk, list);
   }
   if (instTab === 'worlds') {
     const w = await api.instWorlds(v, l);
@@ -261,7 +293,7 @@ async function paintInstance() {
       el('div', { className: 'instList' }, ...((w.error ? [] : w).length ? w.map(x => el('div', { className: 'instRow' }, x.icon ? el('img', { className: 'icon', src: x.icon, alt: '' }) : el('div', { className: 'icon', textContent: '🌍' }),
         el('div', { className: 'info' }, el('b', { textContent: x.name }), el('small', { className: 'muted', textContent: t('it.lastPlayed', agoTxt(x.last)) + ' · ' + t('it.packsN', x.packs) })),
         el('button', { className: 'soft', textContent: t('it.datapacks'), onclick: () => { instTab = 'datapacks'; instWorld = x.id; paintInstance(); } }),
-        el('button', { className: 'x', title: t('it.remove'), textContent: '✕', onclick: run(async () => { if (!confirm(t('it.removeWorldQ', x.name))) return; await api.instRemove(v, l, 'saves', x.id); paintInstance(); }) })))
+        el('button', { className: 'x', title: t('it.remove'), textContent: '✕', onclick: run(async () => { if (!(await askConfirm(t('it.removeWorldQ', x.name)))) return; await api.instRemove(v, l, 'saves', x.id); paintInstance(); }) })))
         : [el('div', { className: 'empty' }, el('p', { className: 'muted', textContent: t('it.noWorlds') }))])));
   }
   if (instTab === 'datapacks') {
@@ -420,7 +452,7 @@ function friendMenu(e, f) {
   document.querySelectorAll('.ctxMenu').forEach(m => m.remove());
   const m = el('div', { className: 'pop ctxMenu' },
     el('button', { onclick: () => { m.remove(); chatWith(f.name); } }, '💬 ', t('fr.message')),
-    el('button', { className: 'danger', onclick: run(async () => { m.remove(); if (!confirm(t('fr.removeQ', f.name))) return; await api.social('remove', { name: f.name }); toast(t('fr.removed', f.name)); loadSocial(); }) }, '🗑 ', t('fr.remove')));
+    el('button', { className: 'danger', onclick: run(async () => { m.remove(); if (!(await askConfirm(t('fr.removeQ', f.name)))) return; await api.social('remove', { name: f.name }); toast(t('fr.removed', f.name)); loadSocial(); }) }, '🗑 ', t('fr.remove')));
   m.style.left = Math.min(e.clientX, innerWidth - 200) + 'px'; m.style.top = Math.min(e.clientY, innerHeight - 100) + 'px';
   document.body.append(m);
   setTimeout(() => document.addEventListener('click', () => m.remove(), { once: true }), 0);
@@ -516,7 +548,7 @@ function groupChat(id) {
   chatBack(d);
   d.querySelector('.xhead h2').replaceWith(el('div', { className: 'chatWho' }, el('div', { className: 'grAvatar', textContent: (g.name || 'G').slice(0, 1).toUpperCase() }), el('div', {}, title, who),
     el('button', { className: 'soft small', textContent: '+ ' + t('gr.add'), onclick: () => { d.close(); createGroup(id); } }),
-    el('button', { className: 'soft small danger', textContent: t('gr.leave'), onclick: run(async () => { if (!confirm(t('gr.leaveQ', g.name))) return; const r = await api.social('group-leave', { id }); if (r && r.error) throw new Error(grErr(r.error)); toast(t('gr.left', g.name)); d.close(); loadSocial(); }) })));
+    el('button', { className: 'soft small danger', textContent: t('gr.leave'), onclick: run(async () => { if (!(await askConfirm(t('gr.leaveQ', g.name)))) return; const r = await api.social('group-leave', { id }); if (r && r.error) throw new Error(grErr(r.error)); toast(t('gr.left', g.name)); d.close(); loadSocial(); }) })));
   const log = el('div', { className: 'chatLog' }), inp = el('input', { placeholder: t('gr.msgPh', g.name), maxLength: 500 });
   let last = '';
   const load = async () => {
@@ -736,7 +768,7 @@ function openPacks() {
         : el('button', { className: 'primary', onclick: () => { s.version = p.version; s.loader = p.loader; s.modpack = p.id; save(); paint(); if (window.paintVersionsPub) paintVersionsPub(); paintPackRow(); d.close(); toast(t('mp.nowUsing', p.name)); } }, t('mp.use')),
       el('button', { className: 'soft', title: t('mp.folder'), onclick: () => api.modpackOpen(p.id) }, icon('folder')),
       el('button', { className: 'soft', onclick: run(async () => { const r = await api.modpackExport(p.id); if (r && r.error) throw new Error(r.error); if (r) toast(t('mp.exported')); }) }, '⬆ ', t('mp.export')),
-      el('button', { className: 'x', title: t('mp.remove'), textContent: '✕', onclick: run(async () => { if (!confirm(t('mp.removeQ', p.name))) return; const r = await api.modpackRemove(p.id); if (r && r.error) throw new Error(r.error); if (s.modpack === p.id) { s.modpack = ''; save(); } draw(); paint(); }) })))
+      el('button', { className: 'x', title: t('mp.remove'), textContent: '✕', onclick: run(async () => { if (!(await askConfirm(t('mp.removeQ', p.name), { title: t('mp.remove'), ok: t('confirm.del') }))) return; const r = await api.modpackRemove(p.id); if (r && r.error) throw new Error(r.error); if (s.modpack === p.id) { s.modpack = ''; save(); } draw(); paint(); }) })))
       : [el('div', { className: 'empty' }, el('p', { className: 'muted', textContent: t('mp.empty') }))];
     body.replaceChildren(el('p', { className: 'muted packIntro', textContent: t('mp.intro') }), el('div', { className: 'packTop' }, create, imp), el('h4', { textContent: t('mp.yours') }), el('div', { className: 'packList' }, ...list));
   };
@@ -779,6 +811,24 @@ function initVerTabs() {
   };
   setTimeout(() => { initVerTabs.show = show; show(); }, 0); // despues de que carguen los modpacks
 }
+// Ventanita de confirmar con el estilo del launcher (en vez del cuadro de Windows)
+function askConfirm(msg, o = {}) {
+  return new Promise(res => {
+    document.querySelectorAll('.packPop').forEach(x => x.remove());
+    const d = el('dialog', { className: 'askBox' });
+    const done = v => { d.close(); res(v); };
+    const ico = el('div', { className: 'askIco' }); ico.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+    d.append(ico, el('h3', { textContent: o.title || t('confirm.title') }), el('p', { className: 'muted', textContent: msg }),
+      el('div', { className: 'askBtns' },
+        el('button', { className: 'soft', textContent: t('confirm.no'), onclick: () => done(false) }),
+        el('button', { className: 'askOk', textContent: o.ok || t('confirm.yes'), onclick: () => done(true) })));
+    d.addEventListener('cancel', e => { e.preventDefault(); done(false); });
+    d.addEventListener('click', e => { if (e.target === d) done(false); });
+    d.onclose = () => d.remove();
+    document.body.append(d); d.showModal(); d.querySelector('.askOk').focus();
+  });
+}
+window.askConfirm = askConfirm;
 // menu "···" de un modpack: carpeta, exportar y borrar
 function packMenu(btn, p) {
   document.querySelectorAll('.packPop').forEach(x => x.remove());
@@ -788,7 +838,7 @@ function packMenu(btn, p) {
   const pop = el('div', { className: 'packPop' },
     item(t('mp.folder'), () => api.modpackOpen(p.id)),
     item(t('mp.export'), async () => { const r = await api.modpackExport(p.id); if (r && r.error) throw new Error(r.error); if (r) toast(t('mp.exported')); }),
-    item(t('mp.remove'), async () => { if (!confirm(t('mp.removeQ', p.name))) return; const r = await api.modpackRemove(p.id); if (r && r.error) throw new Error(r.error); if (s.modpack === p.id) { s.modpack = ''; save(); } await loadPacks(); }, 'danger'));
+    item(t('mp.remove'), async () => { if (!(await askConfirm(t('mp.removeQ', p.name), { title: t('mp.remove'), ok: t('confirm.del') }))) return; const r = await api.modpackRemove(p.id); if (r && r.error) throw new Error(r.error); if (s.modpack === p.id) { s.modpack = ''; save(); } await loadPacks(); }, 'danger'));
   const r = btn.getBoundingClientRect();
   pop.style.top = (r.bottom + 6) + 'px'; pop.style.left = Math.max(8, r.right - 190) + 'px';
   document.body.append(pop); setTimeout(() => document.addEventListener('mousedown', away, true), 0);

@@ -788,13 +788,13 @@
     const url = cv.toDataURL(); cache.set(key, url); return url;
   }
   // Hoja de fotogramas (para el mod): `frames` imagenes del personaje con su skin y su outfit, ya sea girando (yaw) o haciendo un emote.
-  function sheet({ items = [], emote = null, frames = 12, cols = 4, fw = 128, fh = 170, yawStart = 0.45, spin = false, size = 46, cy = 19 }) {
+  function sheet({ items = [], emote = null, frames = 12, cols = 4, fw = 128, fh = 170, yawStart = 0.45, spin = false, size = 46, cy = 19, ss = 1.5 }) {
     const rows = Math.ceil(frames / cols);
     const out = document.createElement('canvas'); out.width = fw * cols; out.height = fh * rows;
     const og = out.getContext('2d');
     const tmp = document.createElement('canvas'); tmp.width = fw; tmp.height = fh;
-    const vw = new Viewer(tmp, { auto: false, ss: 1, yaw: yawStart, focus: { cy, size } });
-    vw.set({ items, emote });
+    const vw = new Viewer(tmp, { auto: false, ss, yaw: yawStart, focus: emote && emote.prop ? { cy: 15, size: Math.max(size, 62) } : { cy, size } });
+    vw.set({ items: emote && emote.prop ? [...items, { cubes: emote.prop }] : items, emote }); // con el bote del emote "bote" y otros objetos de vista previa
     const dur = emote ? (emote.dur || 3) : 0;
     for (let k = 0; k < frames; k++) {
       if (spin) vw.yaw = yawStart + (k / frames) * Math.PI * 2;
@@ -804,10 +804,11 @@
     return out.toDataURL('image/png');
   }
   // Una sola imagen con el emote en su pose mas clara, usando tu outfit.
-  function emoteStill(e, items, fw = 128, fh = 170) {
+  // Mas grande y suavizada (antes 128 px y en el juego se veia pixelada)
+  function emoteStill(e, items, fw = 256, fh = 340) {
     const cv = document.createElement('canvas'); cv.width = fw; cv.height = fh;
-    const vw = new Viewer(cv, { auto: false, ss: 1, yaw: 0.6, focus: { cy: 19, size: 46 } });
-    vw.set({ items, emote: e });
+    const vw = new Viewer(cv, { auto: false, ss: 1.5, yaw: 0.6, focus: e.prop ? { cy: 15, size: 62 } : { cy: 19, size: 46 } }); // con objeto grande (bote) se aleja un poco
+    vw.set({ items: e.prop ? [...items, { cubes: e.prop }] : items, emote: e });
     vw.draw(performance.now() + bestTime(e) * 1000, 0);
     return cv.toDataURL('image/png');
   }
