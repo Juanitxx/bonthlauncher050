@@ -27,9 +27,10 @@ public final class MiniMe {
 
     /** Olvida a los jugadores que ya no estan (lo llama CosmeticsRender.prune). */
     public static void prune(net.minecraft.client.MinecraftClient mc) {
-        if (mc.world == null) { BRAINS.clear(); BEARS.clear(); LASTPOS.clear(); return; }
+        if (mc.world == null) { BRAINS.clear(); BEARS.clear(); GHOSTS.clear(); LASTPOS.clear(); return; }
         BRAINS.keySet().removeIf(u -> mc.world.getPlayerByUuid(u) == null);
         BEARS.keySet().removeIf(u -> mc.world.getPlayerByUuid(u) == null);
+        GHOSTS.keySet().removeIf(u -> mc.world.getPlayerByUuid(u) == null);
         LASTPOS.keySet().removeIf(u -> mc.world.getPlayerByUuid(u) == null);
     }
 
@@ -220,5 +221,44 @@ public final class MiniMe {
     private static float[] corners(float x0, float y0, float z0, float x1, float y1, float z1) {
         float a = x0 / 16f, b = y0 / 16f, c = z0 / 16f, d = x1 / 16f, e = y1 / 16f, f = z1 / 16f;
         return new float[]{a, b, c, d, b, c, d, e, c, a, e, c, a, b, f, d, b, f, d, e, f, a, e, f};
+    }
+
+    // ---------------------------------------------------------------- Ghost (fantasmita enojado con cuchillo, junto a la cabeza)
+    private static final Map<UUID, GhostAnim.Brain> GHOSTS = new HashMap<>();
+    private static final GhostAnim.Out GOUT = new GhostAnim.Out();
+    private static List<Look.Cube> gcubes(float[][] l) { List<Look.Cube> o = new ArrayList<>(l.length); for (float[] b : l) o.add(new Look.Cube(b[0], b[1], b[2], b[3], b[4], b[5], GhostAnim.color(b))); return o; }
+    private static List<Look.Cube> gHead, gSkirt, gRarm, gLarm, gAnger;
+    @SuppressWarnings("unchecked") private static final List<Look.Cube>[] G_EYES = new List[5], G_MOUTH = new List[4];
+
+    /** Dibuja el Ghost de p flotando junto a su hombro derecho (cajas de color, como los cosmeticos). */
+    static void drawGhost(PlayerEntityModel model, MatrixStack m, AbstractClientPlayerEntity p, CosmeticsRender.Sink color) {
+        if (gHead == null) { gHead = gcubes(GhostAnim.HEAD_G); gSkirt = gcubes(GhostAnim.SKIRT_G); gRarm = gcubes(GhostAnim.RARM_G); gLarm = gcubes(GhostAnim.LARM_G); gAnger = gcubes(GhostAnim.ANGER_G);
+            for (int i = 0; i < 5; i++) G_EYES[i] = gcubes(GhostAnim.eyes(i)); for (int i = 0; i < 4; i++) G_MOUTH[i] = gcubes(GhostAnim.mouth(i)); }
+        GhostAnim.Brain b = GHOSTS.computeIfAbsent(p.getUuid(), u -> new GhostAnim.Brain(u.getMostSignificantBits() ^ 0x6057L));
+        input(p);
+        GhostAnim.Out g = GOUT;
+        GhostAnim.update(b, IN, System.nanoTime() / 1.0e9, POSE, g);
+        MiniAnim.Pose o = POSE;
+        m.push();
+        Compat.applyTransform(model.body, m);
+        m.translate(-o.sx / 16f, (24f - o.sy - o.bob) / 16f, o.sz / 16f);
+        rot(m, o.root);
+        m.scale(g.scale, g.scale, g.scale);
+        m.translate(0f, -12f / 16f, 0f);
+        m.push(); part(m, 0f, 0f, 0f, o.a[MiniAnim.HEAD]);
+        color.part(m, gHead, 0f, 24f);
+        color.part(m, G_EYES[Math.max(0, Math.min(4, g.eyes))], 0f, 24f);
+        color.part(m, G_MOUTH[Math.max(0, Math.min(3, g.mouth))], 0f, 24f);
+        if (g.anger) color.part(m, gAnger, 0f, 24f);
+        if (g.zzzT >= 0) color.part(m, gcubes(GhostAnim.zzz(g.zzzT)), 0f, 24f);
+        m.pop();
+        m.push(); part(m, 0f, 0f, 0f, o.a[MiniAnim.BODY]);
+        color.part(m, gSkirt, 0f, 24f);
+        color.part(m, gcubes(GhostAnim.flaps(g.flapT)), 0f, 24f);
+        float[][] sp = GhostAnim.sparkles(g.now); if (sp.length > 0) color.part(m, gcubes(sp), 0f, 24f);
+        m.pop();
+        m.push(); part(m, -5f, 2f, 0f, o.a[MiniAnim.RARM]); color.part(m, gRarm, 5f, 22f); m.pop();
+        m.push(); part(m, 5f, 2f, 0f, o.a[MiniAnim.LARM]); color.part(m, gLarm, -5f, 22f); m.pop();
+        m.pop();
     }
 }

@@ -63,9 +63,10 @@ public final class MiniMe {
     }
 
     public static void prune(Minecraft mc) {
-        if (mc.theWorld == null) { BRAINS.clear(); BEARS.clear(); LASTPOS.clear(); return; }
+        if (mc.theWorld == null) { BRAINS.clear(); BEARS.clear(); GHOSTS.clear(); LASTPOS.clear(); return; }
         for (Iterator<UUID> it = BRAINS.keySet().iterator(); it.hasNext(); ) if (mc.theWorld.getPlayerEntityByUUID(it.next()) == null) it.remove();
         for (Iterator<UUID> it = BEARS.keySet().iterator(); it.hasNext(); ) if (mc.theWorld.getPlayerEntityByUUID(it.next()) == null) it.remove();
+        for (Iterator<UUID> it = GHOSTS.keySet().iterator(); it.hasNext(); ) if (mc.theWorld.getPlayerEntityByUUID(it.next()) == null) it.remove();
         for (Iterator<UUID> it = LASTPOS.keySet().iterator(); it.hasNext(); ) if (mc.theWorld.getPlayerEntityByUUID(it.next()) == null) it.remove();
     }
 
@@ -227,5 +228,49 @@ public final class MiniMe {
             l.add(new Look.Cube(cx - .08f, cy - hh, z - .14f, cx + .08f, cy + hh, z - .1f, 0xFFC9C2E6, 0f, 0f, 0));
         }
         return l;
+    }
+
+    // ---------------------------------------------------------------- Ghost (fantasmita enojado con cuchillo, junto a la cabeza)
+    private static final Map<UUID, GhostAnim.Brain> GHOSTS = new HashMap<UUID, GhostAnim.Brain>();
+    private static final GhostAnim.Out GOUT = new GhostAnim.Out();
+    private static List<Look.Cube> gcubes(float[][] l) { List<Look.Cube> o = new ArrayList<Look.Cube>(l.length); for (float[] b : l) o.add(new Look.Cube(b[0], b[1], b[2], b[3], b[4], b[5], GhostAnim.color(b), 0f, 0f, 0)); return o; }
+    private static List<Look.Cube> gHead, gSkirt, gRarm, gLarm, gAnger;
+    @SuppressWarnings("unchecked") private static final List<Look.Cube>[] G_EYES = new List[5], G_MOUTH = new List[4];
+
+    /** Ghost junto al hombro derecho (cajas de color, como los demas cosmeticos). */
+    static void drawGhost(ModelPlayer model, AbstractClientPlayer p) {
+        if (gHead == null) { gHead = gcubes(GhostAnim.HEAD_G); gSkirt = gcubes(GhostAnim.SKIRT_G); gRarm = gcubes(GhostAnim.RARM_G); gLarm = gcubes(GhostAnim.LARM_G); gAnger = gcubes(GhostAnim.ANGER_G);
+            for (int i = 0; i < 5; i++) G_EYES[i] = gcubes(GhostAnim.eyes(i)); for (int i = 0; i < 4; i++) G_MOUTH[i] = gcubes(GhostAnim.mouth(i)); }
+        if (++calls % 3000 == 0) prune(Minecraft.getMinecraft());
+        GhostAnim.Brain b = GHOSTS.get(p.getUniqueID());
+        if (b == null) { b = new GhostAnim.Brain(p.getUniqueID().getMostSignificantBits() ^ 0x6057L); GHOSTS.put(p.getUniqueID(), b); }
+        input(p);
+        GhostAnim.Out g = GOUT;
+        GhostAnim.update(b, IN, System.nanoTime() / 1.0e9, POSE, g);
+        MiniAnim.Pose o = POSE;
+        GlStateManager.pushMatrix();
+        if (p.isSneaking()) GlStateManager.translate(0f, 0.2f, 0f);
+        model.bipedBody.postRender(0.0625f);
+        GlStateManager.translate(-o.sx / 16f, (24f - o.sy - o.bob) / 16f, o.sz / 16f);
+        rot(o.root);
+        GlStateManager.scale(g.scale, g.scale, g.scale);
+        GlStateManager.translate(0f, -12f / 16f, 0f);
+        GlStateManager.disableCull();
+        GlStateManager.pushMatrix(); post(o.a[MiniAnim.HEAD], 0f, 0f);
+        CosmeticsRender.boxes(gHead, 0f, 24f);
+        CosmeticsRender.boxes(G_EYES[Math.max(0, Math.min(4, g.eyes))], 0f, 24f);
+        CosmeticsRender.boxes(G_MOUTH[Math.max(0, Math.min(3, g.mouth))], 0f, 24f);
+        if (g.anger) CosmeticsRender.boxes(gAnger, 0f, 24f);
+        if (g.zzzT >= 0) CosmeticsRender.boxes(gcubes(GhostAnim.zzz(g.zzzT)), 0f, 24f);
+        GlStateManager.popMatrix();
+        GlStateManager.pushMatrix(); post(o.a[MiniAnim.BODY], 0f, 0f);
+        CosmeticsRender.boxes(gSkirt, 0f, 24f);
+        CosmeticsRender.boxes(gcubes(GhostAnim.flaps(g.flapT)), 0f, 24f);
+        float[][] sp = GhostAnim.sparkles(g.now); if (sp.length > 0) CosmeticsRender.boxes(gcubes(sp), 0f, 24f);
+        GlStateManager.popMatrix();
+        GlStateManager.pushMatrix(); GlStateManager.translate(-5f / 16f, 2f / 16f, 0f); rot(o.a[MiniAnim.RARM]); CosmeticsRender.boxes(gRarm, 5f, 22f); GlStateManager.popMatrix();
+        GlStateManager.pushMatrix(); GlStateManager.translate(5f / 16f, 2f / 16f, 0f); rot(o.a[MiniAnim.LARM]); CosmeticsRender.boxes(gLarm, -5f, 22f); GlStateManager.popMatrix();
+        GlStateManager.enableCull();
+        GlStateManager.popMatrix();
     }
 }

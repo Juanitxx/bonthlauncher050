@@ -46,6 +46,8 @@ public class Look {
     public boolean bear;
     /** Pelaje del oso: 0 pardo (brownbear), 1 panda (pandabear), 2 polar (polarbear). */
     public int bearKind;
+    /** Lleva el Ghost (marca "minighost"): el fantasmita enojado con cuchillo junto a su cabeza. */
+    public boolean ghost;
     public String capeImg; public int capeFrames = 1, capeMs = 180;
     public List<Cube> imgCube;
 
@@ -84,7 +86,7 @@ public class Look {
     public boolean hasCape() { for (Parts p : parts().values()) if (!p.cape.isEmpty()) return true; return false; }
     public boolean hasWings() { for (Parts p : parts().values()) if (!p.wingL.isEmpty() || !p.wingR.isEmpty()) return true; return false; }
 
-    public boolean isEmpty() { return cubeCount == 0 && particle == null && !minime && !bear; }
+    public boolean isEmpty() { return cubeCount == 0 && particle == null && !minime && !bear && !ghost; }
 
     /** Un emote suelto (como lo escribe el launcher): null si no tiene movimientos validos. */
     public static Emote parseEmote(JsonObject eo) {
@@ -188,6 +190,7 @@ public class Look {
                         String[] xs = c.get("x").getAsString().split(":");
                         if (xs.length > 0 && "minime".equals(xs[0])) { l.minime = true; continue; }
                         if (xs.length > 0 && "brownbear".equals(xs[0])) { l.bear = true; continue; }
+                        if (xs.length > 0 && "minighost".equals(xs[0])) { l.ghost = true; continue; }
                         if (xs.length > 0 && "pandabear".equals(xs[0])) { l.bear = true; l.bearKind = 1; continue; }
                         if (xs.length > 0 && "polarbear".equals(xs[0])) { l.bear = true; l.bearKind = 2; continue; }
                         if (xs.length == 3 && xs[0].matches("[a-z0-9-]{1,40}")) {

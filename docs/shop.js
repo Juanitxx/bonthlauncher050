@@ -96,7 +96,7 @@
   const Anim = (() => {
     const cache = new Map(), vis = new Set(), todo = [];
     let pumping = false;
-    const isAnim = x => !!x && !x.emote && !(x.cubes || []).some(c => typeof c.img === 'string' && /^(minime|brownbear|pandabear|polarbear):/.test(c.img))
+    const isAnim = x => !!x && !x.emote && !(x.cubes || []).some(c => typeof c.img === 'string' && /^(minime|minighost|brownbear|pandabear|polarbear):/.test(c.img))
       && (x.cubes || []).some(c => c.an > 1 || c.spin || (c.img && +String(c.img).split(':')[1] > 1));
     const evict = () => {   // no mas de 10 guardados: se suelta el que no se ve hace mas tiempo
       if (cache.size <= 10) return;

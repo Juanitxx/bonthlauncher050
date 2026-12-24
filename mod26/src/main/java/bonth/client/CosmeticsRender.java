@@ -134,9 +134,9 @@ public class CosmeticsRender {
         var me = net.minecraft.client.Minecraft.getInstance().player;
         double far2 = me == null || p == me ? 0 : p.distanceToSqr(me);
         pBudget = p == me ? Integer.MAX_VALUE : far2 > 16 * 16 ? 2500 : 7000;
-        cosOk = al != null && far2 < 48 * 48 && (al.cubeCount > 0 || al.minime || al.bear) && motion(p, al) && !(p == net.minecraft.client.Minecraft.getInstance().player && BoatEmote.firstPerson()); // en primera persona con el bote no se dibujan
+        cosOk = al != null && far2 < 48 * 48 && (al.cubeCount > 0 || al.minime || al.bear || al.ghost) && motion(p, al) && !(p == net.minecraft.client.Minecraft.getInstance().player && BoatEmote.firstPerson()); // en primera persona con el bote no se dibujan
         boatFor = BoatEmote.visible(p) ? p : null;
-        miniFor = cosOk && (al.minime || al.bear) ? p : null; // Mini-Me en el hombro derecho
+        miniFor = cosOk && (al.minime || al.bear || al.ghost) ? p : null; // Mini-Me en el hombro derecho
         limbsOk = Limbs.want(p); // codos y rodillas del emote (se dibujan con la skin)
         sixFor = far2 < 48 * 48 && Emotes.sixOn(p) ? p : null;
         ballFor = far2 < 48 * 48 ? Emotes.ball(p) : null;
@@ -160,7 +160,8 @@ public class CosmeticsRender {
         cosOk = false;
         net.minecraft.client.player.AbstractClientPlayer mp = miniFor;
         miniFor = null;
-        if (ok && mp != null && look != null && look.bear) { try { MiniMe.drawBear(model, matrices, mp, sink, look.bearKind); } catch (Throwable ignored) { } }
+        if (ok && mp != null && look != null && look.ghost) { try { MiniMe.drawGhost(model, matrices, mp, sink); } catch (Throwable ignored) { } }
+        else if (ok && mp != null && look != null && look.bear) { try { MiniMe.drawBear(model, matrices, mp, sink, look.bearKind); } catch (Throwable ignored) { } }
         else if (ok && mp != null) {
             Identifier st;
             try { st = mp.getSkin().body().texturePath(); } catch (Throwable e) { st = null; }

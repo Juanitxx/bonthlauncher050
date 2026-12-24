@@ -71,7 +71,7 @@
   const CAPE_IMG = new Map(), PENDING = [];
   function capeImg(spec) {
     const [name, fr, ms] = String(spec).split(':');
-    if (name === 'minime' || /^(brown|panda|polar)bear$/.test(name)) return null; // marca del Mini-Me / Brown Bear, no es una imagen
+    if (name === 'minime' || name === 'minighost' || /^(brown|panda|polar)bear$/.test(name)) return null; // marca del Mini-Me / Brown Bear, no es una imagen
     if (!/^[a-z0-9-]{1,40}$/.test(name)) return null;
     let e = CAPE_IMG.get(name);
     if (!e) {
@@ -325,7 +325,8 @@
     for (const [name, d] of MINI_SHOW) { if (x < d) return MINI_SC[name](x); x -= d; }
     return MINI_SC.sit(0);
   }
-  const isMiniMark = c => typeof c.img === 'string' && (c.img.startsWith('minime:') || /^(brown|panda|polar)bear:/.test(c.img));
+  const isMiniMark = c => typeof c.img === 'string' && (c.img.startsWith('minime:') || c.img.startsWith('minighost:') || /^(brown|panda|polar)bear:/.test(c.img));
+  const isGhostMark = c => typeof c.img === 'string' && c.img.startsWith('minighost:');
   const BEAR_MARKS = { brownbear: 'brown', pandabear: 'panda', polarbear: 'polar' };
   const bearOf = c => typeof c.img === 'string' ? BEAR_MARKS[c.img.split(':')[0]] : undefined;
   const isBearMark = c => !!bearOf(c);
@@ -487,6 +488,171 @@
     return BEAR.idle(0);
   }
 
+  // ---------------------------------------------------------------- Ghost: fantasmita enojado con cuchillo junto a la cabeza. El mod tiene la misma pose (GhostAnim).
+  const GHOST = (() => {
+
+  const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const B = (part, f, t, color) => ({ part, from: f, to: t, color });
+  // caja con esquinas redondeadas (3 cajas cruzadas)
+  const RB = (part, f, t, color, r) => [
+    B(part, [f[0] + r, f[1], f[2] + r], [t[0] - r, t[1], t[2] - r], color),
+    B(part, [f[0], f[1] + r, f[2] + r], [t[0], t[1] - r, t[2] - r], color),
+    B(part, [f[0] + r, f[1] + r, f[2]], [t[0] - r, t[1] - r, t[2]], color),
+    B(part, [f[0] + r * 0.45, f[1] + r * 0.45, f[2] + r * 0.45], [t[0] - r * 0.45, t[1] - r * 0.45, t[2] - r * 0.45], color)];
+  const hsh = (a, b, c) => { const x = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return x - Math.floor(x); };
+  const ICE = ['#effefe', '#e2f8fa', '#d3f1f5', '#c4e8ef'];
+  const ice = (a, b, c, d = 0) => ICE[Math.min(3, Math.floor(hsh(a, b, c) * 3) + d)];
+  // cabeza cubica con textura de pixeles (cuadritos de 2) en las 6 caras
+  const HEAD = [B('Head', [-4, 22, -4], [4, 30, 4], ICE[1])];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    const u = -4 + i * 2, v = 22 + j * 2;
+    HEAD.push(B('Head', [u, v, -4.04], [u + 2, v + 2, -4], ice(i, j, 1)), B('Head', [u, v, 4], [u + 2, v + 2, 4.04], ice(i, j, 2, 1)),
+      B('Head', [-4.04, v, u], [-4, v + 2, u + 2], ice(i, j, 3, 1)), B('Head', [4, v, u], [4.04, v + 2, u + 2], ice(i, j, 4)),
+      B('Head', [u, 30, -4 + j * 2], [u + 2, 30.04, -2 + j * 2], ice(i, j, 5)), B('Head', [u, 21.96, -4 + j * 2], [u + 2, 22, -2 + j * 2], ICE[3]));
+  }
+  // sabana: un vuelo debajo de la cabeza con picos que cuelgan
+  const SKIRT = [B('Body', [-4.6, 19.8, -4.6], [4.6, 22.2, 4.6], ICE[1]), B('Body', [-4.64, 21.2, -4.64], [4.64, 22.2, 4.64], ICE[0])];
+  const ARMS = [B('RightArm', [4.4, 18.6, -1.4], [6.4, 21.6, 1.4], ICE[1]), B('RightArm', [5.4, 17.4, -1.1], [6.9, 19.0, 1.1], ICE[2]),
+    B('LeftArm', [-6.4, 18.6, -1.4], [-4.4, 21.6, 1.4], ICE[1]), B('LeftArm', [-6.9, 17.4, -1.1], [-5.4, 19.0, 1.1], ICE[2])];
+  const MODEL = [...HEAD, ...SKIRT, ...ARMS];
+  // cuchillo en la manita derecha (hoja plateada, guarda oscura y mango de madera)
+  const KNIFE = [
+    B('RightArm', [6.95, 16.4, -0.45], [7.75, 19.0, 0.45], '#5a3520'), B('RightArm', [6.93, 17.0, -0.47], [7.77, 17.3, 0.47], '#3a2012'), B('RightArm', [6.93, 18.1, -0.47], [7.77, 18.4, 0.47], '#3a2012'),
+    B('RightArm', [6.55, 19.0, -0.5], [8.15, 19.4, 0.5], '#2e2e36'),
+    B('RightArm', [6.75, 19.4, -0.16], [8.15, 25.6, 0.16], '#d4d9e2'), B('RightArm', [6.73, 19.4, -0.18], [7.0, 25.6, 0.18], '#9aa1ad'), B('RightArm', [7.93, 19.4, -0.18], [8.17, 25.6, 0.18], '#ffffff'),
+    B('RightArm', [6.75, 25.6, -0.16], [7.75, 26.6, 0.16], '#d4d9e2'), B('RightArm', [6.75, 26.6, -0.16], [7.25, 27.4, 0.16], '#d4d9e2')];
+  const flaps = t => { // picos del borde que se mueven como tela
+    const out = [];
+    for (let k = 0; k < 16; k++) {
+      const side = Math.floor(k / 4), i = k % 4, a = -4.6 + i * 2.3, L = (i % 2 ? 1.1 : 2.0) + 0.45 * Math.sin(t * 3 + k * 1.3), y1 = 19.9, y0 = y1 - L, c = ice(k, 0, 9, 1);
+      if (side === 0) out.push(B('Body', [a, y0, -4.6], [a + 2.3, y1, -3.6], c)); if (side === 1) out.push(B('Body', [a, y0, 3.6], [a + 2.3, y1, 4.6], c));
+      if (side === 2) out.push(B('Body', [-4.6, y0, a], [-3.6, y1, a + 2.3], c)); if (side === 3) out.push(B('Body', [3.6, y0, a], [4.6, y1, a + 2.3], c));
+    }
+    return out;
+  };
+  const Z = -4.06, EYE = '#0d0d12', PINK = '#f4b6cf', MOUTH = '#0d0d12', TONGUE = '#ef7f9f';
+  const sq = (ex, y0, y1, w) => B('Head', [ex - w, y0, Z - 0.06], [ex + w, y1, Z], EYE);
+  const shine = (ex, y) => B('Head', [ex - 0.9, y - 0.7, Z - 0.09], [ex - 0.2, y, Z - 0.06], '#ffffff');
+  // ojos enojados: cuadrados con cejas inclinadas hacia adentro (y la esquina de adentro cortada)
+  const brow = (ex, y) => { const sg = ex < 0 ? 1 : -1; return [0, 1, 2].map(k => { const x = ex - sg * 1.35 + sg * k * 0.9; const yy = y + 0.8 - k * 0.4; return B('Head', [Math.min(x, x + sg * 0.95), yy, Z - 0.08], [Math.max(x, x + sg * 0.95), yy + 0.55, Z], EYE); }); };
+  const cut = (ex, y) => { const sg = ex < 0 ? 1 : -1, xi = ex + sg * 1.15; return B('Head', [Math.min(xi, xi - sg * 0.8), y - 0.7, Z - 0.07], [Math.max(xi, xi - sg * 0.8), y + 0.02, Z - 0.05], ICE[0]); };
+  const eyeOpen = ex => [sq(ex, 25.0, 27.0, 1.15), cut(ex, 27.0), B('Head', [ex - 0.5, 25.5, Z - 0.09], [ex + 0.05, 26.05, Z - 0.06], '#ffffff'), ...brow(ex, 27.0)];
+  const eyeMad = ex => [sq(ex, 25.3, 26.5, 1.2), cut(ex, 26.5), ...brow(ex, 26.6)];
+  const eyeBig = ex => [sq(ex, 24.6, 28.0, 1.45), B('Head', [ex - 0.9, 27.1, Z - 0.09], [ex - 0.2, 27.8, Z - 0.06], '#ffffff')];
+  const eyeShut = ex => [B('Head', [ex - 1.2, 25.6, Z - 0.06], [ex + 1.2, 26.2, Z], EYE), ...brow(ex, 26.6)];
+  const eyeHalf = ex => [sq(ex, 25.0, 26.2, 1.15), ...brow(ex, 26.4)];
+  const EYES = { open: [...eyeOpen(-2.1), ...eyeOpen(2.1)], big: [...eyeBig(-2.1), ...eyeBig(2.1)], happy: [...eyeMad(-2.1), ...eyeMad(2.1)], shut: [...eyeShut(-2.1), ...eyeShut(2.1)], half: [...eyeHalf(-2.1), ...eyeHalf(2.1)] };
+  const CHEEKS = [];
+  // marca de enojo (la cruz roja de los animes) en la esquina de la frente
+  const ANGER = [[0, 0.5], [0.5, 0], [0, -0.5], [-0.5, 0]].map(([dx, dy]) => B('Head', [2.6 + dx * 1.2 - 0.35, 28.6 + dy * 1.2 - 0.35, Z - 0.1], [2.6 + dx * 1.2 + 0.35, 28.6 + dy * 1.2 + 0.35, Z - 0.04], '#e0262f'))
+    .concat([B('Head', [2.6 - 0.9, 28.45, Z - 0.1], [2.6 + 0.9, 28.75, Z - 0.04], '#e0262f'), B('Head', [2.45, 27.7, Z - 0.1], [2.75, 29.5, Z - 0.04], '#e0262f')]);
+  const MOUTHS = {
+    smile: [B('Head', [-0.6, 23.45, Z - 0.06], [0.6, 23.85, Z], MOUTH), B('Head', [-1.0, 23.05, Z - 0.06], [-0.55, 23.5, Z], MOUTH), B('Head', [0.55, 23.05, Z - 0.06], [1.0, 23.5, Z], MOUTH)],
+    open: [B('Head', [-1.1, 22.6, Z - 0.06], [1.1, 24.1, Z], MOUTH), B('Head', [-0.95, 23.6, Z - 0.08], [-0.45, 24.1, Z - 0.06], '#ffffff'), B('Head', [0.45, 23.6, Z - 0.08], [0.95, 24.1, Z - 0.06], '#ffffff'),
+      B('Head', [-0.25, 22.6, Z - 0.08], [0.25, 23.1, Z - 0.06], '#ffffff')],
+    o: [B('Head', [-0.55, 22.8, Z - 0.06], [0.55, 24.0, Z], MOUTH)],
+    sleep: [B('Head', [-0.4, 23.4, Z - 0.06], [0.4, 23.8, Z], MOUTH)]
+  };
+  // cola de humo oscuro (morado), sale de debajo de la sabana y se mece
+  const TAILC = ['#7a66b6', '#6a57a2', '#5b4a8e', '#4d3f7a', '#403466', '#342a55'];
+  const tail = t => {
+    const out = []; let x = 0, z = 0.4, y = 20.4;
+    for (let i = 0; i < 6; i++) {
+      const w = 3.8 - i * 0.42, h = 2.5;
+      x += 0.55 + 0.55 * Math.sin(t * 2.2 - i * 0.8) * (0.4 + i * 0.25); z += 0.8 + 0.3 * Math.sin(t * 1.7 - i * 0.7);
+      y -= 1.85;
+      out.push(B('Body', [x - w / 2, y - h / 2, z - w / 2], [x + w / 2, y + h / 2, z + w / 2], TAILC[i]));
+      out.push(B('Body', [x - w / 2 - 0.05, y + h / 2 - 0.6, z - w / 2 - 0.05], [x + w / 2 + 0.05, y + h / 2, z - w / 2 + 0.6], TAILC[Math.max(0, i - 1)]));
+    }
+    return out;
+  };
+  const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+  // chispitas blancas de vez en cuando (pocas)
+  const sparkles = (t, many) => {
+    const out = [], n = many ? 7 : 3;
+    for (let k = 0; k < n; k++) {
+      const per = many ? 1.1 : 3.2, ph = (t / per + hash(k + 3)) , cyc = Math.floor(ph), u = ph - cyc;
+      if (!many && u > 0.4) continue;
+      const g = many ? u : u / 0.4, a = hash(cyc * 7 + k) * 6.28, r = 7 + hash(cyc * 3 + k) * 3;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.7, y = 14 + hash(cyc * 11 + k) * 16 + g * 5, s = 0.55 * Math.sin(g * Math.PI);
+      if (s > 0.05) out.push(B('Body', [x - s, y - s, z - s], [x + s, y + s, z + s], g < 0.5 ? '#ffffff' : '#dfe8ff'));
+    }
+    return out;
+  };
+  const zzz = t => { // Z que suben al dormir
+    const out = [];
+    for (let k = 0; k < 2; k++) {
+      const u = ((t * 0.45) + k * 0.5) % 1, s = 0.5 + u * 0.7, x = 4 + u * 4, y = 31 + u * 8, a = Math.sin(u * Math.PI);
+      if (a < 0.15) continue;
+      const c = u < 0.6 ? '#ffffff' : '#d6defa', z = -1;
+      out.push(B('Head', [x - 1.4 * s, y + 1.2 * s, z], [x + 1.4 * s, y + 1.7 * s, z + 0.4], c), B('Head', [x - 1.4 * s, y - 1.7 * s, z], [x + 1.4 * s, y - 1.2 * s, z + 0.4], c),
+        ...[-1, 0, 1].map(j => B('Head', [x - j * 0.75 * s - 0.4 * s, y + j * 0.75 * s - 0.4 * s, z], [x - j * 0.75 * s + 0.4 * s, y + j * 0.75 * s + 0.4 * s, z + 0.4], c)));
+    }
+    return out;
+  };
+
+  const BASE = { Head: [0, 0, 0], Body: [0, 0, 0], RightArm: [-8, 0, -14], LeftArm: [-8, 0, 14], RightForearm: [-10, 0, 0], LeftForearm: [-10, 0, 0], RightLeg: [0, 0, 0], LeftLeg: [0, 0, 0], RightShin: [0, 0, 0], LeftShin: [0, 0, 0] };
+  const add = (p, k, d) => { p[k] = p[k].map((v, i) => v + (d[i] || 0)); };
+  const blinkAt = t => { const c = t % 3.7; return c < 0.13 || (Math.floor(t / 3.7) % 3 === 1 && c > 0.3 && c < 0.42); };
+  // estado comun: flota, se mece, aletea los bracitos
+  function frame(t, o = {}) {
+    const pose = JSON.parse(JSON.stringify(BASE));
+    const fl = o.calm ? 0.45 : 1;
+    add(pose, 'RightArm', [6 * Math.sin(t * 2.6) * fl, 0, -6 * Math.sin(t * 2.6 + 0.6) * fl]);
+    add(pose, 'LeftArm', [6 * Math.sin(t * 2.6 + 1.2) * fl, 0, 6 * Math.sin(t * 2.6 + 1.8) * fl]);
+    add(pose, 'Head', [2 * Math.sin(t * 1.3), 4 * Math.sin(t * 0.7), 3 * Math.sin(t * 0.9)]);
+    for (const k in o.pose || {}) add(pose, k, o.pose[k]);
+    const eyes = o.eyes || (blinkAt(t) ? 'shut' : 'open');
+    const props = [...EYES[eyes], ...CHEEKS, ...MOUTHS[o.mouth || 'smile'], ...flaps(t * (o.calm ? 0.55 : 1)), ...KNIFE, ...sparkles(t, o.many), ...(o.zzz ? zzz(t) : [])];
+    const bob = (o.calm ? 0.35 : 0.7) * Math.sin(t * 2.0) + (o.bob || 0);
+    const root = [(o.root || [0, 0, 0])[0], (o.root || [0, 0, 0])[1], 4 * Math.sin(t * 1.1) * fl + (o.root || [0, 0, 0])[2]];
+    return { model: MODEL, scale: 0.66 * (o.k || 1), pose, props, bob, root, seat: [9.0, 21.4, 1.2] };
+  }
+  const SC = {
+    idle: t => frame(t),
+    look: t => { // mira alrededor, ladea la cabeza y luego mira al jugador
+      const keys = [[0, [0, 0, 0]], [0.6, [-6, 42, 14]], [1.6, [-6, 42, 14]], [2.2, [4, -18, -10]], [2.9, [4, -18, -10]], [3.5, [-4, -46, 10]], [4.8, [-4, -46, 10]], [5.4, [0, 0, 0]]];
+      let i = 0; while (i < keys.length - 2 && t >= keys[i + 1][0]) i++;
+      const [t0, a] = keys[i], [t1, b] = keys[i + 1], k = sm((t - t0) / (t1 - t0)), h = a.map((v, j) => v + (b[j] - v) * k);
+      const atPlayer = t > 3.6 && t < 4.8;
+      const f = frame(t, { pose: { Head: h }, eyes: atPlayer && t > 4.0 ? 'happy' : undefined }); if (atPlayer && t > 4.0) f.props.push(...ANGER); return f;
+    },
+    happy: t => { // se enoja: tiembla, salta y da cuchilladas al aire, con la marca roja
+      const on = sm(t / 0.3) * sm((3.6 - t) / 0.4), stab = Math.max(0, Math.sin(t * 9)) * on, hop = Math.abs(Math.sin(t * Math.PI * 2.2)) * on;
+      const f = frame(t, { eyes: 'happy', mouth: 'open', bob: 1.6 * hop, k: 1 + 0.05 * Math.sin(t * 17) * on, many: false,
+        pose: { RightArm: [-95 * stab - 10, 0, -10], LeftArm: [-30 * on, 0, 30], Head: [6 * on, 6 * Math.sin(t * 31) * on, 0] }, root: [8 * on, 0, 4 * Math.sin(t * 27) * on] });
+      if (on > 0.3) f.props.push(...ANGER);
+      return f;
+    },
+    sleepy: t => { // le da sueno, cabecea, se duerme un ratito y se despierta
+      const d = sm(t / 1.6), wake = t > 6.0 ? sm((t - 6.0) / 0.5) : 0, s = d * (1 - wake);
+      const nod = t > 1.0 && t < 2.2 ? 8 * Math.sin((t - 1.0) / 1.2 * Math.PI) * (t < 1.6 ? 1 : 0.6) : 0;
+      const eyes = t < 0.8 ? 'open' : t < 1.9 ? (Math.sin(t * 9) > 0.6 ? 'shut' : 'half') : t < 6.1 ? 'shut' : t < 6.4 ? 'big' : 'open';
+      const shake = t > 6.0 && t < 6.6 ? 9 * Math.sin((t - 6.0) * 30) * (1 - (t - 6.0) / 0.6) : 0;
+      return frame(t, { calm: s > 0.5, eyes, mouth: eyes === 'shut' ? 'sleep' : eyes === 'big' ? 'o' : 'smile', zzz: t > 2.2 && t < 6.0, root: [16 * s + nod, 0, -5 * s],
+        pose: { Head: [4 * s, shake, 5 * s], RightArm: [10 * s, 0, 8 * s], LeftArm: [10 * s, 0, -8 * s] }, bob: -0.8 * s });
+    }
+  };
+  // el jugador salta: se queda un pelito atras, abre los ojos y rebota al caer
+  const JUMPS = [0.5, 2.1], JD = 0.6, JH = 9;
+  const jumpY = t => { let y = 0; for (const a of JUMPS) { const u = (t - a) / JD; if (u > 0 && u < 1) y = JH * 4 * u * (1 - u); } return y; };
+  SC.jump = t => {
+    let land = 0, air = false;
+    for (const a of JUMPS) { const d = t - a - JD; if (d > 0 && d < 0.7) land = Math.max(land, Math.exp(-d * 6) * Math.sin(d * 16)); if (t > a && t < a + JD) air = true; }
+    const lag = jumpY(t - 0.09) - jumpY(t);
+    return frame(t, { eyes: air ? 'big' : land > 0.2 ? 'happy' : undefined, mouth: air ? 'o' : 'smile', bob: jumpY(t) + lag * 0.8 - 1.6 * land, k: 1 + 0.06 * land,
+      pose: { RightArm: air ? [-70, 0, -30] : [0, 0, 0], LeftArm: air ? [-70, 0, 30] : [0, 0, 0] }, root: [air ? -8 : 6 * land, 0, 0] });
+  };
+  SC.walk = t => { const st = Math.sin(t * 7.5); return frame(t, { bob: 0.5 * Math.abs(st), root: [4, 0, 5 * st], pose: { Head: [0, -10 * Math.sin(t * 0.9), 0] } }); };
+  const PLAYER = { jump: t => ({ Root: [0, jumpY(t), 0], RightArm: [-20 * Math.sin(Math.min(1, jumpY(t) / JH) * 3.14), 0, 6], LeftArm: [-20 * Math.sin(Math.min(1, jumpY(t) / JH) * 3.14), 0, -6] }),
+    walk: t => { const sw = Math.sin(t * 7.5); return { RightArm: [-30 * sw, 0, 0], LeftArm: [30 * sw, 0, 0], RightLeg: [30 * sw, 0, 0], LeftLeg: [-30 * sw, 0, 0], Body: [0, 4 * sw, 0] }; } };
+  const SHOW = [['idle', 6], ['look', 5.6], ['happy', 3.8], ['sleepy', 7.4]]; // en la tienda el jugador no se mueve: sin caminar ni saltar
+  const TOTAL = SHOW.reduce((a, s) => a + s[1], 0);
+  function ghostAuto(t) { let x = ((t % TOTAL) + TOTAL) % TOTAL; for (const [n, d] of SHOW) { if (x < d) return SC[n](x); x -= d; } return SC.idle(0); }
+  function playerAuto(t) { let x = ((t % TOTAL) + TOTAL) % TOTAL; for (const [n, d] of SHOW) { if (x < d) return PLAYER[n] ? PLAYER[n](x) : {}; x -= d; } return {}; }
+  return { ghostAuto };
+  })();
+
   class Viewer {
     constructor(canvas, opt = {}) {
       this.c = canvas; this.g = canvas.getContext('2d');
@@ -519,17 +685,17 @@
       if (this.auto && !this.drag && fixed === undefined) this.yaw += 0.006;
       const { c, g } = this, W = c.width, H = c.height;
       g.clearRect(0, 0, W, H);
-      const pose = emotePose(this.emote, t) || {};
+      const pose = (this.poseFn ? this.poseFn(t) : emotePose(this.emote, t)) || {}; // poseFn: pose del jugador hecha a mano (vista previa del Kart Mini-Me)
       const S = SK || DEF;
       // Mini-Me: copia de la skin del jugador (35-40%) sentada en el hombro derecho; this.mini(t) da su pose
       const bearIt = this.items.find(i => i.bear || (i.cubes || []).some(isBearMark)), wantBear = !!bearIt,
-        bearKind = bearIt ? (typeof bearIt.bear === 'string' ? bearIt.bear : (bearIt.cubes || []).map(bearOf).find(Boolean) || 'brown') : null, wantMini = !wantBear && this.items.some(i => i.mini || (i.cubes || []).some(isMiniMark));
-      const MI = S && (this.mini || wantMini || wantBear) ? (this.mini ? this.mini(t) : wantBear ? bearAuto(t, bearKind) : miniAuto(t, S)) : null;
+        bearKind = bearIt ? (typeof bearIt.bear === 'string' ? bearIt.bear : (bearIt.cubes || []).map(bearOf).find(Boolean) || 'brown') : null, wantGhost = !wantBear && this.items.some(i => i.ghost || (i.cubes || []).some(isGhostMark)), wantMini = !wantBear && !wantGhost && this.items.some(i => i.mini || (i.cubes || []).some(isMiniMark));
+      const MI = S && (this.mini || wantMini || wantBear || wantGhost) ? (this.mini ? this.mini(t) : wantBear ? bearAuto(t, bearKind) : wantGhost ? GHOST.ghostAuto(t) : miniAuto(t, S)) : null;
       const miniBoxes = MI ? [...(MI.model ? MI.model.flatMap(b => halves({ ...b, mini: 1 }).map(h => ({ ...h, mini: 1 }))) : S.man.map(b => ({ ...b, mini: 1 }))), ...(MI.props || []).flatMap(q => halves({ ...q, mini: 1 }).map(h => ({ ...h, mini: 1 })))] : [];
       // los cubos de los cosmeticos se preparan una vez (no en cada cuadro): solo cambian si cambian los cosmeticos o la skin
       if (this._ik !== this.items || this._iS !== S) { this._ik = this.items; this._iS = S; this._ib = this.items.flatMap(i => (i.cubes || []).filter(q => !isMiniMark(q)).flatMap(q => i.slot === 'cape' ? [{ ...slimFit(q), cl: 1 }] : (q.poly ? [q] : halves(slimFit(q))))); }
       const boxes = [...miniBoxes, ...(this.mannequin ? (S ? S.man : MAN).filter(b => !this.headOnly || b.part === 'Head') : []), ...this._ib, ...ballBoxes(pose), ...propBoxes(this.emote, pose, this.variantAt(t))];
-      const k = H / this.focus.size, cam = 90, faces = [];
+      const k = H / this.focus.size, cam = this.focus.cam || 90, faces = [];
       // Las capas cuelgan inclinadas hacia atras desde los hombros (mas separadas abajo), con un vaiven suave; en un emote se levantan mas.
       const capeA = (9 + (this.emote ? 7 : 0) + 1.6 * Math.sin(t * 1.7)) * D2R, cs = Math.cos(capeA), sn = Math.sin(capeA);
       const capeRot = v => { const dy = v[1] - 24, dz = v[2] - 2; return [v[0], 24 + dy * cs + dz * sn, 2 + dz * cs - dy * sn]; };
@@ -538,7 +704,8 @@
       const miniPlace = (v, part, seg) => {
         const mp = MI.pose;
         if (seg && JOINT[part]) { const j = JOINT[part], q = mp[j[3]]; if (q) v = rotP(v, q, j); }
-        const p = mp[part]; if (p) v = rotP(v, p, PIV[part]);
+        const p = mp[part]; if (p) v = rotP(v, p, (MI.piv && MI.piv[part]) || PIV[part]);
+        if (MI.xf) return MI.xf([v[0], v[1] - 12, v[2]], part); // el mini y su vehiculo van por su cuenta en el mundo (Kart Mini-Me)
         // cadera del mini en el origen, giro de todo el cuerpo (root: inclinacion), escala y al hombro
         v = [v[0], v[1] - 12, v[2]];
         if (MI.root) v = rz(ry(rx(v, -MI.root[0] * D2R), -MI.root[1] * D2R), MI.root[2] * D2R);
@@ -553,6 +720,7 @@
         const mp = MI.pose;
         if (seg && JOINT[part]) { const q = mp[JOINT[part][3]]; if (q) n = rz(ry(rx(n, -q[0] * D2R), -q[1] * D2R), q[2] * D2R); }
         const p = mp[part]; if (p) n = rz(ry(rx(n, -p[0] * D2R), -p[1] * D2R), p[2] * D2R);
+        if (MI.xfN) return rx(ry(MI.xfN(n, part), this.yaw), this.pitch);
         if (MI.root) n = rz(ry(rx(n, -MI.root[0] * D2R), -MI.root[1] * D2R), MI.root[2] * D2R);
         const bp = pose.Body; if (bp) n = rz(ry(rx(n, -bp[0] * D2R), -bp[1] * D2R), bp[2] * D2R);
         const wq = pose.Waist; if (wq) n = rz(ry(rx(n, -wq[0] * D2R), -wq[1] * D2R), wq[2] * D2R);
@@ -576,7 +744,7 @@
       // Alas: aletean desde su bisagra en la espalda (como en el juego).
       const wA = (9 + 7 * Math.sin(t * 2.3)) * D2R;
       const wing = (v, sd) => { const a = sd * wA, dx = v[0] - sd, dz = v[2] - 2.2; return [sd + dx * Math.cos(a) - dz * Math.sin(a), v[1], 2.2 + dx * Math.sin(a) + dz * Math.cos(a)]; };
-      const view = (v) => { v = [v[0] - (this.focus.cx || 0), v[1] - this.focus.cy, v[2]]; return rx(ry(v, this.yaw), this.pitch); };
+      const view = (v) => { v = [v[0] - (this.focus.cx || 0), v[1] - this.focus.cy, v[2] - (this.focus.cz || 0)]; return rx(ry(v, this.yaw), this.pitch); };
       const viewN = (n, part, seg) => { const p = pose[part]; if (seg && JOINT[part]) { const q = pose[JOINT[part][3]]; if (q) n = rz(ry(rx(n, -q[0] * D2R), -q[1] * D2R), q[2] * D2R); } if (p) n = rz(ry(rx(n, -p[0] * D2R), -p[1] * D2R), p[2] * D2R); const wa = pose.Waist; if (wa && UPPER[part]) n = rz(ry(rx(n, -wa[0] * D2R), -wa[1] * D2R), wa[2] * D2R); const rr = pose.RootR; if (rr && part !== 'World') n = rz(ry(rx(n, -rr[0] * D2R), -rr[1] * D2R), rr[2] * D2R); return rx(ry(n, this.yaw), this.pitch); };
       const NC = new Map(); // normales por parte y cara (iguales para todos los cubos de esa parte en este cuadro)
       for (const b of boxes) {
@@ -723,6 +891,7 @@
     if (back) focus = { cy: 18.5, size: 23 };
     const mini = item.mini || item.bear || (item.cubes || []).some(isMiniMark);
     if (mini) focus = { cx: 3.4, cy: 26.2, size: 15 };
+    if (item.ghost || (item.cubes || []).some(isGhostMark)) focus = { cx: 5.0, cy: 28.2, size: 20 };
     const v = new Viewer(cv, { auto: false, ss: 1.4, yaw: back || cape ? 3.14 + 0.55 : item.view === 'back' ? 3.14 + 0.45 : mini ? 0.62 : 0.55, focus, headOnly: head, mannequin: !(item.slot === 'gloves' || item.slot === 'shoes') });
     if (head) v.pitch = /^halo/.test(item.id) ? 0.42 : 0.26;
     v.set({ items: [item], aura: item.particle ? item.color : null });
