@@ -30,25 +30,25 @@ public class FriendsScreen extends BScreen {
         Draw.background(c, width, height);
         c.fill(0, 0, width, height, 0x66000000);
         int rows = Math.max(1, Math.min(Launcher.FRIENDS.size(), 8)), w = 240, h = 100 + rows * 24, x = (width - w) / 2, y = Math.max(10, (height - h) / 2);
-        Draw.round(c, x, y, w, h, 10, 0xE6121218);
+        Draw.round(c, x, y, w, h, 10, 0xE6121214);
         Draw.logo(c, x + 10, y + 8, 18);
         Draw.textShadow(c, "AMIGOS", x + 34, y + 13, Config.color());
         int ry = y + 34;
         if (Launcher.FRIENDS.isEmpty()) { Draw.textShadow(c, "Aun no tienes amigos agregados.", x + 12, ry + 6, 0xFFA0A0B0); ry += 24; }
         for (int i = 0; i < Math.min(8, Launcher.FRIENDS.size()); i++) {
             Launcher.Friend f = Launcher.FRIENDS.get(i);
-            Draw.round(c, x + 8, ry, w - 40, 20, 6, 0xFF1A1A26);
-            c.fill(x + 14, ry + 8, x + 20, ry + 14, f.online() ? 0xFF2FD072 : 0xFF555B6C);
+            Draw.round(c, x + 8, ry, w - 40, 20, 6, 0xFF1A1A1C);
+            c.fill(x + 14, ry + 8, x + 20, ry + 14, f.online() ? 0xFF2FD072 : 0xFF565658);
             String st = f.online() ? (f.playing() != null ? "jugando " + f.playing() : "en linea") : (Launcher.presence ? "desconectado" : "");
             Draw.textShadow(c, f.name() + (st.isEmpty() ? "" : "  - " + st), x + 26, ry + 6, f.online() ? -1 : 0xFFA0A0B0);
             button(c, mx, my, x + w - 28, ry, 20, 20, "x", 0xFF3A2228, () -> Launcher.request("removeFriend", "name", f.name()));
             ry += 24;
         }
         int by = ry + 6;
-        Draw.round(c, x + 8, by, w - 66, 18, 6, 0xFF0C0C12);
+        Draw.round(c, x + 8, by, w - 66, 18, 6, 0xFF0C0C0E);
         Draw.textShadow(c, input.length() == 0 ? "Nombre de Minecraft" : input + ((ticks / 10) % 2 == 0 ? "_" : ""), x + 14, by + 5, input.length() == 0 ? 0xFF6A6A80 : -1);
         button(c, mx, my, x + w - 54, by, 46, 18, "Anadir", 0xFF2E4A8C, this::add);
-        button(c, mx, my, x + 8, by + 24, w - 16, 18, "Volver", 0xFF2A2A38, this::close);
+        button(c, mx, my, x + 8, by + 24, w - 16, 18, "Volver", 0xFF2A2A2C, this::close);
         if (!Launcher.presence) Draw.center(c, "Estado en linea: configura el servidor en el launcher", width / 2, y + h + 6, 0xFF8A8AA0);
         drawMessage(c, width / 2, y + h + 18);
     }

@@ -680,7 +680,7 @@ if (window.__bootDone) { try { window.extraInit(); } catch (e) { console.error(e
 // Un modpack es como una instancia propia: sus mods, configs, resource packs y shaders para una version.
 // Se elige en "Modpack" (inicio y versiones), se crea / importa / exporta en el boton Modpacks y se pasa como archivo .bnt.
 let packs = [];
-async function loadPacks() { const r = await api.modpacks(); packs = Array.isArray(r) ? r : []; paintPackRow(); return packs; }
+async function loadPacks() { const r = await api.modpacks(); packs = Array.isArray(r) ? r : []; paintPackRow(); if (initVerTabs.show) initVerTabs.show(); return packs; }
 const packFits = p => p && p.version === s.version && p.loader === s.loader;
 function paintPackRow() {
   if (s.modpack && !packFits(packs.find(p => p.id === s.modpack))) { s.modpack = ''; save(); }
@@ -759,7 +759,38 @@ async function importPack(file) {
   document.querySelectorAll('.packDlg:not(.small)').forEach(x => x.close());
 }
 
+// Pestanas de Versiones: "Versiones" (las de Bonth Mod) y "Modpacks" (los tuyos, cada uno con sus mods)
+let verTab = 'ver';
+function initVerTabs() {
+  const main = document.querySelector('#versions .verMain'); if (!main || $('#verTabs')) return;
+  const tabs = el('div', { id: 'verTabs', className: 'segTabs', role: 'tablist' });
+  const grid = el('div', { id: 'packGrid', className: 'packGrid', hidden: true });
+  main.prepend(tabs); main.append(grid);
+  const show = () => {
+    tabs.replaceChildren(...[['ver', t('mp.tabVer'), null], ['packs', t('mp.tabPacks'), packs.length]].map(([id, name, n]) => el('button', { role: 'tab', className: verTab === id ? 'on' : '', onclick: () => { verTab = id; show(); } }, name, n != null ? el('small', { textContent: ' · ' + n }) : '')));
+    const onPacks = verTab === 'packs';
+    main.querySelector('.verBar').hidden = onPacks; $('#verGrid').hidden = onPacks; grid.hidden = !onPacks;
+    if (onPacks) paintPackGrid(grid);
+  };
+  setTimeout(() => { initVerTabs.show = show; show(); }, 0); // despues de que carguen los modpacks
+}
+function paintPackGrid(grid) {
+  const top = el('div', { className: 'packGridTop' },
+    el('button', { className: 'primary', onclick: () => openPacks() }, '+ ', t('mp.newBtn')),
+    el('button', { className: 'soft', onclick: run(() => importPack()) }, '⬇ ', t('mp.import')));
+  const cards = packs.map(p => el('div', { className: 'packTile' + (p.id === s.modpack ? ' on' : '') },
+    el('div', { className: 'packBanner' }, el('span', { className: 'packBig', textContent: (p.name[0] || '?').toUpperCase() }), el('b', { textContent: p.version })),
+    el('div', { className: 'packTileBody' },
+      el('b', { textContent: p.name }), el('small', { className: 'muted', textContent: `${NAMES[p.loader] || p.loader} · ${t('mp.mods', p.mods)}` }),
+      el('div', { className: 'row' },
+        el('button', { className: 'primary grow', onclick: () => { s.version = p.version; s.loader = p.loader; s.modpack = p.id; save(); paint(); if (window.paintVersionsPub) paintVersionsPub(); paintPackRow(); const b = $('#verPlay'); if (b && !b.disabled) b.click(); } }, '▶ ', t('mp.play')),
+        el('button', { className: 'soft', title: t('mp.folder'), onclick: () => api.modpackOpen(p.id) }, icon('folder')),
+        el('button', { className: 'soft', title: t('mp.export'), onclick: run(async () => { const r = await api.modpackExport(p.id); if (r && r.error) throw new Error(r.error); if (r) toast(t('mp.exported')); }) }, '⬆')))));
+  grid.replaceChildren(top, packs.length ? el('div', { className: 'packTiles' }, ...cards) : el('div', { className: 'empty' }, el('p', { className: 'muted', textContent: t('mp.empty') })));
+}
+
 function initPacks() {
+  initVerTabs();
   // solo en Versiones (en el inicio no)
   if (!$('#packRowVer')) { const a = $('#verPlay'); if (a) a.before(el('div', { id: 'packRowVer', className: 'packRow' })); }
   if (!$('#cfg189Row')) { const v = $('#verPlay'); if (v) v.before(el('div', { id: 'cfg189Row', className: 'kv', hidden: true })); }

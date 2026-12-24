@@ -27,15 +27,15 @@ public class EmoteScreen extends BScreen {
             double a = Math.PI * 2 * i / 72;
             c.fill(cx + (int) (Math.cos(a) * (R + 30)), cy + (int) (Math.sin(a) * (R + 30)), cx + (int) (Math.cos(a) * (R + 30)) + 2, cy + (int) (Math.sin(a) * (R + 30)) + 2, 0x33FFFFFF);
         }
-        Draw.round(c, cx - 30, cy - 14, 60, 28, 10, 0xE6121218);
+        Draw.round(c, cx - 30, cy - 14, 60, 28, 10, 0xE6121214);
         if (have == 0) {
             // Sin emotes: tu personaje y un aviso, como en Lunar
-            c.fill(0, 0, width, height, 0xB00B0D12);
+            c.fill(0, 0, width, height, 0xB00C0C0E);
             int s = Math.max(2, Math.min(4, (height - 120) / 40));
-            if (!Skins.figure(c, me, cx - 8 * s, cy - 18 * s - 10, s)) Draw.round(c, cx - 8 * s, cy - 18 * s - 10, 16 * s, 32 * s, 6, 0xFF2A2E40);
+            if (!Skins.figure(c, me, cx - 8 * s, cy - 18 * s - 10, s)) Draw.round(c, cx - 8 * s, cy - 18 * s - 10, 16 * s, 32 * s, 6, 0xFF2D2D2F);
             Draw.center(c, "Todavia no tienes emotes...", cx, cy + 14 * s - 4, -1);
             Draw.center(c, "Elige tus emotes en Bonth Client > Emotes", cx, cy + 14 * s + 10, 0xFF8A8FA3);
-            button(c, mx, my, cx - 40, cy + 14 * s + 26, 80, 18, "Cerrar", 0xFF2A2A38, this::close);
+            button(c, mx, my, cx - 40, cy + 14 * s + 26, 80, 18, "Cerrar", 0xFF2A2A2C, this::close);
             return;
         }
         double dx = mx - cx, dy = my - cy;
@@ -52,8 +52,8 @@ public class EmoteScreen extends BScreen {
             int w = 46, ht = 56;
             float k = 1f; // 8 por pagina: tamano normal
             if (k < 1f) Compat.push(c, ex * (1 - k), ey * (1 - k), k);
-            Draw.round(c, ex - w / 2, ey - ht / 2, w, ht, 9, h ? Draw.alpha(Config.color(), 0xE0) : e == null ? 0x60121218 : 0xD0121218);
-            if (e == null) { Draw.center(c, String.valueOf(base() + i + 1), ex, ey - 4, 0xFF4A4F60); if (k < 1f) Compat.pop(c); continue; }
+            Draw.round(c, ex - w / 2, ey - ht / 2, w, ht, 9, h ? Draw.alpha(Config.color(), 0xE0) : e == null ? 0x60121214 : 0xD0121214);
+            if (e == null) { Draw.center(c, String.valueOf(base() + i + 1), ex, ey - 4, 0xFF4B4B4D); if (k < 1f) Compat.pop(c); continue; }
             boolean ok3d = h ? Skins.drawSheet(c, "sheet-emo-" + e.id(), 4, 3, Skins.emoteFrame(e, (System.currentTimeMillis() % 600000) / 1000.0), ex - 20, ey - 27, 40, 40) : Skins.drawThumb(c, "emo-" + e.id(), ex - 20, ey - 27, 40, 40);
             if (!ok3d && !Skins.drawThumb(c, "emo-" + e.id(), ex - 20, ey - 27, 40, 40) && !Skins.figure(c, me, ex - 8, ey - 22, 1)) Draw.textShadow(c, e.name().substring(0, 1).toUpperCase(), ex - 2, ey - 14, -1);
             String nm = Draw.trim(Tr.t(e.name()), w - 4);
@@ -66,8 +66,8 @@ public class EmoteScreen extends BScreen {
         Draw.center(c, Draw.trim(center, 56), cx, cy - 4, -1);
         if (Closet.MAX > 8) {
             int py = Math.min(cy + R + 34, height - 50);
-            button(c, mx, my, cx - 60, py, 22, 16, "<", page == 1 ? 0xFF2A2E40 : 0x60121218, () -> page = 0);
-            button(c, mx, my, cx + 38, py, 22, 16, ">", page == 0 ? 0xFF2A2E40 : 0x60121218, () -> page = 1);
+            button(c, mx, my, cx - 60, py, 22, 16, "<", page == 1 ? 0xFF2D2D2F : 0x60121214, () -> page = 0);
+            button(c, mx, my, cx + 38, py, 22, 16, ">", page == 0 ? 0xFF2D2D2F : 0x60121214, () -> page = 1);
             Draw.center(c, (Math.min(page, 1) + 1) + " / 2", cx, py + 4, 0xFFB8BCCB);
         }
         button(c, mx, my, cx - 42, height - 28, 84, 18, "Parar emote", 0xFF3A2228, () -> { Emotes.stop(); close(); });

@@ -34,7 +34,7 @@ public class ChatCopyScreen extends PanelScreen {
             if (y + ROW < TOP || y > BOTTOM) continue;
             final String s = all.get(i);
             boolean hover = Draw.in(mx, my, 12, y, PW - 24, ROW - 2) && my >= TOP && my < BOTTOM;
-            Draw.round(12, y, PW - 24, ROW - 2, 4, hover ? 0xFF262A3A : 0xFF1A1D2A);
+            Draw.round(12, y, PW - 24, ROW - 2, 4, hover ? 0xFF29292B : 0xFF1C1C1E);
             Draw.textShadow(Draw.trim(s, PW - 40), 18, y + 3, 0xFFD6D9E6);
             clipHit(12, y, PW - 24, ROW - 2, TOP, BOTTOM, () -> { GuiScreen.setClipboardString(s); say("Mensaje copiado"); });
         }

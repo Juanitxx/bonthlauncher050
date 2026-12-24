@@ -36,7 +36,7 @@ public class WaypointScreen extends PanelScreen {
             final int fd = d;
             String lab = Tr.t(DIMS[d]) + " (" + countDim(d) + ")";
             int bw = Draw.width(lab) + 16;
-            button(c, mx, my, chipX, 58, bw, 18, lab, dimFilter == d ? Draw.alpha(Config.color(), 0xE0) : 0xFF23273A, () -> { dimFilter = fd; scroll = 0; });
+            button(c, mx, my, chipX, 58, bw, 18, lab, dimFilter == d ? Draw.alpha(Config.color(), 0xE0) : 0xFF262628, () -> { dimFilter = fd; scroll = 0; });
             chipX += bw + 5;
         }
         int top = 84, rowH = 26, content = shownCount() * rowH;
@@ -49,7 +49,7 @@ public class WaypointScreen extends PanelScreen {
             if (!dimOk(w)) continue;
             int y = top + (row++) * rowH - scroll;
             if (y + rowH < top || y > BOTTOM) continue;
-            Draw.round(c, 12, y, PW - 24, 22, 6, 0xFF1A1D2A);
+            Draw.round(c, 12, y, PW - 24, 22, 6, 0xFF1C1C1E);
             Draw.round(c, 18, y + 5, 12, 12, 3, Config.pick(w.color));
             Draw.textShadow(c, client.textRenderer.trimToWidth(w.name, 130), 38, y + 7, -1);
             Draw.textShadow(c, w.x + " " + w.y + " " + w.z, 176, y + 7, 0xFFA8ACC0);
@@ -62,7 +62,7 @@ public class WaypointScreen extends PanelScreen {
                 int ey = y + 3;
                 button(c, mx, my, PW - 118, ey, 30, 16, w.enabled ? "ON" : "OFF", w.enabled ? 0xFF2BAA5E : 0xFFC0394D, () -> w.enabled = !w.enabled);
                 final int idx = i;
-                button(c, mx, my, PW - 84, ey, 40, 16, "EDITAR", 0xFF2C3148, () -> openModal(idx));
+                button(c, mx, my, PW - 84, ey, 40, 16, "EDITAR", 0xFF303032, () -> openModal(idx));
                 button(c, mx, my, PW - 40, ey, 20, 16, "x", 0xFF4A2630, () -> Config.data.waypoints.remove(w));
             }
         }
@@ -97,7 +97,7 @@ public class WaypointScreen extends PanelScreen {
         c.fill(0, 0, PW, PH, 0xA0000000);
         hits.add(new Hit(0, 0, PW, PH, () -> { })); // tapa la lista de atras
         int x = 90, y = 28, w = 360, h = 244;
-        Draw.round(c, x, y, w, h, 9, 0xFF161922);
+        Draw.round(c, x, y, w, h, 9, 0xFF18181A);
         Draw.textShadow(c, editIndex >= 0 ? "Editar waypoint" : "Crear waypoint", x + 14, y + 12, -1);
         button(c, mx, my, x + w - 30, y + 8, 22, 16, "X", 0xFF4A2630, () -> modal = false);
         label(c, "Nombre", x + 14, y + 34);
@@ -105,7 +105,7 @@ public class WaypointScreen extends PanelScreen {
         label(c, "Coordenadas", x + 14, y + 72);
         String[] ax = {"X", "Y", "Z"};
         for (int i = 0; i < 3; i++) { Draw.textShadow(c, ax[i], x + 14 + i * 90, y + 88, 0xFF8A8FA3); field(c, i + 1, x + 24 + i * 90, y + 84, 70); }
-        button(c, mx, my, x + w - 124, y + 68, 110, 14, "Poner mi posicion", 0xFF2C3148, this::setCurrent);
+        button(c, mx, my, x + w - 124, y + 68, 110, 14, "Poner mi posicion", 0xFF303032, this::setCurrent);
         Draw.textShadow(c, "Dimension: " + (dim.isEmpty() ? "?" : dim.replace("minecraft:", "")), x + 14, y + 110, 0xFF6A6F80);
         label(c, "Color", x + 14, y + 128);
         for (int i = 0; i < Config.COLORS.length; i++) {
@@ -125,7 +125,7 @@ public class WaypointScreen extends PanelScreen {
         }
         toggle(c, "Mostrar distancia", x + 14, y + 168, showDist, () -> showDist = !showDist);
         toggle(c, "Haz de luz", x + 190, y + 168, beam, () -> beam = !beam);
-        button(c, mx, my, x + w - 190, y + h - 30, 84, 20, "CANCELAR", 0xFF2C3148, () -> modal = false);
+        button(c, mx, my, x + w - 190, y + h - 30, 84, 20, "CANCELAR", 0xFF303032, () -> modal = false);
         button(c, mx, my, x + w - 98, y + h - 30, 84, 20, editIndex >= 0 ? "GUARDAR" : "CREAR", 0xFF2BAA5E, this::save);
     }
 
@@ -138,7 +138,7 @@ public class WaypointScreen extends PanelScreen {
 
     private void field(DrawContext c, int i, int x, int y, int w) {
         boolean f = focus == i;
-        Draw.round(c, x, y, w, 16, 5, f ? 0xFF1F2334 : 0xFF0E1018);
+        Draw.round(c, x, y, w, 16, 5, f ? 0xFF222224 : 0xFF0F0F11);
         if (f) Draw.border(c, x, y, w, 16, Config.color());
         String t = fields[i] + (f && System.currentTimeMillis() / 500 % 2 == 0 ? "_" : "");
         Draw.textShadow(c, client.textRenderer.trimToWidth(t, w - 8), x + 5, y + 4, -1);

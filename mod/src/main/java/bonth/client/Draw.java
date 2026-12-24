@@ -102,7 +102,7 @@ public class Draw {
 
     /** Fondo de Bonth a pantalla completa (recorta para cubrir sin deformar). */
     public static void background(DrawContext c, int w, int h) {
-        c.fill(0, 0, w, h, 0xFF0B0D12); // base oscura: si la imagen no carga igual queda el fondo de Bonth
+        c.fill(0, 0, w, h, 0xFF0C0C0E); // base oscura: si la imagen no carga igual queda el fondo de Bonth
         float ar = w / (float) h;
         int rw = 1280, rh = 720;
         float u = 0, v = 0;

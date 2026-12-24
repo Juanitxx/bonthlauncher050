@@ -141,7 +141,7 @@ public class Hud {
             int w = 32 + Draw.width(name) + 8, h = 30;
             if (bg) panel(c, m, w, h, 4);
             if (icon != null) Compat.tex(c, icon.id(), 3, 3, 24, 24, 0f, 0f, icon.w(), icon.h(), icon.w(), icon.h());
-            else { Draw.round(c, 3, 3, 24, 24, 3, 0xFF2A2E40); Draw.text(c, "?", 12, 11, 0xFFA8ACC0); }
+            else { Draw.round(c, 3, 3, 24, 24, 3, 0xFF2D2D2F); Draw.text(c, "?", 12, 11, 0xFFA8ACC0); }
             Draw.text(c, name, 32, 11, col);
             return new int[]{w, h};
         }
@@ -283,7 +283,7 @@ public class Hud {
         for (int i = 0; i < rows.size(); i++) {
             String[] r = rows.get(i);
             int y = i * rowH;
-            if (bg) { Draw.round(c, 0, y, w, rowH - 3, 5, 0x90101018); c.fill(0, y + 5, 2, y + rowH - 8, Config.color()); }
+            if (bg) { Draw.round(c, 0, y, w, rowH - 3, 5, 0x90101012); c.fill(0, y + 5, 2, y + rowH - 8, Config.color()); }
             Identifier id = EFFECT_TEX.computeIfAbsent(r[0], k -> {
                 int i2 = k.indexOf(':');
                 return Identifier.tryParse(k.substring(0, i2) + ":textures/mob_effect/" + k.substring(i2 + 1) + ".png");
@@ -351,7 +351,7 @@ public class Hud {
         for (int i = 0; i < rows.size(); i++) {
             Object[] r = rows.get(i);
             int y = i * rowH;
-            if (bg) { Draw.round(c, 0, y, w, rowH - 2, 4, 0x90101018); c.fill(0, y + 4, 2, y + rowH - 6, Config.color()); }
+            if (bg) { Draw.round(c, 0, y, w, rowH - 2, 4, 0x90101012); c.fill(0, y + 4, 2, y + rowH - 6, Config.color()); }
             c.drawItem((ItemStack) r[0], 5, y + 1);
             Draw.text(c, (String) r[1], 26, y + 6, (Integer) r[2]);
         }
@@ -396,7 +396,7 @@ public class Hud {
 
     private static void key(DrawContext c, KeyBinding k, String label, int x, int y, int w, boolean bg) {
         boolean down = k.isPressed();
-        if (bg || down) Draw.round(c, x, y, w, 20, 4, down ? Config.color() : 0x90101018);
+        if (bg || down) Draw.round(c, x, y, w, 20, 4, down ? Config.color() : 0x90101012);
         int tw = MinecraftClient.getInstance().textRenderer.getWidth(label);
         Draw.text(c, label, x + (w - tw) / 2, y + 6, down && Config.color() == -1 ? 0xFF000000 : -1);
     }

@@ -54,7 +54,7 @@ public class Config {
         public State(boolean enabled, int x, int y) { this.enabled = enabled; this.x = x; this.y = y; }
     }
 
-    public static final int[] COLORS = {0xFFE0261B, 0xFF8B5CF6, 0xFF3B82F6, 0xFF10B981, 0xFFF43F5E, 0xFFF59E0B, 0xFFEC4899, 0xFFFFFFFF};
+    public static final int[] COLORS = {0xFFE5262F, 0xFF8B5CF6, 0xFF3B82F6, 0xFF10B981, 0xFFF43F5E, 0xFFF59E0B, 0xFFEC4899, 0xFFFFFFFF};
 
     public static int color() { return pick(data.accent); }
 

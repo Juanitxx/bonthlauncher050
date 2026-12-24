@@ -31,13 +31,13 @@ public class CrosshairEditorScreen extends PanelScreen {
         for (int i = 0; i < Crosshair.PATTERNS.length; i++) {
             final int k = i; int y = 48 + i * 27;
             boolean hov = Draw.in(mx, my, 10, y, 166, 24);
-            Draw.round(10, y, 166, 24, 5, hov ? 0xFF2A2F44 : 0xFF1A1D2A);
+            Draw.round(10, y, 166, 24, 5, hov ? 0xFF2E2E30 : 0xFF1C1C1E);
             Crosshair.drawGrid(24, y + 12, Crosshair.pattern(i), 1, col, false);
             Draw.textShadow(Crosshair.PATTERNS[i], 42, y + 8, 0xFFD0D3E0);
             hits.add(new Hit(10, y, 166, 24, () -> { remember(); grid = Crosshair.pattern(k); }));
         }
         int gw = Crosshair.G * CELL;
-        Draw.round(GX - 4, GY - 4, gw + 8, gw + 8, 6, 0xFF0B0C12);
+        Draw.round(GX - 4, GY - 4, gw + 8, gw + 8, 6, 0xFF0B0B0D);
         if (preview) {
             for (int gx = 0; gx < gw; gx += 10) for (int gy = 0; gy < gw; gy += 10) Draw.fill(GX + gx, GY + gy, GX + Math.min(gx + 10, gw), GY + Math.min(gy + 10, gw), ((gx + gy) / 10) % 2 == 0 ? 0xFF3A6B3A : 0xFF6A8FBF);
             Crosshair.drawGrid(GX + gw / 2, GY + gw / 2, grid, Math.max(1, cur.thick), (Math.max(10, Math.min(100, cur.alpha)) * 255 / 100) << 24 | (cur.color & 0xFFFFFF), cur.outline);
@@ -46,24 +46,24 @@ public class CrosshairEditorScreen extends PanelScreen {
             for (int i = 0; i < Crosshair.G * Crosshair.G; i++) {
                 int x = GX + (i % Crosshair.G) * CELL, y = GY + (i / Crosshair.G) * CELL;
                 boolean mid = i == (Crosshair.G * Crosshair.G) / 2;
-                Draw.fill(x, y, x + CELL - 1, y + CELL - 1, grid[i] ? col : mid ? 0xFF2A2E3E : 0xFF1A1D28);
+                Draw.fill(x, y, x + CELL - 1, y + CELL - 1, grid[i] ? col : mid ? 0xFF2D2D2F : 0xFF1C1C1E);
             }
             Draw.center("Clic izquierdo pinta, derecho borra", GX + gw / 2, GY + gw + 8, 0xFF8A8FA3);
         }
         int hx = GX + gw + 14, hw = PW - hx - 10;
-        Draw.round(hx, 40, hw, 92, 6, 0xFF161922);
+        Draw.round(hx, 40, hw, 92, 6, 0xFF18181A);
         Draw.center("AYUDA", hx + hw / 2, 46, -1);
         String[][] help = {{"MOUSE1", "Pintar"}, {"MOUSE2", "Borrar"}, {"SUPR", "Limpiar"}, {"TAB", "Vista previa"}, {"CTRL+Z", "Deshacer"}};
         for (int i = 0; i < help.length; i++) {
             int y = 60 + i * 14;
             Draw.round(hx + 6, y - 2, 46, 12, 3, 0xFFD8DAE2);
-            Draw.font().drawString(help[i][0], hx + 29 - Draw.font().getStringWidth(help[i][0]) / 2, y, 0xFF16181F);
+            Draw.font().drawString(help[i][0], hx + 29 - Draw.font().getStringWidth(help[i][0]) / 2, y, 0xFF171719);
             Draw.textShadow(help[i][1], hx + 58, y, 0xFFC8CCDC);
         }
         button(mx, my, hx, 140, hw, 18, "Usar esta mira", Draw.alpha(Config.color(), 0xE0), () -> use());
-        button(mx, my, hx, 162, hw, 18, "Limpiar", 0xFF2C3148, () -> { remember(); grid = new boolean[Crosshair.G * Crosshair.G]; });
-        button(mx, my, hx, 184, hw, 18, "Invertir", 0xFF2C3148, () -> { remember(); for (int i = 0; i < grid.length; i++) grid[i] = !grid[i]; });
-        button(mx, my, hx, 206, hw, 18, preview ? "Editar" : "Vista previa", 0xFF2C3148, () -> preview = !preview);
+        button(mx, my, hx, 162, hw, 18, "Limpiar", 0xFF303032, () -> { remember(); grid = new boolean[Crosshair.G * Crosshair.G]; });
+        button(mx, my, hx, 184, hw, 18, "Invertir", 0xFF303032, () -> { remember(); for (int i = 0; i < grid.length; i++) grid[i] = !grid[i]; });
+        button(mx, my, hx, 206, hw, 18, preview ? "Editar" : "Vista previa", 0xFF303032, () -> preview = !preview);
         Draw.textShadow("Color, grosor y contorno:", hx, 232, 0xFF8A8FA3);
         Draw.textShadow("en las opciones de Crosshair", hx, 242, 0xFF8A8FA3);
         end();

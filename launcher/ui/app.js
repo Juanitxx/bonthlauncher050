@@ -19,7 +19,7 @@ const ICONS = {
 };
 const icon = n => { const sp = document.createElement('span'); sp.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[n]}</svg>`; return sp.firstChild; };
 const TABS = [['launchpad', 'home'], ['versions', 'gamepad'], ['mods', 'puzzle'], ['store', 'bag'], ['cosmetics', 'gift'], ['emotes', 'run'], ['chats', 'chat'], ['skins', 'shirt'], ['gap'], ['settings', 'settings']];
-const DEFAULTS = { coins: 0, unlocked: { items: [], emotes: [] }, version: '1.21.1', loader: 'fabric', ram: 4, equipped: {}, emotes: [], profiles: [], accent: '#e0261b', perfMods: true, volume: 0.5, ambient: false, loadMusic: false, gameMusic: true, gameVolume: 0.5, snow: true, emoteSound: true, emoteVolume: 0.8 };
+const DEFAULTS = { coins: 0, unlocked: { items: [], emotes: [] }, version: '1.21.1', loader: 'fabric', ram: 4, equipped: {}, emotes: [], profiles: [], accent: '#e5262f', perfMods: true, volume: 0.5, ambient: false, loadMusic: false, gameMusic: true, gameVolume: 0.5, snow: true, emoteSound: true, emoteVolume: 0.8 };
 const ACCENTS = ['#e0261b', '#2fd072', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#22d3ee'];
 
 let s, all = [], bonthVersion = '1.21.1', logged = false, acc = { active: null, list: [] }, closet = null, slot = 'hat', modTab = 'explore', loaderFilter = 'all', ramGb = 8;
@@ -765,7 +765,7 @@ function plusShowcase(small) {
   const ex = (shop && shop.plus && Array.isArray(shop.plus.exclusive)) ? shop.plus.exclusive : [];
   const list = ex.map(id => {
     const it = (shop.catalog || []).find(i => i.id === id);
-    if (it) return { name: TN(it.name, it.tr), kind: t('plus.showItem'), items: [it], back: it.slot === 'cape' || it.slot === 'back', head: it.slot === 'hat' || it.slot === 'face' };
+    if (it) return { name: TN(it.name, it.tr), kind: t('plus.showItem'), items: [it], back: it.slot === 'cape' || it.slot === 'back', behind: it.view === 'back', head: it.slot === 'hat' || it.slot === 'face' };
     const e = (shop.emoteCatalog || []).find(x => x.id === id);
     if (e) return { name: TN(e.name, e.tr), kind: t('plus.showEmote'), items: e.prop ? [{ cubes: e.prop }] : [], emote: e };
     return null;
@@ -781,7 +781,7 @@ function plusShowcase(small) {
     i = (i + 1) % list.length;
     const o = list[i];
     v.set({ items: o.items, aura: null, emote: o.emote || null });
-    v.yaw = o.back ? 3.64 : 0.5; v.focus = o.head ? { cy: 27, size: 24 } : { cy: 16, size: small ? 40 : 44 }; // lo de la cabeza se ve de cerca
+    v.yaw = o.behind ? Math.PI - 0.2 : o.back ? 3.64 : 0.5; v.focus = o.head ? { cy: 27, size: 24 } : { cy: 16, size: small ? 40 : 44 }; // lo de la cabeza se ve de cerca
     name.textContent = o.name; kind.textContent = o.kind;
     [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
     box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap');
@@ -966,6 +966,7 @@ function applyAccent() {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), root = document.documentElement.style;
   root.setProperty('--a', hex); root.setProperty('--a2', `rgb(${Math.round(r * .7)},${Math.round(g * .7)},${Math.round(b * .7)})`);
   root.setProperty('--ag', `rgba(${r},${g},${b},.55)`);
+  root.setProperty('--tint', `rgba(${r},${g},${b},.14)`); // fondo del boton activo del menu y pestañas
   root.setProperty('--a-soft', `rgba(${r},${g},${b},.16)`); root.setProperty('--a-line', `rgba(${r},${g},${b},.42)`); root.setProperty('--a-deep', `rgba(${r},${g},${b},.26)`);
   window.ACCENT_RGB = [r, g, b];
 }

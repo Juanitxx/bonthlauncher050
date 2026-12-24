@@ -137,7 +137,7 @@ public final class Draw {
     public static final ResourceLocation BG = new ResourceLocation("bonthclient", "textures/gui/background.png");
     /** Fondo de Bonth (la misma imagen de las otras versiones), recortado para llenar la pantalla. */
     public static void background(int w, int h) {
-        fill(0, 0, w, h, 0xFF0B0D12);
+        fill(0, 0, w, h, 0xFF0C0C0E);
         float ar = w / (float) h;
         int rw = 1280, rh = 720;
         float u = 0, v = 0;

@@ -55,7 +55,7 @@ public final class Notify {
         int w = Math.max(Draw.width(t.title), Draw.width(text)) + 16, h = text.isEmpty() ? 16 : 26;
         int slide = age < 200 ? (int) ((200 - age) / 200.0 * (w + 8)) : age > 4700 ? (int) ((age - 4700) / 300.0 * (w + 8)) : 0;
         int x = W - w - 6 + slide, y = H - h - 6;
-        Draw.round(x, y, w, h, 5, 0xE0101016);
+        Draw.round(x, y, w, h, 5, 0xE0101012);
         Draw.fill(x, y + 4, x + 2, y + h - 4, Config.color());
         Draw.textShadow(t.title, x + 8, y + 4, -1);
         if (!text.isEmpty()) Draw.textShadow(text, x + 8, y + 14, 0xFFB0B4C4);

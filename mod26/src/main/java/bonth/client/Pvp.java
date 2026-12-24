@@ -172,7 +172,10 @@ public final class Pvp {
         return String.valueOf(id);
     }
     /** true si es el sonido de golpe de Minecraft (ataque, o el quejido del que acabas de golpear) y hay que callarlo. */
+    /** Mientras suena tu propio Hit Sound no se calla nada (el "Critico" es el mismo sonido de golpe critico de Minecraft y se callaba solo). */
+    private static boolean ownHit;
     public static boolean muteHit(String id, double x, double y, double z) {
+        if (ownHit) return false;
         if (id == null || !Module.HITSOUND.on() || System.currentTimeMillis() - hitAt > 450) return false; // solo justo despues de TU golpe
         // tu golpe suena donde estas tu; el de otro jugador que te pega suena donde esta el (eso si se escucha)
         if (id.contains("player.attack")) { double ax = x - mx, ay = y - my, az = z - mz; return ax * ax + ay * ay + az * az < 1.6 * 1.6; }
@@ -210,7 +213,8 @@ public final class Pvp {
             if (Module.HITSOUND.on()) {
                 int k = (int) Module.HITSOUND.num("sound");
                 SoundEvent s = k == 1 ? SoundEvents.EXPERIENCE_ORB_PICKUP : k == 2 ? SoundEvents.PLAYER_ATTACK_CRIT : SoundEvents.ARROW_HIT_PLAYER;
-                mc.player.playSound(s, (float) (Module.HITSOUND.num("vol") / 100.0), 1f);
+                ownHit = true;
+                try { mc.player.playSound(s, (float) (Module.HITSOUND.num("vol") / 100.0), 1f); } finally { ownHit = false; }
             }
         } catch (Throwable t) { }
     }

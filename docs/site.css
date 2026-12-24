@@ -477,3 +477,8 @@ footer.foot a.brand{display:flex;padding:0}
 .skinTry .ico{width:18px;height:18px;color:#7fb0ff}
 .skinTry:hover{border-color:#7fb0ff;background:rgba(30,50,90,.75)}
 .skinTry.on{background:#3f74d6;border-color:#7fb0ff;color:#fff}.skinTry.on .ico{color:#fff}
+
+/* ===================== Tema Bonth: negro y rojo (rediseño) ===================== */
+:root{--a:#e5262f;--a2:#ff4d55;--bg:#0a0a0c;--p:#111114;--p2:#17171b;--p3:#1e1e23;--line:#23232a;--t:#f2f2f4;--m:#a1a1aa;--r:12px}
+body:before{background:radial-gradient(60% 60% at 70% 0,rgba(229,38,47,.22),transparent 70%)}
+.top{background:#08080a;backdrop-filter:none;border-bottom:1px solid #1c1c21}

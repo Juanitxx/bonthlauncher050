@@ -73,19 +73,19 @@ public class EmoteSlotsScreen extends PanelScreen {
             boolean hover = free && Draw.in(mx, my, cx, Math.max(cy, gTop), CARD_W, CARD_H) && my < BOTTOM && my >= gTop;
             if (hover) nowHover = e.id;
             if (at >= 0 || hover) Draw.round(cx - 1, cy - 1, CARD_W + 2, CARD_H + 2, 9, at >= 0 ? accent | 0xFF000000 : 0x40FFFFFF);
-            Draw.round(cx, cy, CARD_W, CARD_H, 8, at >= 0 ? 0xFF1C2638 : hover ? 0xFF232839 : 0xFF181C29);
+            Draw.round(cx, cy, CARD_W, CARD_H, 8, at >= 0 ? 0xFF232325 : hover ? 0xFF262628 : 0xFF1B1B1D);
             double t = hover && e.id.equals(hoverId) ? (System.currentTimeMillis() - hoverSince) / 1000.0 : 0;
             boolean shown = hover && Skins.drawSheet("sheet-emo-" + e.id, 4, 3, Skins.emoteFrame(e.anim, t), cx + 4, cy + 4, CARD_W - 8, 76);
             if (!shown && !Skins.drawThumb("emo-" + e.id, cx + 4, cy + 4, CARD_W - 8, 76)) Icons.dance(cx + CARD_W / 2 - 12, cy + 28, 24, accent);
-            if (at >= 0) { Draw.round(cx + 5, cy + 5, 13, 13, 6, accent); Draw.textShadow(String.valueOf(at + 1), cx + 9, cy + 8, 0xFF10131C); }
+            if (at >= 0) { Draw.round(cx + 5, cy + 5, 13, 13, 6, accent); Draw.textShadow(String.valueOf(at + 1), cx + 9, cy + 8, 0xFF121214); }
             if (e.locked) {
-                Draw.round(cx + 2, cy + 2, CARD_W - 4, CARD_H - 4, 7, 0x99090B12);
+                Draw.round(cx + 2, cy + 2, CARD_W - 4, CARD_H - 4, 7, 0x990A0A0C);
                 Draw.round(cx + CARD_W / 2 - 7, cy + 34, 14, 11, 3, 0xFFE0B84A);
                 Draw.border(cx + CARD_W / 2 - 4, cy + 28, 8, 8, 0xFFE0B84A);
             }
             String nm = Draw.trim(e.name, CARD_W - 8);
             Draw.textShadow(nm, cx + (CARD_W - Draw.width(nm)) / 2, cy + 86, e.locked ? 0xFF8A8FA3 : -1);
-            String bd = e.locked ? Tr.t("Exclusivos") : Tr.t(catName(e.cat));
+            String bd = e.locked ? Tr.t("Bloqueado") : "gratis".equals(e.cat) ? Tr.t(catName(e.cat)) : ""; // solo los gratis dicen "Gratis"
             Draw.textShadow(bd, cx + (CARD_W - Draw.width(bd)) / 2, cy + 95, e.locked ? 0xFFE8B84A : 0xFF6A6F85);
             cardIds.add(e.id);
             cardRects.add(new int[]{cx, Math.max(cy, gTop), CARD_W, Math.min(cy + CARD_H, BOTTOM) - Math.max(cy, gTop)});
@@ -95,7 +95,7 @@ public class EmoteSlotsScreen extends PanelScreen {
         scrollBar(GX + COLS * (CARD_W + GAP) - 2, gTop, BOTTOM, content);
 
         // Rueda
-        Draw.round(RX, TOP - 8, RW, BOTTOM - TOP + 8, 8, 0xFF14161F);
+        Draw.round(RX, TOP - 8, RW, BOTTOM - TOP + 8, 8, 0xFF151517);
         Draw.center(Closet.MAX > 8 ? Tr.t("TU RUEDA") + "  " + (Math.min(page, 1) + 1) + "/2" : "TU RUEDA", RX + RW / 2, TOP - 3, 0xFFE6E8F0);
         if (page > 0 && Closet.MAX <= 8) page = 0;
         SLOT_H = 52;
@@ -107,7 +107,7 @@ public class EmoteSlotsScreen extends PanelScreen {
             if (dragging && (l && page == 1 || r && page == 0)) page = 1 - page;
             pageBtn(RX + 6, py, "<", page == 1, l, accent, () -> page = 0);
             pageBtn(RX + RW - 32, py, ">", page == 0, r, accent, () -> page = 1);
-            for (int k = 0; k < 2; k++) Draw.round(RX + RW / 2 - 7 + k * 9, py + 5, 5, 5, 2, k == page ? accent | 0xFF000000 : 0xFF3A3F52);
+            for (int k = 0; k < 2; k++) Draw.round(RX + RW / 2 - 7 + k * 9, py + 5, 5, 5, 2, k == page ? accent | 0xFF000000 : 0xFF3D3D3F);
         }
         int over = dragging ? slotAt(mx, my) : -1;
         for (int i = first(); i < first() + shown(); i++) {
@@ -115,7 +115,7 @@ public class EmoteSlotsScreen extends PanelScreen {
             String id = Closet.SLOTS8[i];
             boolean on = i == sel, hv = Draw.in(mx, my, sx, sy, SLOT_W, SLOT_H) && free;
             boolean lifted = dragging && pressMode == 2 && pressSlot == i;
-            Draw.round(sx, sy, SLOT_W, SLOT_H, 7, i == over ? Draw.alpha(accent, 0x55) : on ? 0xFF2A3A5C : hv ? 0xFF222637 : 0xFF1A1E2D);
+            Draw.round(sx, sy, SLOT_W, SLOT_H, 7, i == over ? Draw.alpha(accent, 0x55) : on ? 0xFF363638 : hv ? 0xFF252527 : 0xFF1D1D1F);
             if (on || i == over) Draw.border(sx, sy, SLOT_W, SLOT_H, accent);
             if (!compact) Draw.textShadow(String.valueOf(i + 1), sx + 4, sy + 4, 0xFF6A6F80);
             if (compact) {
@@ -123,7 +123,7 @@ public class EmoteSlotsScreen extends PanelScreen {
                     Closet.Emo e = Closet.emote(id);
                     if (!Skins.drawThumb("emo-" + id, sx + 2, sy + 2, 22, 22)) Icons.dance(sx + 5, sy + 5, 16, accent);
                     Draw.textShadow(Draw.trim(e == null ? id : e.name, SLOT_W - 28), sx + 26, sy + 9, -1);
-                } else if (id.isEmpty()) Draw.textShadow(String.valueOf(i + 1), sx + SLOT_W / 2 - 3, sy + 9, 0xFF3A3F52);
+                } else if (id.isEmpty()) Draw.textShadow(String.valueOf(i + 1), sx + SLOT_W / 2 - 3, sy + 9, 0xFF3D3D3F);
                 continue;
             }
             if (!id.isEmpty() && !lifted) {
@@ -131,11 +131,11 @@ public class EmoteSlotsScreen extends PanelScreen {
                 if (!Skins.drawThumb("emo-" + id, sx + 11, sy + 3, 34, 34)) Icons.dance(sx + 17, sy + 8, 22, accent);
                 String tt = Draw.trim(e == null ? id : e.name, SLOT_W - 4);
                 Draw.textShadow(tt, sx + (SLOT_W - Draw.width(tt)) / 2, sy + 40, -1);
-            } else if (id.isEmpty()) Icons.dance(sx + SLOT_W / 2 - 9, sy + 14, 18, 0xFF3A3F52);
+            } else if (id.isEmpty()) Icons.dance(sx + SLOT_W / 2 - 9, sy + 14, 18, 0xFF3D3D3F);
         }
         if (!big.isEmpty()) bigPreview();
         if (dragging && !pressId.isEmpty()) {
-            Draw.round(mx - 24, my - 24, 48, 48, 8, 0xCC262B3F);
+            Draw.round(mx - 24, my - 24, 48, 48, 8, 0xCC2A2A2C);
             Draw.border(mx - 24, my - 24, 48, 48, accent);
             if (!Skins.drawThumb("emo-" + pressId, mx - 22, my - 22, 44, 44)) Icons.dance(mx - 12, my - 12, 24, accent);
         }
@@ -145,15 +145,15 @@ public class EmoteSlotsScreen extends PanelScreen {
     private String catName(String id) { for (Closet.Cat k : Closet.EMOTE_CATS) if (k.id.equals(id)) return k.name; return id; }
 
     private void pageBtn(int x, int y, String lbl, boolean on, boolean hv, int accent, Runnable a) {
-        Draw.round(x, y, 26, 14, 5, on ? (hv ? Draw.alpha(accent, 0xC0) : 0xFF262B3F) : 0xFF1A1D2A);
-        Draw.center(lbl, x + 13, y + 3, on ? -1 : 0xFF4A4F66);
+        Draw.round(x, y, 26, 14, 5, on ? (hv ? Draw.alpha(accent, 0xC0) : 0xFF2A2A2C) : 0xFF1C1C1E);
+        Draw.center(lbl, x + 13, y + 3, on ? -1 : 0xFF4C4C4E);
         if (on) hits.add(new Hit(x, y, 26, 14, a));
     }
 
     private void category(String name, final String id, int n, int y, int accent) {
         boolean on = cat.equals(id), hv = Draw.in(mx, my, LX, y, LW, 15);
         if (on) Draw.round(LX, y, LW, 15, 6, Draw.alpha(accent, 0x55));
-        else if (hv) Draw.round(LX, y, LW, 15, 6, 0xFF1D2130);
+        else if (hv) Draw.round(LX, y, LW, 15, 6, 0xFF202022);
         if (on) Draw.fill(LX + 1, y + 3, LX + 3, y + 12, accent);
         Draw.textShadow(Draw.trim(name, LW - 30), LX + 8, y + 4, on ? -1 : 0xFFB4B9CE);
         String cnt = String.valueOf(n);
@@ -167,7 +167,7 @@ public class EmoteSlotsScreen extends PanelScreen {
         Draw.fill(0, 0, PW, PH, 0xB0000000);
         hits.add(new Hit(0, 0, PW, PH, () -> big = ""));
         int w = 240, h = 250, x = (PW - w) / 2, y = 28;
-        Draw.round(x, y, w, h, 9, 0xFF161922);
+        Draw.round(x, y, w, h, 9, 0xFF18181A);
         hits.add(new Hit(x, y, w, h, () -> { }));
         Draw.center(e.name, PW / 2, y + 12, -1);
         double t = (System.currentTimeMillis() - bigSince) / 1000.0;
@@ -175,7 +175,7 @@ public class EmoteSlotsScreen extends PanelScreen {
             && !Skins.drawThumb("emo-" + e.id, x + 10, y + 24, w - 20, 190)) Icons.dance(PW / 2 - 24, y + 80, 48, Config.color());
         int at = slotOf(e.id);
         if (!e.locked) button(mx, my, x + 14, y + h - 32, 100, 20, at >= 0 ? "QUITAR" : "EQUIPAR", at >= 0 ? 0xFFC0394D : 0xFF2BAA5E, () -> { toggle(e); big = ""; });
-        button(mx, my, x + w - 114, y + h - 32, 100, 20, "Cerrar", 0xFF2C3148, () -> big = "");
+        button(mx, my, x + w - 114, y + h - 32, 100, 20, "Cerrar", 0xFF303032, () -> big = "");
     }
 
     private void toggle(Closet.Emo e) {

@@ -86,7 +86,7 @@ public final class Hud {
     private static void key(KeyBinding k, String label, int x, int y, int w, boolean bg) {
         boolean down = k.isKeyDown();
         if (down) Draw.round(x, y, w, 22, 4, Draw.alpha(Config.color(), 0xD0));
-        else if (bg) Draw.round(x, y, w, 22, 4, 0x8C101018);
+        else if (bg) Draw.round(x, y, w, 22, 4, 0x8C101012);
         if (!label.isEmpty()) Draw.text(label, x + (w - Draw.width(label)) / 2, y + 7, down ? 0xFF000000 | 0xFFFFFF : 0xFFFFFFFF);
     }
 
@@ -153,7 +153,7 @@ public final class Hud {
                     e.bindTexturePackIcon(mc.getTextureManager());
                     Gui.drawModalRectWithCustomSizedTexture(3, 3, 0, 0, 24, 24, 24, 24);
                 } catch (Throwable ignored) { }
-            } else { Draw.round(3, 3, 24, 24, 3, 0xFF2A2E40); Draw.text("?", 12, 11, 0xFFA8ACC0); }
+            } else { Draw.round(3, 3, 24, 24, 3, 0xFF2D2D2F); Draw.text("?", 12, 11, 0xFFA8ACC0); }
             Draw.text(name, 32, 11, col);
             return new int[]{w, h};
         }
@@ -294,7 +294,7 @@ public final class Hud {
         for (int i = 0; i < rows.size(); i++) {
             Object[] r = rows.get(i);
             int y = i * rowH;
-            if (bg) { Draw.round(0, y, w, rowH - 3, 5, 0x90101018); Draw.fill(0, y + 5, 2, y + rowH - 8, Config.color()); }
+            if (bg) { Draw.round(0, y, w, rowH - 3, 5, 0x90101012); Draw.fill(0, y + 5, 2, y + rowH - 8, Config.color()); }
             int idx = (Integer) r[0];
             if (idx >= 0) {
                 GlStateManager.color(1f, 1f, 1f, 1f);

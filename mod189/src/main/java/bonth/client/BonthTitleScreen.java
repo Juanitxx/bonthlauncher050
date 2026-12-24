@@ -32,19 +32,19 @@ public class BonthTitleScreen extends BScreen {
         int cx = width / 2, top = Math.max(8, height / 2 - 96);
         Draw.logo(cx - 32, top, 64);
         int bw = 236, bx = cx - bw / 2, by = top + 76;
-        button(mx, my, bx, by, bw, 26, "Un jugador", 0xE0141420, () -> mc.displayGuiScreen(new GuiSelectWorld(this)));
-        button(mx, my, bx, by + 30, bw, 26, "Multijugador", 0xE0141420, () -> mc.displayGuiScreen(new GuiMultiplayer(this)));
+        button(mx, my, bx, by, bw, 26, "Un jugador", 0xE0141416, () -> mc.displayGuiScreen(new GuiSelectWorld(this)));
+        button(mx, my, bx, by + 30, bw, 26, "Multijugador", 0xE0141416, () -> mc.displayGuiScreen(new GuiMultiplayer(this)));
         button(mx, my, bx, by + 60, bw, 26, "Mods", Draw.alpha(Config.color(), 0xE0), () -> mc.displayGuiScreen(new ModMenuScreen(this)));
-        button(mx, my, bx, by + 90, 116, 22, "Cosmeticos", 0xE0141420, () -> mc.displayGuiScreen(new CosmeticsScreen(this)));
-        button(mx, my, bx + 120, by + 90, 116, 22, "Emotes", 0xE0141420, () -> mc.displayGuiScreen(new EmoteSlotsScreen(this)));
-        button(mx, my, bx, by + 116, 116, 22, "Opciones", 0xE0141420, () -> mc.displayGuiScreen(new GuiOptions(this, mc.gameSettings)));
-        button(mx, my, bx + 120, by + 116, 116, 22, "Salir", 0xE0141420, () -> mc.shutdown());
+        button(mx, my, bx, by + 90, 116, 22, "Cosmeticos", 0xE0141416, () -> mc.displayGuiScreen(new CosmeticsScreen(this)));
+        button(mx, my, bx + 120, by + 90, 116, 22, "Emotes", 0xE0141416, () -> mc.displayGuiScreen(new EmoteSlotsScreen(this)));
+        button(mx, my, bx, by + 116, 116, 22, "Opciones", 0xE0141416, () -> mc.displayGuiScreen(new GuiOptions(this, mc.gameSettings)));
+        button(mx, my, bx + 120, by + 116, 116, 22, "Salir", 0xE0141416, () -> mc.shutdown());
 
         // Cuenta (arriba a la izquierda): cabeza, nombre y "Cambiar cuenta"
         String name = Accounts.current();
         int aw = Math.max(120, Draw.width(name) + 52);
         boolean ah = Draw.in(mx, my, 8, 8, aw, 34);
-        Draw.round(8, 8, aw, 34, 8, ah ? 0xE02A2A3A : 0xC0101016);
+        Draw.round(8, 8, aw, 34, 8, ah ? 0xE02A2A2C : 0xC0101012);
         if (!Skins.head(name, 13, 13, 24)) {
             Draw.round(13, 13, 24, 24, 5, Config.color());
             Draw.textShadow(name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(), 23, 21, -1);
@@ -55,7 +55,7 @@ public class BonthTitleScreen extends BScreen {
 
         // Reproductor de musica (abajo a la derecha)
         int mw = 120, mxp = width - mw - 8, myp = height - 52;
-        Draw.round(mxp, myp, mw, 32, 8, 0xC0101016);
+        Draw.round(mxp, myp, mw, 32, 8, 0xC0101012);
         Draw.textShadow("Bonth Ambient", mxp + 8, myp + 6, -1);
         boolean on = Config.data.music && Config.data.musicVolume > 0f;
         String st = on ? "ON" : "OFF";
@@ -67,7 +67,7 @@ public class BonthTitleScreen extends BScreen {
             Config.save();
         }));
         int sx = mxp + 8, sw = mw - 16, sy = myp + 22;
-        Draw.fill(sx, sy, sx + sw, sy + 3, 0xFF3A3A4A);
+        Draw.fill(sx, sy, sx + sw, sy + 3, 0xFF39393B);
         Draw.fill(sx, sy, sx + (int) (sw * Config.data.musicVolume), sy + 3, Config.color());
         Draw.round(sx + (int) (sw * Config.data.musicVolume) - 2, sy - 2, 5, 7, 2, 0xFFFFFFFF);
 

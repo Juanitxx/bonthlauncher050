@@ -30,10 +30,10 @@ public class HudEditorScreen extends BScreen {
         int cx = width / 2, cy = height / 2;
         Draw.logo(c, cx - 28, cy - 78, 56);
         Draw.center(c, "BONTH CLIENT", cx, cy - 16, -1);
-        button(c, mx, my, cx - 82, cy, 36, 28, "", 0xCC1B1E2A, () -> client.setScreen(new EmoteSlotsScreen(this)));
+        button(c, mx, my, cx - 82, cy, 36, 28, "", 0xCC1C1C1E, () -> client.setScreen(new EmoteSlotsScreen(this)));
         Icons.dance(c, cx - 72, cy + 6, 16, 0xFFE8EAF2);
-        button(c, mx, my, cx - 42, cy, 84, 28, "MODS", 0xCC1B1E2A, () -> client.setScreen(new ModMenuScreen(this)));
-        button(c, mx, my, cx + 46, cy, 36, 28, "", 0xCC1B1E2A, () -> client.setScreen(new CosmeticsScreen(this)));
+        button(c, mx, my, cx - 42, cy, 84, 28, "MODS", 0xCC1C1C1E, () -> client.setScreen(new ModMenuScreen(this)));
+        button(c, mx, my, cx + 46, cy, 36, 28, "", 0xCC1C1C1E, () -> client.setScreen(new CosmeticsScreen(this)));
         Icons.shirt(c, cx + 56, cy + 6, 16, 0xFFE8EAF2);
         Draw.center(c, "Emotes", cx - 64, cy + 32, 0xFFA8ACC0);
         Draw.center(c, "Cosmeticos", cx + 64, cy + 32, 0xFFA8ACC0);
@@ -63,14 +63,14 @@ public class HudEditorScreen extends BScreen {
         final Module m = menu;
         int w = 150, h = 6 + 5 * 20;
         int x = Math.max(2, Math.min(width - w - 2, menuX)), y = Math.max(2, Math.min(height - h - 2, menuY));
-        Draw.round(c, x - 3, y - 3, w + 6, h + 4, 6, 0xEE0E1018);
+        Draw.round(c, x - 3, y - 3, w + 6, h + 4, 6, 0xEE0F0F11);
         Draw.textShadow(c, m.label + "  x" + String.format("%.1f", m.num("scale")), x + 4, y + 2, Config.color());
         int by = y + 14;
-        button(c, mx, my, x, by, 72, 18, "Agrandar +", 0xFF2B3A66, () -> resize(m, 0.1));
-        button(c, mx, my, x + 78, by, 72, 18, "Achicar -", 0xFF2B3A66, () -> resize(m, -0.1));
+        button(c, mx, my, x, by, 72, 18, "Agrandar +", 0xFF38383A, () -> resize(m, 0.1));
+        button(c, mx, my, x + 78, by, 72, 18, "Achicar -", 0xFF38383A, () -> resize(m, -0.1));
         int g = Math.floorMod((int) m.num("grow"), 4);
-        button(c, mx, my, x, by + 22, w, 18, GROW[g], 0xFF1B1E2A, () -> m.state().opts.put("grow", (double) ((Math.floorMod((int) m.num("grow"), 4) + 1) % 4)));
-        button(c, mx, my, x, by + 44, w, 18, "Tamano normal (x1.0)", 0xFF1B1E2A, () -> resize(m, 1.0 - m.num("scale")));
+        button(c, mx, my, x, by + 22, w, 18, GROW[g], 0xFF1C1C1E, () -> m.state().opts.put("grow", (double) ((Math.floorMod((int) m.num("grow"), 4) + 1) % 4)));
+        button(c, mx, my, x, by + 44, w, 18, "Tamano normal (x1.0)", 0xFF1C1C1E, () -> resize(m, 1.0 - m.num("scale")));
         button(c, mx, my, x, by + 66, w, 18, "Quitar del HUD", 0xFF8A2A2A, () -> { m.state().enabled = false; sizes.remove(m); menu = null; });
         menuBox = new int[]{x - 3, y - 3, w + 6, h + 4};
     }

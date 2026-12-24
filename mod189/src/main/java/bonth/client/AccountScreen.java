@@ -25,7 +25,7 @@ public class AccountScreen extends BScreen {
         Draw.background(width, height);
         Draw.fill(0, 0, width, height, 0x66000000);
         int w = 240, rows = Math.max(1, Accounts.LIST.size()), h = 70 + rows * 26 + 30, x = (width - w) / 2, y = Math.max(10, (height - h) / 2);
-        Draw.round(x, y, w, h, 10, 0xE6121218);
+        Draw.round(x, y, w, h, 10, 0xE6121214);
         Draw.logo(x + 10, y + 8, 18);
         Draw.textShadow("CUENTAS", x + 34, y + 13, Config.color());
         int ry = y + 34;
@@ -33,7 +33,7 @@ public class AccountScreen extends BScreen {
         for (final Accounts.Acc a : Accounts.LIST) {
             boolean active = a.name.equalsIgnoreCase(Accounts.current());
             boolean hover = Draw.in(mx, my, x + 8, ry, w - 40, 22);
-            Draw.round(x + 8, ry, w - 40, 22, 6, active ? 0xFF2A2A3C : hover ? 0xFF222232 : 0xFF1A1A26);
+            Draw.round(x + 8, ry, w - 40, 22, 6, active ? 0xFF2A2A2C : hover ? 0xFF222224 : 0xFF1A1A1C);
             if (!Skins.head(a.name, x + 12, ry + 3, 16)) { Draw.round(x + 12, ry + 3, 16, 16, 4, Config.color()); Draw.textShadow(a.name.substring(0, 1).toUpperCase(), x + 17, ry + 7, -1); }
             Draw.textShadow(a.name + (active ? "  " + Tr.t("(en uso)") : ""), x + 34, ry + 7, -1);
             if (!active) hits.add(new Hit(x + 8, ry, w - 40, 22, () -> say(Accounts.switchTo(a) ? Tr.t("Cuenta:") + " " + a.name : "No se pudo cambiar de cuenta")));
@@ -44,7 +44,7 @@ public class AccountScreen extends BScreen {
             if (!Accounts.linked()) { say("Abre el juego desde Bonth Client para agregar cuentas."); return; }
             Launcher.request("addAccount", null, null); waiting = true; say("Se abrio el login en la ventana de Bonth Client");
         });
-        button(mx, my, x + 8, ry + 28, w - 16, 18, "Volver", 0xFF2A2A38, () -> mc.displayGuiScreen(parent));
+        button(mx, my, x + 8, ry + 28, w - 16, 18, "Volver", 0xFF2A2A2C, () -> mc.displayGuiScreen(parent));
         if (!message.isEmpty() && System.currentTimeMillis() < messageUntil) Draw.center(message, width / 2, y + h + 6, 0xFFFFD166);
     }
 }

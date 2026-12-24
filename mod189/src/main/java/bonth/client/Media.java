@@ -133,11 +133,19 @@ public final class Media {
         boolean showCover = m.flag("cover"), buttons = m.flag("buttons");
         int li = lyricAt(now);
         boolean lyr = m.flag("lyrics") && ((has && lines != null && lines.length > 0) || (editing && !has));
-        int w = 210, top = 54, h = top + (lyr ? 28 : 0), tx = showCover ? 56 : 9, tw = w - tx - 9;
+        // letra: se calcula antes para saber si la linea necesita 2 renglones (antes se cortaba)
+        String lcur = "", lnext = ""; String[] lw = null;
+        if (lyr) {
+            if (!has || lines == null) { lcur = Tr.t("Letra de la cancion"); lnext = "..."; }
+            else { lcur = li >= 0 ? (String) lines[li][1] : "..."; lnext = li + 1 < lines.length ? (String) lines[li + 1][1] : ""; }
+            if (lcur.isEmpty()) lcur = "...";
+            lw = wrap2(lcur, 270 - 18);
+        }
+        int w = 270, top = 54, h = top + (lyr ? (lw.length > 1 ? 40 : 28) : 0), tx = showCover ? 56 : 9, tw = w - tx - 9;
         int accent = Config.pick(m.num("barcolor"));
         if (bg) Hud.panel(m, w, h, 9);
         if (showCover) {
-            Draw.round(5, 5, 44, 44, 7, 0xFF1A1C26);
+            Draw.round(5, 5, 44, 44, 7, 0xFF1C1C1E);
             if (cover != null) Draw.image(cover, 5, 5, 44, 44);
             else Draw.item(new ItemStack(Blocks.jukebox), 15, 15, 1.5f);
             // ecualizador animado en la esquina de la portada mientras suena
@@ -186,19 +194,26 @@ public final class Media {
         Draw.text(r, tx + tw - Draw.width(r), 40, 0xFF9AA0B4);
         if (lyr) {
             Draw.fill(9, top - 1, w - 9, top, 0x18FFFFFF);
-            String cur, next;
-            if (!has || lines == null) { cur = Tr.t("Letra de la cancion"); next = "..."; }
-            else { cur = li >= 0 ? (String) lines[li][1] : "..."; next = li + 1 < lines.length ? (String) lines[li + 1][1] : ""; }
-            if (cur.isEmpty()) cur = "...";
             // la linea nueva entra con un pequeno fundido
             double since = has && lines != null && li >= 0 ? now - (Double) lines[li][0] : 9;
             int alpha = (int) (255 * Math.max(0.35, Math.min(1, since / 0.25)));
-            int cw = Draw.width(Draw.trim(cur, w - 18));
-            Draw.textShadow(Draw.trim(cur, w - 18), (w - cw) / 2, top + 5, (alpha << 24) | 0xFFFFFF);
-            if (!next.isEmpty()) { String n2 = Draw.trim(next, w - 18); Draw.text(n2, (w - Draw.width(n2)) / 2, top + 16, 0x70FFFFFF); }
+            for (int k = 0; k < lw.length; k++) { String ln = lw[k]; Draw.textShadow(ln, (w - Draw.width(ln)) / 2, top + 5 + 11 * k, (alpha << 24) | 0xFFFFFF); }
+            if (!lnext.isEmpty()) { String n2 = Draw.trim(lnext, w - 18); Draw.text(n2, (w - Draw.width(n2)) / 2, top + 5 + 11 * lw.length, 0x70FFFFFF); }
         }
         wasDown = ms != null && ms[2] > 0;
         return new int[]{w, h};
+    }
+
+    /** Parte una linea de letra en 2 renglones si no cabe (por palabras); el segundo se corta solo si es enorme. */
+    private static String[] wrap2(String s, int max) {
+        if (Draw.width(s) <= max) return new String[]{s};
+        String[] ws = s.split(" ");
+        StringBuilder a = new StringBuilder(); int i = 0;
+        for (; i < ws.length; i++) { String t = a.length() == 0 ? ws[i] : a + " " + ws[i]; if (Draw.width(t) > max && a.length() > 0) break; a.setLength(0); a.append(t); }
+        StringBuilder b = new StringBuilder();
+        for (; i < ws.length; i++) { if (b.length() > 0) b.append(' '); b.append(ws[i]); }
+        if (b.length() == 0) return new String[]{Draw.trim(a.toString(), max)};
+        return new String[]{Draw.trim(a.toString(), max), Draw.trim(b.toString(), max)};
     }
 
     /** Flecha circular (reiniciar la cancion), dibujada con rectangulos. */

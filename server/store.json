@@ -94,6 +94,8 @@
   "capa-egirl-carry": 0
  },
  "emotes": {
+  "gangnam-style": 300,
+  "pull-ups": 300,
   "rock-paper-scissors": 300,
   "crying": 300,
   "bull-ride": 300,
@@ -185,7 +187,8 @@
    "shark-hat",
    "frost-ribbon",
    "bandana-oresama",
-   "bote"
+   "bote",
+   "l-dance"
   ],
   "biweekly": []
  }

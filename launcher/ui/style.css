@@ -746,3 +746,46 @@ textarea{font:inherit;color:var(--t);background:rgba(8,9,13,.8);border:1px solid
 #store .coinBanner{margin-top:28px}
 #store .catStrip{flex:none;min-height:122px}
 #store .catTile{height:auto;min-height:0;box-shadow:none}
+
+/* ===================== Tema Bonth: negro y rojo (rediseño estilo launcher moderno) ===================== */
+:root{--a:#e5262f;--a2:#a8141b;--ag:rgba(229,38,47,.45);--bg:#0b0b0d;--panel:#111114;--panel2:#17171b;--line:#23232a;--t:#f2f2f4;--m:#9a9aa3;--ok:#e5262f;--tint:#1f0d0f}
+body{font-family:'Inter','Segoe UI',system-ui,sans-serif;background:#0b0b0d}
+#bgfx{opacity:.18;filter:saturate(.4) brightness(.6)}
+#top{background:#08080a;backdrop-filter:none;border-bottom:1px solid #1a1a1f}
+#rail{background:#08080a;backdrop-filter:none;border-right:1px solid #1a1a1f}
+#rail button{border-radius:10px}
+#rail button.on{color:var(--a);background:var(--tint)}#rail button.on::before{display:none}
+#rail button:hover{background:#16161a}
+button{border-radius:9px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:none}
+.soft{background:#17171b;border:1px solid #2e2e35}.soft:hover{background:#1e1e23}
+.primary{background:var(--a);color:#fff}.primary:hover{background:#f03a43;filter:none}
+input,select{background:#121215;border:1px solid #2e2e35;border-radius:9px}
+input:focus,select:focus{border-color:var(--a)}
+h2,h3,.greet{font-family:'Space Grotesk','Inter','Segoe UI',sans-serif;letter-spacing:-.01em}
+h4{color:var(--m);letter-spacing:.06em;text-transform:uppercase;font-size:12px}
+.chipBtn{background:#141417;border:1px solid #26262c}.chipBtn.on{background:var(--a);border-color:var(--a);color:#fff}
+.badge{background:#17171b;border:1px solid #26262c}
+.pop{background:#111114;border:1px solid #26262c;border-radius:12px}
+.hero{border-radius:14px;border:1px solid #26262c;background-color:#120708}
+.verCard{border-radius:12px;border:1px solid #23232a;background:#111114}
+.verCard .art{border-radius:11px 11px 0 0}
+.verCard.on{border-color:var(--a);box-shadow:0 0 0 1px var(--a)}.verCard .cap span{color:var(--a)}
+.verSide{border-radius:12px}
+dialog{background:#111114;border:1px solid #26262c;border-radius:14px;color:var(--t)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#26262c;border-radius:8px;border:2px solid #0b0b0d}::-webkit-scrollbar-track{background:transparent}
+#toast{background:#141417;border:1px solid #3a1418}
+/* pestanas segmentadas (Versiones / Modpacks y otras) */
+.segTabs{display:inline-flex;align-self:flex-start;gap:6px;padding:4px;border:1px solid #23232a;border-radius:10px;background:#0f0f12}
+.segTabs button{height:34px;padding:0 18px;border-radius:7px;background:transparent;color:#b9b9c2;font-weight:600}
+.segTabs button.on{background:var(--a);color:#fff;font-weight:700}.segTabs button small{opacity:.8}
+/* modpacks como tarjetas */
+.packGrid{display:flex;flex-direction:column;gap:14px}.packGridTop{display:flex;gap:10px}
+.packTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.packTile{border:1px solid #23232a;border-radius:12px;background:#111114;overflow:hidden;display:flex;flex-direction:column}
+.packTile.on{border-color:var(--a);box-shadow:0 0 0 1px var(--a)}
+.packBanner{height:96px;background:linear-gradient(135deg,#2a1012,#0f0f12);position:relative;display:flex;align-items:flex-end;padding:10px 12px}
+.packBanner b{font-family:'Space Grotesk','Inter',sans-serif;font-size:20px}
+.packBig{position:absolute;right:12px;top:10px;width:44px;height:44px;border-radius:10px;background:#1a0b0d;border:1px solid #3a1418;color:var(--a);display:grid;place-items:center;font-weight:800;font-size:20px}
+.packTileBody{padding:12px;display:flex;flex-direction:column;gap:6px}.packTileBody .row{margin-top:6px;flex-wrap:nowrap}
+.packTileBody .soft{padding:9px 11px}

@@ -87,31 +87,31 @@ public class SocialScreen extends BScreen {
         hits.clear();
         if (client.world == null) Draw.background(c, width, height); else c.fill(0, 0, width, height, 0x55000000);
         int H = Math.min(height - 12, 330), x = width - W - 6, y = 6;
-        Draw.round(c, x, y, W, H, 8, 0xEC101016);
+        Draw.round(c, x, y, W, H, 8, 0xEC101012);
         c.fill(x + 8, y + 1, x + W - 8, y + 2, Draw.alpha(Config.color(), 0xFF));
         button(c, mx, my, x + W - 24, y + 6, 18, 16, "X", 0xFF4A2630, this::close);
         int top;
         if (picking) {
-            button(c, mx, my, x + 8, y + 7, 18, 16, "<", 0xFF2A2E40, () -> { String g = pickFor; reset(); if (g != null) openGroup(g); else tab = 1; });
+            button(c, mx, my, x + 8, y + 7, 18, 16, "<", 0xFF2D2D2F, () -> { String g = pickFor; reset(); if (g != null) openGroup(g); else tab = 1; });
             Draw.textShadow(c, pickFor != null ? "Agregar al grupo" : "Nuevo grupo", x + 32, y + 11, -1);
             top = y + 30;
         } else if (chat == null && group == null) {
             String me = Looks.myName.isEmpty() ? "Tu perfil" : Looks.myName;
-            if (!Skins.head(c, me, x + 10, y + 8, 22)) c.fill(x + 10, y + 8, x + 32, y + 30, 0xFF2A2E40);
+            if (!Skins.head(c, me, x + 10, y + 8, 22)) c.fill(x + 10, y + 8, x + 32, y + 30, 0xFF2D2D2F);
             Draw.textShadow(c, me, x + 38, y + 9, -1);
             Draw.textShadow(c, Social.loaded ? Social.online + Tr.t(" amigos en linea") : "Cargando...", x + 38, y + 20, 0xFF9AA0B4);
-            button(c, mx, my, x + 8, y + 36, 96, 16, "Cosmeticos", 0xFF2A2E40, () -> client.setScreen(new CosmeticsScreen(this)));
-            button(c, mx, my, x + 110, y + 36, 96, 16, "Emotes", 0xFF2A2E40, () -> client.setScreen(new EmoteSlotsScreen(this)));
+            button(c, mx, my, x + 8, y + 36, 96, 16, "Cosmeticos", 0xFF2D2D2F, () -> client.setScreen(new CosmeticsScreen(this)));
+            button(c, mx, my, x + 110, y + 36, 96, 16, "Emotes", 0xFF2D2D2F, () -> client.setScreen(new EmoteSlotsScreen(this)));
             int n = Social.incoming.size(), gu = 0;
             for (Social.Group g : Social.groups) gu += g.unread();
             int on = Draw.alpha(Config.color(), 0xE0);
-            button(c, mx, my, x + 8, y + 58, 64, 16, Tr.t("Amigos") + " " + Social.friends.size(), tab == 0 ? on : 0xFF22252F, () -> { tab = 0; scroll = 0; input.setLength(0); });
-            button(c, mx, my, x + 75, y + 58, 64, 16, Tr.t("Grupos") + (gu > 0 ? " (" + gu + ")" : ""), tab == 1 ? on : gu > 0 ? 0xFF6A2A32 : 0xFF22252F, () -> { tab = 1; scroll = 0; input.setLength(0); });
-            button(c, mx, my, x + 142, y + 58, 64, 16, n > 0 ? Tr.t("Solicitudes") + " " + n : "Solicitudes", tab == 2 ? on : n > 0 ? 0xFF6A2A32 : 0xFF22252F, () -> { tab = 2; scroll = 0; input.setLength(0); });
+            button(c, mx, my, x + 8, y + 58, 64, 16, Tr.t("Amigos") + " " + Social.friends.size(), tab == 0 ? on : 0xFF232325, () -> { tab = 0; scroll = 0; input.setLength(0); });
+            button(c, mx, my, x + 75, y + 58, 64, 16, Tr.t("Grupos") + (gu > 0 ? " (" + gu + ")" : ""), tab == 1 ? on : gu > 0 ? 0xFF6A2A32 : 0xFF232325, () -> { tab = 1; scroll = 0; input.setLength(0); });
+            button(c, mx, my, x + 142, y + 58, 64, 16, n > 0 ? Tr.t("Solicitudes") + " " + n : "Solicitudes", tab == 2 ? on : n > 0 ? 0xFF6A2A32 : 0xFF232325, () -> { tab = 2; scroll = 0; input.setLength(0); });
             top = y + 80;
         } else if (chat != null) {
-            button(c, mx, my, x + 8, y + 7, 18, 16, "<", 0xFF2A2E40, () -> { reset(); Social.refresh(); });
-            if (!Skins.head(c, chat, x + 30, y + 6, 18)) c.fill(x + 30, y + 6, x + 48, y + 24, 0xFF2A2E40);
+            button(c, mx, my, x + 8, y + 7, 18, 16, "<", 0xFF2D2D2F, () -> { reset(); Social.refresh(); });
+            if (!Skins.head(c, chat, x + 30, y + 6, 18)) c.fill(x + 30, y + 6, x + 48, y + 24, 0xFF2D2D2F);
             Social.Friend f = Social.friends.stream().filter(z -> z.name().equalsIgnoreCase(chat)).findFirst().orElse(null);
             Draw.textShadow(c, chat, x + 54, y + 6, -1);
             Draw.textShadow(c, f != null && f.online() ? (f.playing() != null ? Tr.t("Jugando") + " " + f.playing() : "En linea") : "Desconectado", x + 54, y + 16, f != null && f.online() ? 0xFF2FD072 : 0xFF8A90A4);
@@ -119,11 +119,11 @@ public class SocialScreen extends BScreen {
             c.fill(x + 8, top - 2, x + W - 8, top - 1, 0x33FFFFFF);
         } else {
             Social.Group g = currentGroup();
-            button(c, mx, my, x + 8, y + 7, 18, 16, "<", 0xFF2A2E40, () -> { reset(); tab = 1; Social.refresh(); });
+            button(c, mx, my, x + 8, y + 7, 18, 16, "<", 0xFF2D2D2F, () -> { reset(); tab = 1; Social.refresh(); });
             Draw.textShadow(c, Draw.trim(g == null ? "Grupo" : g.name(), W - 120), x + 32, y + 6, -1);
             Draw.textShadow(c, g == null ? "" : g.members().size() + " " + Tr.t("miembros"), x + 32, y + 16, 0xFF8A90A4);
             String gid = group;
-            button(c, mx, my, x + W - 82, y + 6, 18, 16, "+", 0xFF2A2E40, () -> { reset(); picking = true; pickFor = gid; });
+            button(c, mx, my, x + W - 82, y + 6, 18, 16, "+", 0xFF2D2D2F, () -> { reset(); picking = true; pickFor = gid; });
             button(c, mx, my, x + W - 60, y + 6, 34, 16, "Salir", 0xFF4A2630, () -> { JsonObject b = new JsonObject(); b.addProperty("id", gid); Social.group("group-leave", b, o -> say("Saliste del grupo")); reset(); tab = 1; });
             top = y + 30;
             c.fill(x + 8, top - 2, x + W - 8, top - 1, 0x33FFFFFF);
@@ -140,7 +140,7 @@ public class SocialScreen extends BScreen {
         if (hasInput) {
             int iy = y + H - 24;
             boolean create = picking && pickFor == null;
-            Draw.round(c, x + 8, iy, W - 62, 18, 6, 0xFF0B0B10);
+            Draw.round(c, x + 8, iy, W - 62, 18, 6, 0xFF0B0B0D);
             String ph = create ? Tr.t("Nombre del grupo") : chat != null ? Tr.t("Mensaje para") + " " + chat : group != null ? Tr.t("Mensaje al grupo") : "Nombre de Minecraft";
             String shown = input.length() == 0 ? Tr.t(ph) : Draw.trim(input.toString(), W - 76) + ((ticks / 10) % 2 == 0 ? "_" : "");
             Draw.textShadow(c, shown, x + 13, iy + 5, input.length() == 0 ? 0xFF5E6276 : -1);
@@ -163,10 +163,10 @@ public class SocialScreen extends BScreen {
         for (Social.Friend f : fs) {
             if (ry + rowH > top && ry < bottom) {
                 boolean hov = Draw.in(mx, my, x + 6, ry, W - 12, rowH - 2) && my >= top && my < bottom;
-                Draw.round(c, x + 6, ry, W - 12, rowH - 2, 6, hov ? 0xFF22263A : 0xFF171A24);
-                if (!Skins.head(c, f.name(), x + 11, ry + 4, 16)) c.fill(x + 11, ry + 4, x + 27, ry + 20, 0xFF2A2E40);
-                c.fill(x + 23, ry + 16, x + 29, ry + 22, 0xFF101016);
-                c.fill(x + 24, ry + 17, x + 28, ry + 21, f.online() ? 0xFF2FD072 : 0xFF555B6C);
+                Draw.round(c, x + 6, ry, W - 12, rowH - 2, 6, hov ? 0xFF252527 : 0xFF19191B);
+                if (!Skins.head(c, f.name(), x + 11, ry + 4, 16)) c.fill(x + 11, ry + 4, x + 27, ry + 20, 0xFF2D2D2F);
+                c.fill(x + 23, ry + 16, x + 29, ry + 22, 0xFF101012);
+                c.fill(x + 24, ry + 17, x + 28, ry + 21, f.online() ? 0xFF2FD072 : 0xFF565658);
                 Draw.textShadow(c, f.name(), x + 33, ry + 4, f.online() ? -1 : 0xFFB0B4C4);
                 String sub = f.lastMsg() != null ? (f.lastMine() ? Tr.t("Tu:") + " " : "") + f.lastMsg() : f.online() ? (f.playing() != null ? Tr.t("Jugando") + " " + f.playing() : Tr.t("En linea")) : f.last() > 0 ? Tr.t("Visto") + " " + Social.ago(f.last()) : Tr.t("Desconectado");
                 Draw.text(c, Draw.trim(sub, W - 70), x + 33, ry + 14, 0xFF7E8498);
@@ -193,7 +193,7 @@ public class SocialScreen extends BScreen {
         for (Social.Group g : gs) {
             if (ry + rowH > top && ry < bottom) {
                 boolean hov = Draw.in(mx, my, x + 6, ry, W - 12, rowH - 2) && my >= top && my < bottom;
-                Draw.round(c, x + 6, ry, W - 12, rowH - 2, 6, hov ? 0xFF22263A : 0xFF171A24);
+                Draw.round(c, x + 6, ry, W - 12, rowH - 2, 6, hov ? 0xFF252527 : 0xFF19191B);
                 Draw.round(c, x + 11, ry + 4, 16, 16, 5, Draw.alpha(Config.color(), 0xC0));
                 Draw.center(c, g.name().isEmpty() ? "G" : g.name().substring(0, 1).toUpperCase(), x + 19, ry + 8, -1);
                 Draw.textShadow(c, Draw.trim(g.name(), W - 80), x + 33, ry + 4, -1);
@@ -219,10 +219,10 @@ public class SocialScreen extends BScreen {
             if (inGroup) continue;
             if (ry + rowH > top && ry < bottom) {
                 boolean sel = picked.contains(f.name());
-                Draw.round(c, x + 6, ry, W - 12, rowH - 2, 6, sel ? 0xFF1F2B44 : 0xFF171A24);
-                if (!Skins.head(c, f.name(), x + 11, ry + 3, 14)) c.fill(x + 11, ry + 3, x + 25, ry + 17, 0xFF2A2E40);
+                Draw.round(c, x + 6, ry, W - 12, rowH - 2, 6, sel ? 0xFF28282A : 0xFF19191B);
+                if (!Skins.head(c, f.name(), x + 11, ry + 3, 14)) c.fill(x + 11, ry + 3, x + 25, ry + 17, 0xFF2D2D2F);
                 Draw.textShadow(c, f.name(), x + 31, ry + 6, -1);
-                if (pickFor == null) { Draw.round(c, x + W - 26, ry + 4, 12, 12, 3, sel ? Draw.alpha(Config.color(), 0xFF) : 0xFF2A2E40); if (sel) Draw.center(c, "✓", x + W - 20, ry + 6, -1); }
+                if (pickFor == null) { Draw.round(c, x + W - 26, ry + 4, 12, 12, 3, sel ? Draw.alpha(Config.color(), 0xFF) : 0xFF2D2D2F); if (sel) Draw.center(c, "✓", x + W - 20, ry + 6, -1); }
                 String n = f.name(), gid = pickFor;
                 if (ry >= top - 4) hits.add(new Hit(x + 6, Math.max(ry, top), W - 12, Math.min(rowH - 2, bottom - Math.max(ry, top)), () -> {
                     if (gid == null) { if (!picked.remove(n)) picked.add(n); }
@@ -240,8 +240,8 @@ public class SocialScreen extends BScreen {
         Draw.textShadow(c, Tr.t("RECIBIDAS") + " (" + Social.incoming.size() + ")", x + 10, ry + 2, 0xFF8A90A4); ry += 14;
         if (Social.incoming.isEmpty()) { Draw.text(c, "No tienes solicitudes nuevas.", x + 12, ry + 2, 0xFF5E6276); ry += 14; }
         for (String n : Social.incoming) {
-            Draw.round(c, x + 6, ry, W - 12, 22, 6, 0xFF171A24);
-            if (!Skins.head(c, n, x + 11, ry + 3, 16)) c.fill(x + 11, ry + 3, x + 27, ry + 19, 0xFF2A2E40);
+            Draw.round(c, x + 6, ry, W - 12, 22, 6, 0xFF19191B);
+            if (!Skins.head(c, n, x + 11, ry + 3, 16)) c.fill(x + 11, ry + 3, x + 27, ry + 19, 0xFF2D2D2F);
             Draw.textShadow(c, Draw.trim(n, W - 110), x + 33, ry + 7, -1);
             if (ry >= top && ry + 22 <= bottom) {
                 button(c, mx, my, x + W - 70, ry + 3, 30, 16, "Si", 0xFF1F6B3E, () -> Social.act("accept", n, o -> say(Tr.t("Ahora son amigos") + ": " + n)));
@@ -253,10 +253,10 @@ public class SocialScreen extends BScreen {
         Draw.textShadow(c, Tr.t("ENVIADAS") + " (" + Social.outgoing.size() + ")", x + 10, ry + 2, 0xFF8A90A4); ry += 14;
         if (Social.outgoing.isEmpty()) { Draw.text(c, "No has enviado solicitudes.", x + 12, ry + 2, 0xFF5E6276); ry += 14; }
         for (String n : Social.outgoing) {
-            Draw.round(c, x + 6, ry, W - 12, 22, 6, 0xFF171A24);
-            if (!Skins.head(c, n, x + 11, ry + 3, 16)) c.fill(x + 11, ry + 3, x + 27, ry + 19, 0xFF2A2E40);
+            Draw.round(c, x + 6, ry, W - 12, 22, 6, 0xFF19191B);
+            if (!Skins.head(c, n, x + 11, ry + 3, 16)) c.fill(x + 11, ry + 3, x + 27, ry + 19, 0xFF2D2D2F);
             Draw.textShadow(c, Draw.trim(n, W - 110), x + 33, ry + 7, 0xFFB0B4C4);
-            if (ry >= top && ry + 22 <= bottom) button(c, mx, my, x + W - 66, ry + 3, 56, 16, "Cancelar", 0xFF2A2E40, () -> Social.act("cancel", n, null));
+            if (ry >= top && ry + 22 <= bottom) button(c, mx, my, x + W - 66, ry + 3, 56, 16, "Cancelar", 0xFF2D2D2F, () -> Social.act("cancel", n, null));
             ry += 26;
         }
         ry += 4;
@@ -286,7 +286,7 @@ public class SocialScreen extends BScreen {
             if (yy + bh < top) break;
             int bx = m.mine() ? x + W - 10 - bw : x + 10;
             if (yy < bottom) {
-                Draw.round(c, bx, yy, bw, bh, 5, m.mine() ? Draw.alpha(Config.color(), 0xD8) : 0xFF22263A);
+                Draw.round(c, bx, yy, bw, bh, 5, m.mine() ? Draw.alpha(Config.color(), 0xD8) : 0xFF252527);
                 int ly = yy + 4;
                 if (showFrom) { Draw.text(c, m.from(), bx + 5, ly, 0xFF8EC5FF); ly += 10; }
                 for (String l : lines) { Draw.text(c, l, bx + 5, ly, -1); ly += 10; }

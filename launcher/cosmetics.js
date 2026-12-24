@@ -7,8 +7,8 @@ const { EMOTES } = require('./ui/emotes-data.js');
 const EM = require('./emote-meta');
 for (const e of EMOTES) { e.cat = EM.catOf(e.id); if (EM.SOUND.includes(e.id)) e.sound = true; if (EM.EXCLUSIVE.has(e.id)) e.excl = true; }
 // Emotes de Bonth+: bloqueados para los demas (el servidor se los da a los Bonth+ con store.json plus.exclusive)
-const PLUS_EMOTES = new Set(['bote']);
-for (const e of EMOTES) if (PLUS_EMOTES.has(e.id)) { e.excl = true; e.plus = true; }
+const PLUS_EMOTES = new Set(['bote', 'l-dance']);
+for (const e of EMOTES) if (PLUS_EMOTES.has(e.id)) { e.excl = true; e.plus = true; e.cat = 'emotes'; } // de Bonth+: no dicen "Gratis"
 const COLORS = Object.keys(TEX);
 const SLOTS = { hat: 'Cabeza', face: 'Rostro', back: 'Espalda', cape: 'Capas', gloves: 'Guantes', shoes: 'Zapatos', aura: 'Compañeros' }; // aura: ahi va el Mini-Me (las auras de particulas ya no se venden)
 const PIVOT = { Head: [0, 24, 0], Body: [0, 24, 0], RightArm: [5, 22, 0], LeftArm: [-5, 22, 0], RightLeg: [1.9, 12, 0], LeftLeg: [-1.9, 12, 0] };
@@ -17,7 +17,7 @@ const PARTS = Object.keys(PIVOT);
 const customEmotes = [];
 const KEEP_EMOTES = new Set(['tiritar', 'campanas', 'jojojo', 'regalo', 'muneco', 'villancico', 'patinaje', 'trineo', 'sesenta-siete', 'scooba', 'twerk', 'jamal']); // el resto se quito del catalogo (tambien si aun esta en el servidor)
 // Los emotes viejos se quitaron del cliente entero (dic 2026). Solo quedan los nuevos de esta lista (el resto sigue fuera).
-const ACTIVE_EMOTES = new Set(['bote', 'jamal', 'scooba', 'kiss-toss', 'sesenta-siete', 'wave', 'street-baller', 'saxophone', 'bull-ride', 'crying', 'rock-paper-scissors']); // jamal = Brazil Dance, scooba = Scuba (300 monedas cada uno en la tienda)
+const ACTIVE_EMOTES = new Set(['bote', 'jamal', 'scooba', 'kiss-toss', 'sesenta-siete', 'wave', 'street-baller', 'saxophone', 'bull-ride', 'crying', 'rock-paper-scissors', 'pull-ups', 'gangnam-style', 'l-dance']); // jamal = Brazil Dance, scooba = Scuba (300 monedas cada uno en la tienda)
 const allEmotes = () => EMOTES.filter(e => ACTIVE_EMOTES.has(e.id));
 function setCustomEmotes(list) { customEmotes.length = 0; customEmotes.push(...list); }
 
@@ -649,7 +649,7 @@ function lookData(equipped, extra, emoteIds, slim) {
       cubes.push({ p: q.part, f, t, c: hexOf(q.color), ...(slot === 'cape' ? { k: 1 } : q.wing ? { k: 2 } : {}), ...(q.spin ? { s: Math.round(q.spin * 10) / 10 } : {}), ...(q.bob ? { b: q.bob } : {}), ...(q.m ? { m: q.m } : {}), ...(q.an ? { a: q.af, n: q.an, ...(q.ad ? { d: q.ad } : {}) } : {}), ...(Array.isArray(q.win) ? { w: q.win } : {}), ...(q.img ? { x: q.img } : {}) });
     }
   }
-  const emotes = (emoteIds || []).map(id => allEmotes().find(e => e.id === id)).filter(Boolean).slice(0, 8)
+  const emotes = (emoteIds || []).map(id => allEmotes().find(e => e.id === id)).filter(Boolean).slice(0, 16) // 16 con Bonth+ (rueda 2)
     .map(e => ({ id: e.id, name: e.name, dur: e.dur, loop: !!e.loop, parts: e.parts, ...(e.intro ? { intro: e.intro } : {}), ...(e.props ? { pal: e.pal, props: e.props } : {}), ...(e.variants ? { variants: e.variants } : {}), ...(e.rcube ? { rcube: 1 } : {}) })); // intro / props: Saxophone
   return { cubes: cubes.slice(0, 8000), particle, emotes, cape };
 }

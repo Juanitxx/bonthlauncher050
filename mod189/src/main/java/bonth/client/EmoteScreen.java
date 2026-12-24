@@ -23,15 +23,15 @@ public class EmoteScreen extends BScreen {
             int x = cx + (int) (Math.cos(a) * (R + 30)), y = cy + (int) (Math.sin(a) * (R + 30));
             Draw.fill(x, y, x + 2, y + 2, 0x33FFFFFF);
         }
-        Draw.round(cx - 30, cy - 14, 60, 28, 10, 0xE6121218);
+        Draw.round(cx - 30, cy - 14, 60, 28, 10, 0xE6121214);
         if (Looks.mine.emotes.isEmpty()) {
             // Sin emotes: tu cara en grande y un aviso, como en Lunar
-            Draw.fill(0, 0, width, height, 0xB00B0D12);
+            Draw.fill(0, 0, width, height, 0xB00C0C0E);
             String me = Looks.myName.isEmpty() ? Accounts.current() : Looks.myName;
-            if (!Skins.head(me, cx - 24, cy - 60, 48)) Draw.round(cx - 24, cy - 60, 48, 48, 8, 0xFF2A2E40);
+            if (!Skins.head(me, cx - 24, cy - 60, 48)) Draw.round(cx - 24, cy - 60, 48, 48, 8, 0xFF2D2D2F);
             Draw.center("Todavia no tienes emotes...", cx, cy + 2, -1);
             Draw.center("Elige tus emotes en Bonth Client > Emotes", cx, cy + 16, 0xFF8A8FA3);
-            button(mx, my, cx - 40, cy + 32, 80, 18, "Cerrar", 0xFF2A2A38, () -> mc.displayGuiScreen(null));
+            button(mx, my, cx - 40, cy + 32, 80, 18, "Cerrar", 0xFF2A2A2C, () -> mc.displayGuiScreen(null));
             return;
         }
         double dx = mx - cx, dy = my - cy;
@@ -49,8 +49,8 @@ public class EmoteScreen extends BScreen {
             float k = 1f; // 8 por pagina: tamano normal
             net.minecraft.client.renderer.GlStateManager.pushMatrix();
             if (k < 1f) { net.minecraft.client.renderer.GlStateManager.translate(ex * (1 - k), ey * (1 - k), 0); net.minecraft.client.renderer.GlStateManager.scale(k, k, 1); }
-            Draw.round(ex - w / 2, ey - ht / 2, w, ht, 9, h ? Draw.alpha(Config.color(), 0xE0) : e == null ? 0x60121218 : 0xD0121218);
-            if (e == null) { Draw.center(String.valueOf(base() + i + 1), ex, ey - 4, 0xFF4A4F60); net.minecraft.client.renderer.GlStateManager.popMatrix(); continue; }
+            Draw.round(ex - w / 2, ey - ht / 2, w, ht, 9, h ? Draw.alpha(Config.color(), 0xE0) : e == null ? 0x60121214 : 0xD0121214);
+            if (e == null) { Draw.center(String.valueOf(base() + i + 1), ex, ey - 4, 0xFF4B4B4D); net.minecraft.client.renderer.GlStateManager.popMatrix(); continue; }
             double tt = (System.currentTimeMillis() % 600000) / 1000.0;
             boolean shown = h ? Skins.drawSheet("sheet-emo-" + e.id, 4, 3, Skins.emoteFrame(e, tt), ex - 15, ey - 19, 30, 24) : Skins.drawThumb("emo-" + e.id, ex - 15, ey - 19, 30, 24);
             if (!shown && !Skins.drawThumb("emo-" + e.id, ex - 15, ey - 19, 30, 24)) Icons.dance(ex - 9, ey - 17, 18, -1);
@@ -64,8 +64,8 @@ public class EmoteScreen extends BScreen {
         Draw.center(Draw.trim(center, 56), cx, cy - 4, -1);
         if (Closet.MAX > 8) {
             int py = Math.min(cy + R + 34, height - 50);
-            button(mx, my, cx - 60, py, 22, 16, "<", page == 1 ? 0xFF2A2E40 : 0x60121218, () -> page = 0);
-            button(mx, my, cx + 38, py, 22, 16, ">", page == 0 ? 0xFF2A2E40 : 0x60121218, () -> page = 1);
+            button(mx, my, cx - 60, py, 22, 16, "<", page == 1 ? 0xFF2D2D2F : 0x60121214, () -> page = 0);
+            button(mx, my, cx + 38, py, 22, 16, ">", page == 0 ? 0xFF2D2D2F : 0x60121214, () -> page = 1);
             Draw.center((Math.min(page, 1) + 1) + " / 2", cx, py + 4, 0xFFB8BCCB);
         }
         button(mx, my, cx - 42, height - 28, 84, 18, "Parar emote", 0xFF3A2228, () -> { Emotes.stop(); mc.displayGuiScreen(null); });

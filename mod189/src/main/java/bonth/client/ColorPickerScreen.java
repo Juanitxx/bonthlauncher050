@@ -47,7 +47,7 @@ public class ColorPickerScreen extends PanelScreen {
         Draw.textShadow("Vista previa", px, SY, 0xFFD0D3E0);
         Draw.round(px, SY + 12, 70, 34, 6, 0xFF000000 | rgb);
         Draw.textShadow("HEX", px, SY + 56, 0xFF8A8FA3);
-        Draw.round(px + 26, SY + 52, 70, 16, 5, hexFocus ? 0xFF1F2334 : 0xFF0E1018);
+        Draw.round(px + 26, SY + 52, 70, 16, 5, hexFocus ? 0xFF222224 : 0xFF0F0F11);
         if (hexFocus) Draw.border(px + 26, SY + 52, 70, 16, Config.color());
         Draw.textShadow("#" + hex + (hexFocus && System.currentTimeMillis() / 500 % 2 == 0 ? "_" : ""), px + 31, SY + 56, -1);
         hits.add(new Hit(px + 26, SY + 52, 70, 16, () -> hexFocus = true));
@@ -61,7 +61,7 @@ public class ColorPickerScreen extends PanelScreen {
             if (q == rgb) Draw.border(x - 2, y - 2, 20, 20, 0xFFFFFFFF);
             hits.add(new Hit(x, y, 16, 16, () -> set(q)));
         }
-        button(mx, my, PW - 200, PH - 34, 84, 20, "CANCELAR", 0xFF2C3148, () -> close());
+        button(mx, my, PW - 200, PH - 34, 84, 20, "CANCELAR", 0xFF303032, () -> close());
         button(mx, my, PW - 108, PH - 34, 84, 20, "GUARDAR", 0xFF2BAA5E, () -> { done.accept(rgb()); close(); });
         end();
     }

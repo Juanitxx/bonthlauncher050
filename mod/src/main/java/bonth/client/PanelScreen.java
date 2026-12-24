@@ -23,7 +23,7 @@ public abstract class PanelScreen extends BScreen {
         mx = (int) ((mxs - ox) / sc); my = (int) ((mys - oy) / sc);
         if (client.world == null) Draw.background(c, width, height); else c.fill(0, 0, width, height, 0x66000000);
         Compat.push(c, ox, oy, sc);
-        Draw.frame(c, PW, PH, 10, Config.data.uiTransparent ? 0xDC0E1016 : 0xFF0E1016, Config.color());
+        Draw.frame(c, PW, PH, 10, Config.data.uiTransparent ? 0xDC0F0F11 : 0xFF0F0F11, Config.color());
         Draw.logo(c, 10, 7, 20);
         Draw.scaledText(c, heading, 36, 12, 1.0f, -1);
         button(c, mx, my, PW - 30, 8, 22, 18, "X", 0xFF4A2630, this::close);
@@ -49,7 +49,7 @@ public abstract class PanelScreen extends BScreen {
         scroll = Math.max(0, Math.min(scroll, Math.max(0, content - view)));
         if (content > view) {
             int bar = Math.max(16, view * view / content), pos = top + (view - bar) * scroll / Math.max(1, content - view);
-            c.fill(x, pos, x + 2, pos + bar, 0xFF55596E);
+            c.fill(x, pos, x + 2, pos + bar, 0xFF565658);
         }
     }
 

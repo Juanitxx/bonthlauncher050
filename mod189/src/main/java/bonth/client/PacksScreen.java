@@ -72,13 +72,13 @@ public class PacksScreen extends GuiScreenResourcePacks {
 
     /** Panel redondeado oscuro y transparente detras de cada lista. */
     private static void panel(int l, int t, int r, int b) {
-        Draw.round(l - 2, t - 4, r - l + 4, b - t + 8, 8, 0x8C0B0D14);
+        Draw.round(l - 2, t - 4, r - l + 4, b - t + 8, 8, 0x8C0C0C0E);
     }
 
     /** Fondo: el juego oscurecido (en un mundo) o el fondo de Bonth (en el menu), nunca la tierra. */
     @Override
     public void drawBackground(int tint) {
-        if (mc.theWorld != null) drawGradientRect(0, 0, width, height, 0xA0080A10, 0xC0080A10);
+        if (mc.theWorld != null) drawGradientRect(0, 0, width, height, 0xA00A0A0C, 0xC00A0A0C);
         else Draw.background(width, height);
     }
     @Override
