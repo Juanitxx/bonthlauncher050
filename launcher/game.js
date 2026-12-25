@@ -115,9 +115,11 @@ async function fabricProfile(root, version) {
 // - krypton: red mas eficiente (menos tirones en servidores)   - noisium: genera el mundo mas rapido en un jugador
 // - scalablelux (1.21+): motor de luz mas rapido, misma luz     - threadtweak: reparte mejor el trabajo entre los nucleos del procesador
 // En 26.x tambien van los de render (Sodium...): si alguno hace fallar el juego, el launcher lo desactiva solo y el siguiente arranque va sin el.
+// Paquete de optimizacion (como los optimization packs de Modrinth): sin cambiar texturas ni como se ve el juego.
+// c2me: carga de chunks en varios hilos · particle-core: particulas (culling y menos costo) · clumps: junta los orbes de XP.
 const PERF_MODS = version => /^26\./.test(version)
-  ? ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'moreculling', 'modernfix', 'dynamic-fps', 'badoptimizations', 'fastquit', 'memoryleakfix', 'krypton', 'noisium', 'threadtweak']
-  : ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'moreculling', 'modernfix', 'dynamic-fps', 'fastquit', 'badoptimizations', 'memoryleakfix', 'lazydfu', 'krypton', 'noisium', 'threadtweak', ...(/^1\.(19|20\.1$|20$)/.test(version) ? ['starlight'] : ['scalablelux'])]; // un solo motor de luz por version
+  ? ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'moreculling', 'modernfix', 'dynamic-fps', 'badoptimizations', 'fastquit', 'memoryleakfix', 'krypton', 'noisium', 'threadtweak', 'c2me-fabric', 'particle-core', 'clumps']
+  : ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'moreculling', 'modernfix', 'dynamic-fps', 'fastquit', 'badoptimizations', 'memoryleakfix', 'lazydfu', 'krypton', 'noisium', 'threadtweak', 'c2me-fabric', 'particle-core', 'clumps', ...(/^1\.(19|20\.1$|20$)/.test(version) ? ['starlight'] : ['scalablelux'])]; // un solo motor de luz por version
 
 function readMeta(dir) {
   try { return JSON.parse(fs.readFileSync(path.join(dir, 'bonth-mods.json'), 'utf8')); } catch { return {}; }
@@ -244,7 +246,7 @@ async function installPack(root, version, loader, id, type) {
 
 // Pantalla de carga de Bonth en la 1.8.9: Forge dibuja la suya leyendo config/splash.properties y las imagenes de la carpeta resources/.
 // Fondo oscuro, logo de Bonth, barras con el color de Bonth y sin el yunque de Forge.
-const BLANK_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+const BLANK_PNG = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAEklEQVR4XmNgGAWjYBSMAggAAAQQAAFmwWQLAAAAAElFTkSuQmCC'; // 16x16 totalmente transparente
 function legacySplash(dir, accent) {
   try {
     const tex = path.join(dir, 'resources', 'assets', 'bonthclient', 'textures');
@@ -254,9 +256,9 @@ function legacySplash(dir, accent) {
     fs.mkdirSync(path.join(dir, 'config'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'config', 'splash.properties'), [
       'enabled=true', 'rotate=false', 'showMemory=false', 'logoOffset=0',
-      // Solo la pantalla de Bonth: logo y "BONTH CLIENT" en el centro. Los textos y barras de Forge van del mismo color que el fondo (no se ven).
-      'background=0x0B0B0D', 'font=0x0B0B0D', 'barBorder=0x0B0B0D', 'bar=0x0B0B0D', 'barBackground=0x0B0B0D',
-      'resourcePackPath=resources', 'logoTexture=bonthclient:textures/splash_logo.png', 'forgeTexture=bonthclient:textures/blank.png'
+      // Pantalla de carga totalmente negra: sin logo (Forge lo pintaba oscuro y se veia feo), y los textos y barras del mismo negro que el fondo.
+      'background=0x000000', 'font=0x000000', 'barBorder=0x000000', 'bar=0x000000', 'barBackground=0x000000',
+      'resourcePackPath=resources', 'logoTexture=bonthclient:textures/blank.png', 'forgeTexture=bonthclient:textures/blank.png'
     ].join('\n') + '\n');
   } catch {}
 }

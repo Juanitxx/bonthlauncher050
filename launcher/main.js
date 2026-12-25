@@ -35,9 +35,11 @@ function remember(r, activate) {
   sessions.set(uuid, { auth: r.auth, at: Date.now() });
   const entry = { uuid, name, refresh: seal(r.refresh) };
   const i = store.list.findIndex(a => a.uuid === uuid);
+  const renamed = i >= 0 && store.list[i].name !== name; // se cambio el nombre de Minecraft: misma cuenta (UUID), solo cambia como se ve
   if (i >= 0) store.list[i] = entry; else store.list.push(entry);
   if (activate) { const prev = store.active; store.active = uuid; try { switchAccountData(prev, uuid); } catch {} }
   saveStore();
+  if (renamed) { try { send('accounts', publicAccounts()); } catch {} }
 }
 
 // Devuelve una sesion de Minecraft vigente para esa cuenta (renueva si tiene mas de 1 hora).
@@ -315,7 +317,8 @@ async function handleRequests() {
 // Se busca su nombre solo en las lineas del error (no en la lista de mods del reporte). En 26.x, si se cae antes de cargar, se quitan los de render.
 let readyAt = 0, startedAt = 0;
 const PERF_SIGS = { sodium: /caffeinemc|jellysquid|sodium/i, immediatelyfast: /immediatelyfast/i, entityculling: /entityculling/i, moreculling: /moreculling/i, badoptimizations: /badoptimizations/i,
-  'dynamic-fps': /dynamic_?fps/i, krypton: /krypton/i, noisium: /noisium/i, scalablelux: /scalablelux/i, threadtweak: /threadtweak/i };
+  'dynamic-fps': /dynamic_?fps/i, krypton: /krypton/i, noisium: /noisium/i, scalablelux: /scalablelux/i, threadtweak: /threadtweak/i,
+  'c2me-fabric': /c2me|ishland/i, 'particle-core': /particle_?core|particlecore/i, clumps: /blamejared\.clumps|clumps/i };
 function perfGuard(dir, version, beforeReady) {
   try {
     if (!dir) return;

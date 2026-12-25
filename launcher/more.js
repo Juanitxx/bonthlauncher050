@@ -113,7 +113,7 @@ function catOf(it) {
   if (/(^|-)pais(-|$)/.test(id)) return 'paises'; // todo lo de paises (capas y lo que venga) va en su propio apartado
   if (slot === 'cape') return 'capas';
   if (slot === 'back') return 'espalda'; // las alas van junto a lo de la espalda
-  if (slot === 'aura') return id.startsWith('mascota-') || id === 'mini-me' || /^(brown|panda|polar)-bear$/.test(id) ? 'mascotas' : 'auras';
+  if (slot === 'aura') return id.startsWith('mascota-') || id === 'mini-me' || id === 'ghost' || it.mini || it.bear || it.ghost || /^(brown|panda|polar)-bear$/.test(id) ? 'mascotas' : 'auras'; // las mascotas (Mini-Me, ositos, Ghost) van en Mascotas
   if (slot === 'hat') return 'sombreros'; // cascos, coronas, aros, orejas y cuernos van todos en sombreros
   return slot === 'back' ? 'espalda' : 'auras';
 }

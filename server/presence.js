@@ -79,12 +79,14 @@ const expired = id => { const t = STORE.expira && STORE.expira[id]; return !!t &
 try { STORE = { ...STORE, ...JSON.parse(fs.readFileSync(path.join(__dirname, 'store.json'), 'utf8')) }; } catch (e) { console.log('Aviso: store.json invalido', e.message); }
 const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24);
 const lowerKeys = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => !k.startsWith('_')).map(([k, v]) => [key(k), v]));
+let adminVer = 0;
 function setAdmin(a) {
   a = a && typeof a === 'object' ? a : {};
   const codes = {};
   for (const [c, v] of Object.entries(a.codes || {})) if (!c.startsWith('_') && v && typeof v === 'object') codes[normCode(c)] = { items: Array.isArray(v.items) ? v.items.map(String) : [], emotes: Array.isArray(v.emotes) ? v.emotes.map(String) : [], coins: Math.max(0, Math.min(1e6, Number(v.coins) || 0)), max: Math.max(0, Number(v.max) || 0) };
   if (!codes.EARLYTESTER) codes.EARLYTESTER = { items: ['capa-early-tester'], emotes: [], coins: 0, max: 0 };
-  admin = { coins: lowerKeys(a.coins), grants: lowerKeys(a.grants), codes, plus: lowerKeys(a.plus) };
+  admin = { coins: lowerKeys(a.coins), grants: lowerKeys(a.grants), codes, plus: lowerKeys(a.plus), cuentas: Object.fromEntries(Object.entries(lowerKeys(a.cuentas)).map(([k, v]) => [k.replace(/-/g, ''), key(v)])) };
+  adminVer++;
 }
 
 // ---------- Bonth+ ----------
@@ -96,7 +98,7 @@ function setAdmin(a) {
 // El servidor recuerda cuando empezo cada uno (state.plusStart) para el color del + (cambia cada mes, 12 colores).
 const DAY = 864e5, MONTH = 30 * DAY;
 function plusAdmin(k) {
-  const v = admin.plus[k];
+  const v = A().plus[k];
   if (v === undefined || v === null || v === false || v === '') return { active: false };
   const ps = state.plusStart ||= {};
   if (!ps[k]) { ps[k] = Date.now(); saveState(); }
@@ -158,17 +160,68 @@ const ready = loadData(true).then(() => {
   try { const old = JSON.parse(fs.readFileSync(path.join(__dirname, 'codes.json'), 'utf8')); for (const [k, g] of Object.entries(old.grants || {})) { const b = state.bought[k] ||= { items: [], emotes: [] }; b.items = [...new Set([...b.items, ...(g.items || [])])]; b.emotes = [...new Set([...b.emotes, ...(g.emotes || [])])]; } } catch {}
 });
 setInterval(() => loadData(false).catch(() => {}), 60000); // el owner edita admin.json y en 1 minuto ya vale
-const coinsOf = k => Math.max(0, (Number(admin.coins[k]) || 0) + (Number(state.codeCoins[k]) || 0) + (Number(state.paidCoins && state.paidCoins[k]) || 0) - (Number(state.spent[k]) || 0));
+// ---------- cuentas por UUID ----------
+// Todo (monedas, cosmeticos, Bonth+, amigos, compras...) se guarda bajo una llave FIJA por cuenta de Minecraft: el nombre con el que entro
+// la primera vez (o "u-<uuid>" si ese nombre ya era de otra cuenta). Si alguien se cambia el nombre, su UUID sigue siendo el mismo y conserva todo.
+//   state.ids: uuid -> llave   state.keyOwner: llave -> uuid   state.byName: nombre actual -> llave
+// En admin.json se puede escribir el nombre actual, el nombre viejo (la llave) o el UUID. "cuentas": { "<uuid o nombre nuevo>": "<nombre viejo>" }
+// une a quien ya se habia cambiado el nombre antes de que esto existiera.
+const normUuid = u => String(u || '').toLowerCase().replace(/[^0-9a-f]/g, '');
+const looksUuid = x => /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.test(String(x || ''));
+let idsVer = 0;
+function acctKey(uuid, name) {
+  const u = normUuid(uuid), n = key(name);
+  state.ids ||= {}; state.keyOwner ||= {}; state.byName ||= {};
+  if (u.length !== 32) return kOf(n); // sesiones viejas de la web (sin uuid): por el nombre actual
+  let k = state.ids[u], changed = false;
+  if (!k) {
+    const alias = admin.cuentas[u] || admin.cuentas[n], want = alias || n;
+    k = state.keyOwner[want] && state.keyOwner[want] !== u ? 'u-' + u : want;
+    state.ids[u] = k; state.keyOwner[k] = u; changed = true;
+  }
+  if (state.byName[n] !== k) { // nombre nuevo (o primera vez): el indice de nombres apunta a esta cuenta
+    for (const [nm, kk] of Object.entries(state.byName)) if (kk === k) delete state.byName[nm];
+    state.byName[n] = k; changed = true;
+  }
+  if (changed) { idsVer++; saveState(); }
+  return k;
+}
+// Llave de un nombre escrito por alguien (amigos, regalos, jugadores del mundo): manda quien tiene ese nombre AHORA.
+// Si el nombre es la llave de una cuenta que ya se lo cambio, no es de nadie (asi otro jugador con ese nombre no hereda sus cosas).
+function kOf(name) {
+  const n = key(name), bn = state.byName || {}, ko = state.keyOwner || {};
+  if (bn[n]) return bn[n];
+  return ko[n] ? '~' + n : n;
+}
+// admin.json escrito por el owner (nombres viejos, nuevos o UUID) -> por cuenta
+function adminKeyOf(x) {
+  if (looksUuid(x)) { const u = normUuid(x); return (state.ids || {})[u] || 'u-' + u; }
+  if ((state.keyOwner || {})[x]) return x;
+  return ((state.byName || {})[x]) || x;
+}
+let admRes = null, admResVer = '';
+function A() {
+  const v = adminVer + ':' + idsVer;
+  if (admRes && admResVer === v) return admRes;
+  const coins = {}, grants = {}, plus = {};
+  for (const [x, c] of Object.entries(admin.coins)) { const k = adminKeyOf(x); coins[k] = (Number(coins[k]) || 0) + (Number(c) || 0); }
+  for (const [x, g] of Object.entries(admin.grants)) { const k = adminKeyOf(x), o = grants[k] ||= { items: [], emotes: [] }; if (g && typeof g === 'object') { o.items.push(...(Array.isArray(g.items) ? g.items : [])); o.emotes.push(...(Array.isArray(g.emotes) ? g.emotes : [])); } }
+  for (const [x, p] of Object.entries(admin.plus)) plus[adminKeyOf(x)] = p;
+  admRes = { coins, grants, plus }; admResVer = v;
+  return admRes;
+}
+const isOwner = k => OWNERS.has(k) || OWNERS.has(key(((state.seen || {})[k] || {}).name || '-')) || OWNERS.has((state.keyOwner || {})[k] || '-');
+const coinsOf = k => Math.max(0, (Number(A().coins[k]) || 0) + (Number(state.codeCoins[k]) || 0) + (Number(state.paidCoins && state.paidCoins[k]) || 0) - (Number(state.spent[k]) || 0));
 const grantOf = k => {
-  const a = admin.grants[k] || {}, b = state.bought[k] || {};
+  const a = A().grants[k] || {}, b = state.bought[k] || {};
   const px = plusOf(k).active ? plusExclusive() : [];
   return { items: [...new Set([...(a.items || []), ...(b.items || []), ...px.filter(x => items.has(x))])], emotes: [...new Set([...(a.emotes || []), ...(b.emotes || []), ...px.filter(x => emoteMap.has(x))])] };
 };
 // Copia de solo lectura en el Gist (balances.json): cuantas monedas tiene cada jugador ahora, cuanto le diste y cuanto gasto.
 function balances() {
-  const names = new Set([...Object.keys(admin.coins), ...Object.keys(state.spent || {}), ...Object.keys(state.codeCoins || {}), ...Object.keys(state.paidCoins || {})]);
+  const names = new Set([...Object.keys(A().coins), ...Object.keys(state.spent || {}), ...Object.keys(state.codeCoins || {}), ...Object.keys(state.paidCoins || {})]);
   const out = { _ayuda: 'Solo para ver (lo escribe el servidor). Para dar monedas edita admin.json > coins.', actualizado: new Date().toISOString(), jugadores: {} };
-  for (const k of [...names].sort()) out.jugadores[(state.seen && state.seen[k] && state.seen[k].name) || k] = { tiene: coinsOf(k), dadas: Number(admin.coins[k]) || 0, deCodigos: Number(state.codeCoins[k]) || 0, compradas: Number(state.paidCoins && state.paidCoins[k]) || 0, gastadas: Number(state.spent[k]) || 0, plus: plusOf(k).active };
+  for (const k of [...names].sort()) out.jugadores[(state.seen && state.seen[k] && state.seen[k].name) || k] = { tiene: coinsOf(k), dadas: Number(A().coins[k]) || 0, deCodigos: Number(state.codeCoins[k]) || 0, compradas: Number(state.paidCoins && state.paidCoins[k]) || 0, gastadas: Number(state.spent[k]) || 0, plus: plusOf(k).active };
   return out;
 }
 const fails = new Map(); // nombre -> { n, at } intentos fallidos de codigos
@@ -177,7 +230,7 @@ async function touch(k, name) {
   await ready; state.seen ||= {};
   const now = Date.now(), sv = state.seen[k], o = online.get(k);
   online.set(k, { name, playing: o ? o.playing : null, at: now });
-  if (!sv || now - sv.last > 3600e3) { state.seen[k] = { name, first: sv ? sv.first : now, last: now }; saveState(); } else sv.last = now;
+  if (!sv || now - sv.last > 3600e3 || sv.name !== name) { state.seen[k] = { name, first: sv ? sv.first : now, last: now }; saveState(); } else sv.last = now; // nombre nuevo: se ve al instante
 }
 let catalogVersion = 1;
 const items = new Map(), emoteMap = new Map();
@@ -233,7 +286,7 @@ function webSession(token) {
   const ws = state.webSessions || {}, h = hashTok(token), s = ws[h];
   if (!s) return null;
   if (Date.now() - s.at > WEB_TTL) { delete ws[h]; saveState(); return null; }
-  return { name: s.name, at: Date.now(), web: true };
+  return { name: s.name, uuid: s.uuid, at: Date.now(), web: true };
 }
 const authed = req => {
   const m = /^Bearer ([0-9a-f]{48})$/.exec(req.headers.authorization || ''); if (!m) return null;
@@ -296,10 +349,10 @@ http.createServer(async (req, res) => {
       const have = Object.fromEntries((url.searchParams.get('have') || '').split(',').map(x => x.split(':')).filter(x => x.length === 2));
       const out = {};
       for (const n of names) {
-        const l = lookOf(key(n)), e = emotes.get(key(n));
-        const u = online.get(key(n)), isBonth = !!(l || e || (u && Date.now() - u.at < TTL * 5));
+        const kk = kOf(n), l = lookOf(kk), e = emotes.get(kk);
+        const u = online.get(kk), isBonth = !!(l || e || (u && Date.now() - u.at < TTL * 5));
         if (!isBonth) continue;
-        const pl = plusOf(key(n));
+        const pl = plusOf(kk);
         out[key(n)] = { bonth: true, ...(pl.active ? { plus: pl.months } : {}), v: l ? l.v : 0, look: l && String(l.v) !== have[key(n)] ? l.look : undefined, emote: e && Date.now() - e.at < 60000 ? { id: e.id, age: Date.now() - e.at } : null };
       }
       return reply(200, { players: out });
@@ -347,8 +400,9 @@ http.createServer(async (req, res) => {
       if (key(j.name) !== c.name) return reply(401, { error: 'nombre' });
       if (sessions.size > 5000) sessions.clear();
       const token = rnd(24);
-      sessions.set(token, { name: j.name, at: Date.now() });
-      return reply(200, { token, name: j.name, owner: OWNERS.has(key(j.name)) });
+      sessions.set(token, { name: j.name, uuid: normUuid(j.id), at: Date.now() });
+      await ready;
+      return reply(200, { token, name: j.name, owner: isOwner(acctKey(j.id, j.name)) });
     }
 
     // --- web: iniciar sesion con el launcher ---
@@ -371,14 +425,15 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/pay/cart') {
       if (!payReady()) return reply(200, { simulated: true, ok: false, message: 'pagos de prueba' });
       await ready;
-      const me2 = authed(req), buyer = me2 ? key(me2.name) : null;
+      await ready;
+      const me2 = authed(req), buyer = me2 ? acctKey(me2.uuid, me2.name) : null;
       const guestName = String(b.name || '');
       if (!buyer && !RE.test(guestName)) return reply(400, { error: 'nombre invalido' });
-      if (limited('cart:' + (buyer || key(guestName)))) return reply(429, { error: 'demasiado rapido' });
-      let target = buyer || key(guestName);
+      if (limited('cart:' + (buyer || kOf(guestName)))) return reply(429, { error: 'demasiado rapido' });
+      let target = buyer || kOf(guestName);
       if (b.to) {
         if (!buyer) return reply(403, { error: 'inicia sesion para regalar' });
-        const to = key(String(b.to)), friends = ((state.social || {}).friends || {})[buyer] || [];
+        const to = kOf(String(b.to)), friends = ((state.social || {}).friends || {})[buyer] || [];
         if (!RE.test(String(b.to)) || to === buyer) return reply(400, { error: 'nombre invalido' });
         if (!friends.includes(to)) return reply(403, { error: 'no son amigos' });
         target = to;
@@ -410,7 +465,7 @@ http.createServer(async (req, res) => {
       const link = (j.links || []).find(l => l.rel === 'payer-action' || l.rel === 'approve');
       if (status >= 300 || !j.id || !link) { console.log('PayPal cart', status, JSON.stringify(j).slice(0, 400)); return reply(502, { error: 'paypal' }); }
       const os = state.orders ||= {};
-      os[j.id] = { k: target, by: buyer || 'guest:' + key(guestName), ref: 'cart', items: [...addI], emotes: [...addE], value, at: Date.now(), status: 'created', gift: !!b.to };
+      os[j.id] = { k: target, by: buyer || 'guest:' + kOf(guestName), ref: 'cart', items: [...addI], emotes: [...addE], value, at: Date.now(), status: 'created', gift: !!b.to };
       saveState();
       return reply(200, { ok: true, url: link.href, order: j.id, usd: value });
     }
@@ -442,7 +497,8 @@ http.createServer(async (req, res) => {
     const who = authed(req);
     if (!who) return reply(401, { error: 'sin sesion' });
     if (limited(who.name)) return reply(429, { error: 'demasiado rapido' });
-    const k = key(who.name);
+    await ready;
+    const k = acctKey(who.uuid, who.name);
     // El launcher confirma el inicio de sesion de la web (con la sesion de Mojang de la cuenta abierta)
     if (url.pathname === '/web/login/approve') {
       if (who.web) return reply(403, { error: 'solo el launcher' });
@@ -450,7 +506,7 @@ http.createServer(async (req, res) => {
       if (!w || Date.now() - w.at > 300000) return reply(404, { error: 'codigo vencido' });
       if (w.token) return reply(409, { error: 'ya usado' });
       const token = rnd(24);
-      (state.webSessions ||= {})[hashTok(token)] = { name: who.name, at: Date.now() };
+      (state.webSessions ||= {})[hashTok(token)] = { name: who.name, uuid: who.uuid, at: Date.now() };
       const ws = state.webSessions, keys = Object.keys(ws); if (keys.length > 5000) for (const x of keys.sort((a, c) => ws[a].at - ws[c].at).slice(0, keys.length - 5000)) delete ws[x];
       w.token = token; w.name = who.name; saveState();
       return reply(200, { ok: true });
@@ -463,7 +519,7 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/web/me') {
       await ready; await touch(k, who.name);
       const p = plusOf(k);
-      return reply(200, { name: who.name, owner: OWNERS.has(k), coins: coinsOf(k), ...grantOf(k), plus: p.active ? { months: p.months, until: p.until, permanent: p.permanent } : null, discount: p.active ? PLUS_DISCOUNT : 0 });
+      return reply(200, { name: who.name, owner: isOwner(k), coins: coinsOf(k), ...grantOf(k), plus: p.active ? { months: p.months, until: p.until, permanent: p.permanent } : null, discount: p.active ? PLUS_DISCOUNT : 0 });
     }
     // Pagos con PayPal. Sin PAYPAL_CLIENT_ID/PAYPAL_SECRET siguen en modo de prueba (no cobra nada).
     if (url.pathname === '/pay/create') {
@@ -525,7 +581,7 @@ http.createServer(async (req, res) => {
       saveState(); return reply(200, { ok: true, votes: i.votes.length });
     }
     if (url.pathname === '/issues/status') {
-      if (!OWNERS.has(k)) return reply(403, { error: 'solo el owner' });
+      if (!isOwner(k)) return reply(403, { error: 'solo el owner' });
       const i = (state.issues || []).find(x => x.id === String(b.id || ''));
       if (!i || !['open', 'working', 'fixed', 'closed'].includes(b.status)) return reply(400, { error: 'estado' });
       i.status = b.status; saveState(); return reply(200, { ok: true });
@@ -536,7 +592,7 @@ http.createServer(async (req, res) => {
       await touch(k, who.name);
       const out = {};
       for (const f of (Array.isArray(b.friends) ? b.friends : []).slice(0, 200)) {
-        const u = RE.test(f) && online.get(key(f));
+        const u = RE.test(f) && online.get(kOf(f));
         out[key(f)] = u && Date.now() - u.at < TTL ? { online: true, playing: u.playing } : { online: false };
       }
       return reply(200, { friends: out });
@@ -550,7 +606,7 @@ http.createServer(async (req, res) => {
       const fr = x => (so.friends[x] ||= []);
       const pair = (a, c) => [a, c].sort().join('|');
       const isOn = x => { const o = online.get(x); return !!(o && Date.now() - o.at < 180000); };
-      const target = key(b.name || '');
+      const target = kOf(b.name || '');
       const act = url.pathname.slice(8);
       // ---------- Grupos ----------
       const myGroups = () => Object.entries(so.groups).filter(([, g]) => g.members.includes(k));
@@ -586,7 +642,7 @@ http.createServer(async (req, res) => {
           saveState(); return reply(200, { ok: true });
         }
         if (act === 'group-add') {
-          const t = key(b.name || '');
+          const t = kOf(b.name || '');
           if (!RE.test(t) || !fr(k).includes(t)) return reply(400, { error: 'solo puedes agregar a tus amigos' });
           if (g.members.includes(t)) return reply(409, { error: 'ya esta en el grupo' });
           if (g.members.length >= 20) return reply(429, { error: 'grupo lleno' });
@@ -661,7 +717,7 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/look') {
       await touch(k, who.name);
       // solo ids del catalogo: nadie puede subir contenido propio por aqui
-      const eq = {}, gr = grantOf(k), own = OWNERS.has(k);
+      const eq = {}, gr = grantOf(k), own = isOwner(k);
       const okItem = id => { const it = items.get(id); return !!it && (!it.excl || own || gr.items.includes(id)); };
       const okEmote = id => { const e = emoteMap.get(id); return !!e && (!e.excl || own || gr.emotes.includes(id)); };
       for (const [slot, id] of Object.entries(b.equipped && typeof b.equipped === 'object' ? b.equipped : {}).slice(0, 8)) if (typeof id === 'string' && okItem(id)) eq[String(slot).slice(0, 12)] = id;
@@ -673,7 +729,7 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/grants') {
       await touch(k, who.name);
       const p = plusOf(k), last = (state.plusFree || {})[k] || 0;
-      return reply(200, { ...grantOf(k), owner: OWNERS.has(k), coins: coinsOf(k), plus: p.active ? { months: p.months, until: p.until, permanent: p.permanent, nextFree: Math.max(0, last + FREE_EVERY - Date.now()) } : null, wheel: wheelMax(k), discount: p.active ? PLUS_DISCOUNT : 0 });
+      return reply(200, { ...grantOf(k), owner: isOwner(k), coins: coinsOf(k), plus: p.active ? { months: p.months, until: p.until, permanent: p.permanent, nextFree: Math.max(0, last + FREE_EVERY - Date.now()) } : null, wheel: wheelMax(k), discount: p.active ? PLUS_DISCOUNT : 0 });
     }
     // Bonth+: un cosmetico gratis cada 2 semanas (de la lista store.json plus.biweekly, el siguiente que no tengas)
     if (url.pathname === '/plus/free') {
@@ -692,7 +748,7 @@ http.createServer(async (req, res) => {
     }
     if (url.pathname === '/buy') {
       await ready;
-      const id = String(b.id || ''), g = grantOf(k), own = OWNERS.has(k);
+      const id = String(b.id || ''), g = grantOf(k), own = isOwner(k);
       const bundle = (STORE.bundles || []).find(x => x.id === id && !expired(x.id));
       let price, addI = [], addE = [];
       if (bundle) { price = Number(bundle.price); addI = (bundle.items || []).filter(x => items.has(x)); addE = (bundle.emotes || []).filter(x => emoteMap.has(x)); }
@@ -721,7 +777,7 @@ http.createServer(async (req, res) => {
     // Regalar a un amigo: pagas tu (con tus monedas) y le llega a el, con un mensaje en su chat contigo.
     if (url.pathname === '/gift') {
       await ready;
-      const id = String(b.id || ''), to = key(String(b.to || '')), own = OWNERS.has(k);
+      const id = String(b.id || ''), to = kOf(String(b.to || '')), own = isOwner(k);
       const so = state.social || {}, friends = (so.friends || {})[k] || [];
       if (!RE.test(String(b.to || '')) || to === k) return reply(400, { error: 'nombre invalido' });
       if (!friends.includes(to)) return reply(403, { error: 'no son amigos' });
@@ -764,7 +820,7 @@ http.createServer(async (req, res) => {
     }
     if (url.pathname === '/admin/users') {
       // solo el owner: quien tiene el cliente, quien esta conectado ahora y sus monedas
-      if (!OWNERS.has(k)) return reply(403, { error: 'solo el owner' });
+      if (!isOwner(k)) return reply(403, { error: 'solo el owner' });
       await ready; const now = Date.now();
       const users = Object.entries(state.seen || {}).map(([uk, v]) => { const o = online.get(uk); return { name: v.name, first: v.first, last: Math.max(v.last, o ? o.at : 0), online: !!(o && now - o.at < 180000), playing: o && now - o.at < 180000 ? o.playing : null, coins: coinsOf(uk), items: grantOf(uk).items.length, plus: plusOf(uk).active }; })
         .sort((a, b) => (b.online - a.online) || (b.last - a.last));
@@ -772,7 +828,7 @@ http.createServer(async (req, res) => {
     }
     if (url.pathname === '/codes/list') {
       // solo para ver: los codigos se crean en admin.json (nunca desde el launcher)
-      if (!OWNERS.has(k)) return reply(403, { error: 'solo el owner' });
+      if (!isOwner(k)) return reply(403, { error: 'solo el owner' });
       return reply(200, { codes: Object.entries(admin.codes).map(([code, c]) => ({ code, items: c.items, emotes: c.emotes, coins: c.coins, max: c.max, used: (state.uses[code] || []).length })) });
     }
     if (url.pathname === '/emote') {
@@ -780,7 +836,7 @@ http.createServer(async (req, res) => {
       return reply(200, { ok: true });
     }
     if (url.pathname === '/catalog') {
-      if (!OWNERS.has(k)) return reply(403, { error: 'solo el owner' });
+      if (!isOwner(k)) return reply(403, { error: 'solo el owner' });
       const ni = [], ne = [];
       for (const i of (Array.isArray(b.items) ? b.items : []).slice(0, 200)) { try { ni.push(cleanItem(i)); } catch {} }
       for (const e of (Array.isArray(b.emotes) ? b.emotes : []).slice(0, 60)) { try { ne.push(cleanEmote(e)); } catch {} }
