@@ -15,7 +15,6 @@ public class GammaOptMixin {
         if (!bonth.client.Bright.on || bonth.client.Bright.saving) return; // va junto con la vision nocturna: los dos al maximo (sin el tinte azul de la noche)
         Minecraft mc = Minecraft.getInstance();
         if (mc != null && mc.options != null && (Object) this == mc.options.gamma()) cir.setReturnValue(100000.0);
-        // sin sombras en las esquinas (iluminacion suave): con fullbright todo se ve parejo
-        else if (mc != null && mc.options != null && (Object) this == mc.options.ambientOcclusion()) cir.setReturnValue(Boolean.FALSE);
+        // la iluminacion suave (sombras en las esquinas) se deja como la tengas: sin ella todo se veia plano
     }
 }

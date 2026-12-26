@@ -6,13 +6,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Fullbright total: con el fullbright encendido las caras de los bloques no se oscurecen segun hacia donde miran
- *  (lados y abajo quedan igual de claros que arriba). Los chunks se vuelven a construir al prender / apagar (Bonth26.tick). */
+/** Antes el fullbright quitaba la sombra de cada cara segun hacia donde mira; ahora se deja (si no, todo se ve plano).
+ *  Queda sin efecto. Los chunks se vuelven a construir al prender / apagar (Bonth26.tick). */
 @Pseudo
 @Mixin(targets = "net.minecraft.client.multiplayer.ClientLevel")
 public class ShadeMixin {
     @Inject(method = "getShade(Lnet/minecraft/core/Direction;Z)F", at = @At("HEAD"), cancellable = true, require = 0)
     private void bonth$noShade(net.minecraft.core.Direction direction, boolean shaded, CallbackInfoReturnable<Float> cir) {
-        if (bonth.client.Bright.on) cir.setReturnValue(1.0f);
+        // Ya no se quitan: sin las sombras de las caras todo se veia plano, como sin texturas. El fullbright solo ilumina.
     }
 }

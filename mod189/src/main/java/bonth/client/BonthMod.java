@@ -232,8 +232,7 @@ public class BonthMod {
         if (Module.FULLBRIGHT.on()) {
             if (savedGamma < 0) savedGamma = Math.min(1f, mc.gameSettings.gammaSetting);
             mc.gameSettings.gammaSetting = 100000f; // al maximo: hasta lo mas oscuro queda iluminado
-            // sin sombras en las esquinas (iluminacion suave): todo parejo; se reconstruyen los chunks una vez
-            if (savedAo < 0) { savedAo = mc.gameSettings.ambientOcclusion; if (savedAo != 0) { mc.gameSettings.ambientOcclusion = 0; if (mc.renderGlobal != null) mc.renderGlobal.loadRenderers(); } }
+            // la iluminacion suave (sombras en las esquinas) ya no se apaga: sin ella todo se veia plano
         } else if (savedGamma >= 0) {
             mc.gameSettings.gammaSetting = savedGamma; savedGamma = -1;
             if (savedAo > 0) { mc.gameSettings.ambientOcclusion = savedAo; if (mc.renderGlobal != null) mc.renderGlobal.loadRenderers(); }
