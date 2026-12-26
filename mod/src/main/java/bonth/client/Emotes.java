@@ -45,6 +45,10 @@ public class Emotes {
     static boolean boatLocal() { return local != null && BoatEmote.is(local.emote); }
     /** Segundos desde que empece mi emote. */
     static double localTime() { return local == null ? 0 : (System.currentTimeMillis() - local.start) / 1000.0; }
+    /** El Mini Kart es mi emote ahora. */
+    static boolean kartLocal() { return local != null && KartEmote.is(local.emote); }
+    /** Cuando empezo el Mini Kart de este jugador (-1 si no lo esta haciendo). */
+    static long kartStart(AbstractClientPlayerEntity p) { Active a = of(p); return a != null && KartEmote.is(a.emote) ? a.start : -1; }
     /** Cuando empezo el emote del bote de este jugador (-1 si no lo esta haciendo). */
     static long boatStart(AbstractClientPlayerEntity p) { Active a = of(p); return a != null && BoatEmote.is(a.emote) ? a.start : -1; }
 
@@ -170,7 +174,7 @@ public class Emotes {
         // estos pivotes no los reinicia Minecraft en todas las versiones: el emote Street Baller los mueve, aqui vuelven a su sitio
         { float[] h = Compat.pivot(m.head), b = Compat.pivot(m.body), rl = Compat.pivot(m.rightLeg), ll = Compat.pivot(m.leftLeg); Compat.setPivot(m.head, 0f, h[1], 0f); Compat.setPivot(m.body, 0f, b[1], 0f); Compat.setPivot(m.rightLeg, -1.9f, rl[1], rl[2]); Compat.setPivot(m.leftLeg, 1.9f, ll[1], ll[2]); }
         Active a = of(p);
-        if (a == null) { Limbs.set(p, m, null); return; }
+        if (a == null) { Limbs.set(p, m, null); KartEmote.exitPose(p, m); return; } // si se acaba de bajar del kart, el saltito
         Look.Emote e = a.emote;
         applied++;
         if (BoatEmote.is(e)) { Limbs.set(p, m, null); BoatEmote.pose(p, m); layers(m); return; }

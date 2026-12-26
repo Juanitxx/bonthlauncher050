@@ -17,7 +17,7 @@ const PARTS = Object.keys(PIVOT);
 const customEmotes = [];
 const KEEP_EMOTES = new Set(['tiritar', 'campanas', 'jojojo', 'regalo', 'muneco', 'villancico', 'patinaje', 'trineo', 'sesenta-siete', 'scooba', 'twerk', 'jamal']); // el resto se quito del catalogo (tambien si aun esta en el servidor)
 // Los emotes viejos se quitaron del cliente entero (dic 2026). Solo quedan los nuevos de esta lista (el resto sigue fuera).
-const ACTIVE_EMOTES = new Set(['bote', 'jamal', 'scooba', 'kiss-toss', 'sesenta-siete', 'wave', 'street-baller', 'saxophone', 'bull-ride', 'crying', 'rock-paper-scissors', 'pull-ups', 'gangnam-style']); // jamal = Brazil Dance, scooba = Scuba (300 monedas cada uno en la tienda)
+const ACTIVE_EMOTES = new Set(['bote', 'f1', 'jamal', 'scooba', 'kiss-toss', 'sesenta-siete', 'wave', 'street-baller', 'saxophone', 'bull-ride', 'crying', 'rock-paper-scissors', 'pull-ups', 'gangnam-style']); // jamal = Brazil Dance, scooba = Scuba (300 monedas cada uno en la tienda)
 const allEmotes = () => EMOTES.filter(e => ACTIVE_EMOTES.has(e.id));
 function setCustomEmotes(list) { customEmotes.length = 0; customEmotes.push(...list); }
 

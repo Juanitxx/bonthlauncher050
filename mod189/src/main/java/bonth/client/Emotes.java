@@ -47,6 +47,10 @@ public final class Emotes {
     /** Segundos desde que empece mi emote. */
     static double localTime() { return local == null ? 0 : (System.currentTimeMillis() - localStart) / 1000.0; }
     /** Cuando empezo el emote del bote de este jugador (-1 si no lo esta haciendo). */
+    /** El Mini Kart es mi emote ahora. */
+    static boolean kartLocal() { return local != null && KartEmote.is(local); }
+    /** Cuando empezo el Mini Kart de este jugador (-1 si no lo esta haciendo). */
+    static long kartStart(AbstractClientPlayer p) { Look.Emote e = of(p); return KartEmote.is(e) ? start(p) : -1; }
     static long boatStart(AbstractClientPlayer p) { Look.Emote e = of(p); return BoatEmote.is(e) ? start(p) : -1; }
 
     private static long lastSmoke;
@@ -169,7 +173,7 @@ public final class Emotes {
     /** Se llama justo despues de que Minecraft coloque el modelo del jugador. Devuelve true si movio algo. */
     public static boolean apply(AbstractClientPlayer p, ModelPlayer m, float armY) {
         Look.Emote e = of(p);
-        if (e == null) return false;
+        if (e == null) return KartEmote.exitPose(p, m, armY); // si se acaba de bajar del kart, el saltito
         if (BoatEmote.is(e)) { BoatEmote.pose(p, m, armY); return true; }
         double t = (System.currentTimeMillis() - start(p)) / 1000.0;
         if (!e.loop && t > e.dur + 0.6) return false;

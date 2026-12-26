@@ -39,7 +39,8 @@ public final class BoatEmote {
     // los lados y el salto (A, D y ESPACIO cancelan el emote). Mientras saca el bote, W/S quedan quietas.
     private static boolean grabbed, locked;
 
-    static boolean is(Look.Emote e) { return e != null && ID.equals(e.id); }
+    /** El bote y el Mini Kart (KartEmote) comparten todo el manejo: W/S, girar con el raton y cancelar. */
+    static boolean is(Look.Emote e) { return e != null && (ID.equals(e.id) || KartEmote.ID.equals(e.id)); }
 
     static void onStart(Minecraft mc) { grabbed = true; locked = true; }
 
@@ -80,7 +81,7 @@ public final class BoatEmote {
         KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), false); // en el bote no se corre
         if (p.isSprinting()) p.setSprinting(false);
         p.distanceWalkedOnStepModified = 0f; // el bote se desliza: sin pasos
-        if (Emotes.localTime() < SUMMON) { // sacando el bote: quieto
+        if (Emotes.localTime() < (Emotes.kartLocal() ? KartEmote.SUMMON : SUMMON)) { // sacando el bote / subiendose al kart: quieto
             KeyBinding.setKeyBindState(mc.gameSettings.keyBindForward.getKeyCode(), false);
             KeyBinding.setKeyBindState(mc.gameSettings.keyBindBack.getKeyCode(), false);
         } else if (locked) { locked = false; release(mc); } // ya sentado: W/S andan
@@ -115,7 +116,7 @@ public final class BoatEmote {
         net.minecraft.client.renderer.OpenGlHelper.setLightmapTextureCoords(net.minecraft.client.renderer.OpenGlHelper.lightmapTexUnit, light % 65536, light / 65536f);
         net.minecraft.client.renderer.RenderHelper.enableStandardItemLighting();
         GlStateManager.enableRescaleNormal();
-        render(p);
+        if (Emotes.kartStart(p) >= 0) { if (KartEmote.visible(p)) KartEmote.render(p); } else render(p);
         GlStateManager.disableRescaleNormal();
         net.minecraft.client.renderer.RenderHelper.disableStandardItemLighting();
         GlStateManager.popMatrix();
@@ -161,6 +162,7 @@ public final class BoatEmote {
 
     /** Pose del jugador (despues de que Minecraft coloque el modelo). Los pivotes se ponen en valor absoluto: en 1.8.9 Minecraft no los reinicia todos. */
     static void pose(AbstractClientPlayer p, ModelPlayer m, float armY) {
+        if (Emotes.kartStart(p) >= 0) { KartEmote.pose(p, m, armY); return; } // Mini Kart: sentado al volante
         double t = (System.currentTimeMillis() - Emotes.boatStart(p)) / 1000.0;
         double[] s = state(p);
         double ride = s[0], ph = s[1];

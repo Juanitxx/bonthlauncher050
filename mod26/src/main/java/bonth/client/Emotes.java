@@ -46,6 +46,10 @@ public class Emotes {
     /** Segundos desde que empece mi emote. */
     static double localTime() { return local == null ? 0 : (System.currentTimeMillis() - local.start) / 1000.0; }
     /** Cuando empezo el emote del bote de este jugador (-1 si no lo esta haciendo). */
+    /** El Mini Kart es mi emote ahora. */
+    static boolean kartLocal() { return local != null && KartEmote.is(local.emote); }
+    /** Cuando empezo el Mini Kart de este jugador (-1 si no lo esta haciendo). */
+    static long kartStart(AbstractClientPlayer p) { Active a = of(p); return a != null && KartEmote.is(a.emote) ? a.start : -1; }
     static long boatStart(AbstractClientPlayer p) { Active a = of(p); return a != null && BoatEmote.is(a.emote) ? a.start : -1; }
 
     /** Mi emote se corta al agacharme, caminar o cuando termina. */
@@ -170,7 +174,7 @@ public class Emotes {
         // el emote Street Baller mueve estos pivotes: aqui vuelven a su sitio
         m.head.x = 0f; m.head.z = 0f; m.body.x = 0f; m.body.z = 0f; m.rightLeg.x = -1.9f; m.leftLeg.x = 1.9f;
         Active a = of(p);
-        if (a == null) { Limbs.set(p, m, null); return; }
+        if (a == null) { Limbs.set(p, m, null); KartEmote.exitPose(p, m); return; } // si se acaba de bajar del kart, el saltito
         Look.Emote e = a.emote;
         applied++;
         if (BoatEmote.is(e)) { Limbs.set(p, m, null); BoatEmote.pose(p, m); layers(m); return; }

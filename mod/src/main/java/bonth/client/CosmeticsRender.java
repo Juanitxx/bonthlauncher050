@@ -108,6 +108,8 @@ public class CosmeticsRender {
     // Lo que se dibuja del jugador actual (lo decide wants() justo antes de draw()).
     private static boolean cosOk;
     private static net.minecraft.client.network.AbstractClientPlayerEntity boatFor;
+    /** El que se dibuja ahora va en el Mini Kart (no en el bote). */
+    private static boolean kartNow;
     private static boolean limbsOk;
     private static net.minecraft.client.network.AbstractClientPlayerEntity miniFor;
     private static net.minecraft.client.network.AbstractClientPlayerEntity sixFor;
@@ -132,7 +134,8 @@ public class CosmeticsRender {
         double far2 = me == null || p == me ? 0 : p.squaredDistanceTo(me);
         pBudget = p == me ? Integer.MAX_VALUE : far2 > 16 * 16 ? 2500 : 7000;
         cosOk = al != null && far2 < 48 * 48 && (al.cubeCount > 0 || al.minime || al.bear || al.ghost) && motion(p, al) && !(p == net.minecraft.client.MinecraftClient.getInstance().player && BoatEmote.firstPerson()); // en primera persona con el bote no se dibujan (estarian en la camara)
-        boatFor = BoatEmote.visible(p) ? p : null;
+        kartNow = KartEmote.visible(p); // tambien un momento despues de terminar (se baja y el kart se encoge)
+        boatFor = kartNow || BoatEmote.visible(p) ? p : null;
         miniFor = cosOk && (al.minime || al.bear || al.ghost) ? p : null; // Mini-Me en el hombro derecho
         limbsOk = Limbs.want(p); // codos y rodillas del emote (se dibujan con la skin)
         sixFor = far2 < 48 * 48 && Emotes.sixOn(p) ? p : null;
@@ -145,7 +148,8 @@ public class CosmeticsRender {
         net.minecraft.client.network.AbstractClientPlayerEntity bp = boatFor;
         boatFor = null;
         if (bp != null) {
-            try { BoatEmote.render(bp, matrices, (m, cubes) -> { override = BoatEmote.TEX; try { sink.part(m, cubes, 0f, 0f); } finally { override = null; } }); }
+            if (kartNow) try { KartEmote.render(bp, matrices, sink); } catch (Throwable ignored) { }
+            else try { BoatEmote.render(bp, matrices, (m, cubes) -> { override = BoatEmote.TEX; try { sink.part(m, cubes, 0f, 0f); } finally { override = null; } }); }
             catch (Throwable ignored) { }
         }
         if (limbsOk) {

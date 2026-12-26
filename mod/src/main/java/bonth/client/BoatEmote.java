@@ -48,7 +48,8 @@ public final class BoatEmote {
     // Mientras saca el bote (la animacion de invocacion) W/S quedan quietas.
     private static boolean grabbed, locked;
 
-    static boolean is(Look.Emote e) { return e != null && ID.equals(e.id()); }
+    /** El bote y el Mini Kart (KartEmote) comparten todo el manejo: W/S, girar con el raton, cancelar y la primera persona. */
+    static boolean is(Look.Emote e) { return e != null && (ID.equals(e.id()) || KartEmote.ID.equals(e.id())); }
 
     static void onStart(MinecraftClient mc) { grabbed = true; locked = true; }
 
@@ -97,7 +98,7 @@ public final class BoatEmote {
         // en el bote no se corre: velocidad de caminar
         mc.options.sprintKey.setPressed(false);
         if (p.isSprinting()) p.setSprinting(false);
-        if (Emotes.localTime() < SUMMON) { // sacando el bote: quieto
+        if (Emotes.localTime() < (Emotes.kartLocal() ? KartEmote.SUMMON : SUMMON)) { // sacando el bote / subiendose al kart: quieto
             mc.options.forwardKey.setPressed(false);
             mc.options.backKey.setPressed(false);
         } else if (locked) { locked = false; release(mc); } // ya sentado: W/S andan (aunque los tuvieras apretados)
@@ -192,6 +193,11 @@ public final class BoatEmote {
 
     // ---------------------------------------------------------------- pose del jugador (se llama despues de que Minecraft coloque el modelo)
     static void pose(AbstractClientPlayerEntity p, PlayerEntityModel m) {
+        if (Emotes.kartStart(p) >= 0) { // Mini Kart: sentado al volante
+            KartEmote.pose(p, m);
+            if (p == MinecraftClient.getInstance().player && !handNow && firstPerson()) hide(m);
+            return;
+        }
         double t = (System.currentTimeMillis() - Emotes.boatStart(p)) / 1000.0;
         double[] s = state(p);
         double ride = s[0], ph = s[1];
