@@ -2,8 +2,10 @@
 // Un solo PowerShell que se queda abierto mientras juegas: cada ~0.7 s escribe una linea JSON con la cancion, y si
 // el mod pide algo (bonth-media-cmd.txt: play / next / prev) se lo pasa a Windows. Solo Windows 10/11.
 // La portada: PowerShell manda los bytes de la imagen (en base64) y aqui se convierte a PNG de 128x128 con Electron.
-// Al cambiar de cancion se busca la portada en internet al instante (iTunes / Deezer, comprobando el artista), y la de
-// Windows la reemplaza cuando llega bien (se descarta si es la misma imagen de la cancion anterior: Spotify a veces la repite).
+// Al cambiar de cancion se busca la portada en internet al instante (iTunes / Deezer, comprobando artista y titulo): esa
+// manda. La de Windows solo se usa si internet no la encuentra, y con cuidado: Spotify a veces da la portada de una
+// cancion anterior (no solo la de justo antes), asi que se descarta cualquier imagen ya vista en las ultimas canciones y
+// solo vale cuando llega igual dos veces seguidas.
 // La letra sincronizada sale de LRCLIB (base de datos publica de letras con tiempos) y se deja en bonth-media-lyrics.json.
 const { spawn } = require('child_process');
 const crypto = require('crypto');
@@ -87,7 +89,10 @@ while ($true) {
 `;
 
 let proc = null, dir = null, last = '', buf = '', art = 0, songKey = null, artKey = null, artFrom = null, lookupTimer = null;
-let winHash = null, prevWinHash = null, lyrKey = null;
+let winHash = null, lyrKey = null;
+// portada: estado de la busqueda en internet ('wait' | 'ok' | 'none'), imagenes vistas en las canciones anteriores,
+// las vistas en esta, y la candidata de Windows (la ultima que llego igual dos veces seguidas)
+let webState = 'wait', seenNow = new Set(), oldHashes = [], lastWin = null, winCand = null;
 const UA = { 'User-Agent': 'Bonth Client (https://bonthclient.site)' };
 const hash = b => crypto.createHash('sha1').update(b).digest('hex');
 const cur = { title: '', artist: '', pos: 0, dur: 0, playing: false, app: '' };
@@ -147,11 +152,32 @@ async function lookup(forKey, title, artist) {
     return hit && hit.album ? hit.album.cover_medium || hit.album.cover_big : null;
   }).catch(() => null);
   const url = await Promise.any([itunes, deezer].map(p => p.then(u => u || Promise.reject(new Error('none'))))).catch(() => null);
-  if (!url || forKey !== songKey || artKey === forKey) return;
+  if (forKey !== songKey) return;
+  if (!url) { webNone(forKey); return; }
+  if (artFrom === 'web') return;
   try {
     const ir = await fetch(url, { signal: AbortSignal.timeout(7000) });
-    if (ir.ok && forKey === songKey && artFrom !== 'windows') saveCover(Buffer.from(await ir.arrayBuffer()), 'web', forKey);
+    if (ir.ok && forKey === songKey && saveCover(Buffer.from(await ir.arrayBuffer()), 'web', forKey)) { webState = 'ok'; return; }
   } catch {}
+  webNone(forKey);
+}
+
+/** Internet no tiene la portada: se usa la de Windows (si ya hay una fiable). */
+function webNone(forKey) {
+  if (forKey !== songKey || webState === 'ok') return;
+  webState = 'none';
+  if (winCand && artFrom !== 'windows') saveCover(winCand, 'windows', forKey);
+}
+
+/** Portada que manda Windows: se descarta si ya salio en canciones anteriores y solo vale si llega igual dos veces. */
+function onWinImage(b, forKey) {
+  const h = hash(b);
+  if (oldHashes.includes(h)) return;
+  seenNow.add(h);
+  if (lastWin !== h) { lastWin = h; return; }
+  if (winHash === h) return;
+  winHash = h; winCand = b;
+  if (webState === 'none') saveCover(b, 'windows', forKey);
 }
 
 /** Letra con tiempos (LRC) de LRCLIB: primero exacta por artista, titulo y duracion; si no, la mejor busqueda. */
@@ -192,8 +218,11 @@ function onLine(o) {
   cur.title = o.title || ''; cur.artist = o.artist || ''; cur.pos = +o.pos || 0; cur.dur = +o.dur || 0; cur.playing = !!o.playing; cur.app = o.app || '';
   const key = o.key || `${cur.title}|${cur.artist}`;
   if (key !== songKey) {
-    songKey = key; artKey = null; artFrom = null;
-    prevWinHash = winHash; winHash = null; lyrKey = null;
+    songKey = key; artKey = null; artFrom = null; lyrKey = null;
+    // lo visto en la cancion que termina pasa a la lista de "viejas" (se guardan las de las ultimas canciones)
+    for (const h of seenNow) if (!oldHashes.includes(h)) oldHashes.push(h);
+    if (oldHashes.length > 40) oldHashes = oldHashes.slice(-40);
+    seenNow = new Set(); lastWin = null; winHash = null; winCand = null; webState = 'wait';
     try { fs.unlinkSync(path.join(dir, 'bonth-media.png')); } catch {}
     art++;
     clearTimeout(lookupTimer);
@@ -203,11 +232,7 @@ function onLine(o) {
   // la letra se pide cuando ya se sabe la duracion (Windows la da un instante despues del titulo)
   if (cur.title && lyrKey !== key && (cur.dur > 0 || Date.now() - (onLine.at || 0) > 1500)) { lyrKey = key; lyrics(key, cur.title, cur.artist, cur.dur); }
   if (key !== onLine.k) { onLine.k = key; onLine.at = Date.now(); }
-  if (o.img) {
-    const b = Buffer.from(o.img, 'base64'), h = hash(b);
-    // misma imagen que la cancion anterior = Spotify aun no la cambio: se ignora
-    if (h !== prevWinHash && h !== winHash) { winHash = h; saveCover(b, 'windows', key); }
-  }
+  if (o.img) onWinImage(Buffer.from(o.img, 'base64'), key);
   if (o.noArt && artKey !== key) lookup(key, cur.title, cur.artist);
   writeJson();
 }
@@ -215,7 +240,8 @@ function onLine(o) {
 function start(gameDir) {
   if (process.platform !== 'win32' || !gameDir) return;
   stop();
-  dir = gameDir; last = ''; buf = ''; songKey = null; artKey = null; winHash = null; prevWinHash = null; lyrKey = null;
+  dir = gameDir; last = ''; buf = ''; songKey = null; artKey = null; winHash = null; lyrKey = null;
+  webState = 'wait'; seenNow = new Set(); oldHashes = []; lastWin = null; winCand = null;
   try {
     const file = path.join(os.tmpdir(), 'bonth-media.ps1');
     fs.writeFileSync(file, '﻿' + SCRIPT);

@@ -15,6 +15,10 @@ public class NameTagMixin {
     @Inject(method = "getDisplayName()Lnet/minecraft/network/chat/Component;", at = @At("RETURN"), cancellable = true, require = 0)
     private void bonth$badge(CallbackInfoReturnable<Component> cir) {
         Entity self = (Entity) (Object) this;
+        if (self instanceof net.minecraft.world.entity.decoration.ArmorStand) {   // cartel del servidor (TAB y parecidos)
+            try { cir.setReturnValue(Badge.holo(self, cir.getReturnValue())); } catch (Throwable ignored) { }
+            return;
+        }
         if (!(self instanceof net.minecraft.client.player.AbstractClientPlayer)) return;
         try {
             Hooks.hit("nametag");

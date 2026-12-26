@@ -277,7 +277,10 @@
     const sky = (a, b) => { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, a); gr.addColorStop(0.7, b); g.fillStyle = gr; g.fillRect(0, 0, W, H); };
     const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
     const noisy = (x, y, w, h, base, amt = 0.12) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, shade(base, 1 - amt + rnd() * amt * 2)); };
-    const clouds = (n, col = '#ffffff') => { for (let i = 0; i < n; i++) { const x = rnd() * W, y = 6 + rnd() * 22, w = 10 + rnd() * 18; rect(x, y, w, 3, col); rect(x + 3, y - 2, w - 7, 2, col); } };
+    // nubes redondeadas con sombra abajo, siempre dentro de lo que se ve (el fondo se recorta a los lados: antes una nube
+    // quedaba cortada en el borde y parecia un rectangulo blanco pegado arriba a la derecha)
+    const clouds = (n, col = '#ffffff') => { for (let i = 0; i < n; i++) { const w = 12 + rnd() * 14 | 0, x = 30 + rnd() * (100 - w) | 0, y = 7 + rnd() * 18 | 0;
+      rect(x, y, w, 3, col); rect(x + 2, y - 2, w - 6, 2, col); rect(x + 4 + (rnd() * (w - 12) | 0), y - 4, 5, 2, col); rect(x + 1, y + 3, w - 2, 1, shade(col.length === 7 ? col : '#ffffff', 0.86)); } };
     const hills = (y0, amp, col, step = 4) => { g.fillStyle = col; for (let x = 0; x < W; x += step) { const h = y0 - Math.round((Math.sin(x * 0.05 + rnd() * 0.4) + 1) * amp / 2 + rnd() * 2); g.fillRect(x, h, step, H - h); } };
     const ground = (y, top, under, topH = 2) => { noisy(0, y, W, topH, top, 0.1); noisy(0, y + topH, W, H - y - topH, under, 0.14); };
     const tree = (x, y, trunk, leaf, h = 9, r = 5) => { rect(x, y - h, 2, h, trunk); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r + 1) px(x + 1 + i, y - h - 2 + j, shade(leaf, 0.85 + rnd() * 0.3)); };
@@ -351,8 +354,14 @@
   let pageViewer = null;
   function page(o, main, back) {
     if (pageViewer) { pageViewer.stop(); pageViewer = null; }
-    const cv = el('canvas', { width: 520, height: 520 }); // mas chico y escalado: el muneco se dibuja pixel a pixel, asi va fluido
+    // El lienzo toma el tamano real del recuadro (antes 520x520 estirado: el muneco se veia borroso y con dientes).
+    // Tope de pixeles para que siga fluido, porque el muneco se dibuja pixel a pixel.
+    const cv = el('canvas', { width: 640, height: 480 });
     const stage = el('div', { className: 'pStage' }, cv);
+    const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+      const q = Math.min(window.devicePixelRatio || 1, Math.sqrt(520000 / (w * h))), W2 = Math.round(w * q), H2 = Math.round(h * q);
+      if (cv.width !== W2 || cv.height !== H2) { cv.width = W2; cv.height = H2; } };
+    try { new ResizeObserver(fit).observe(stage); } catch { addEventListener('resize', fit); }
     applyBiome(stage, curBiome());
     const items = o.kind === 'b' ? o.items : [o.x];
     const backView = items.length === 1 && (items[0].slot === 'cape' || items[0].slot === 'back' || items[0].view === 'back');
@@ -376,7 +385,7 @@
     })();
     const bodyBase = { cy: 18, size: mini ? 40 : 46 };
     let base = onSkin ? bodyBase : soloFocus;
-    const v = new Viewer(cv, { interactive: true, ss: 1.2, auto: false, yaw: backView ? 3.64 : 0.5, focus: { ...base }, mannequin: onSkin });
+    const v = new Viewer(cv, { interactive: true, ss: 1, auto: false, yaw: backView ? 3.64 : 0.5, focus: { ...base }, mannequin: onSkin });
     const setLook = () => { v.mannequin = onSkin; v.set({ items: onSkin ? items : alone, aura: aura ? aura.color : null, emote: em || null }); base = onSkin ? bodyBase : soloFocus; v.focus = { ...base }; };
     setLook();
     // Bucle con requestAnimationFrame (antes 20 cuadros por segundo con setTimeout: se veia a saltos). El giro va por tiempo,
@@ -390,7 +399,7 @@
       if (spin && !v.drag) v.yaw += dt * 0.0005;
       const t0 = performance.now(); v.draw(now, true); const ms = performance.now() - t0;
       slow = slow * 0.9 + ms * 0.1;
-      if (slow > 22 && v.ss > 0.8) { v.ss = Math.max(0.8, v.ss - 0.1); slow = 12; } else if (slow < 8 && v.ss < 1.2) { v.ss = Math.min(1.2, v.ss + 0.1); slow = 12; }
+      if (slow > 24 && v.ss > 0.75) { v.ss = Math.max(0.75, v.ss - 0.05); slow = 14; } else if (slow < 10 && v.ss < 1) { v.ss = Math.min(1, v.ss + 0.05); slow = 14; }
     };
     raf = requestAnimationFrame(loop);
     pageViewer = { stop: () => cancelAnimationFrame(raf) };

@@ -245,12 +245,28 @@ public final class Pvp {
         RenderManager rm = mc.getRenderManager();
         for (Entity e : mc.theWorld.loadedEntityList) {
             if (!(e instanceof EntityTNTPrimed) || e.getDistanceSqToEntity(mc.thePlayer) > 64 * 64) continue;
+            // detras de una pared se sigue viendo, pero apagado y solo si esta cerca (que no sea un ESP)
+            boolean vis = seen(mc, e, pt);
+            if (!vis && e.getDistanceSqToEntity(mc.thePlayer) > 16 * 16) continue;
             int fuse = ((EntityTNTPrimed) e).fuse;
             double x = e.lastTickPosX + (e.posX - e.lastTickPosX) * pt - rm.viewerPosX, y = e.lastTickPosY + (e.posY - e.lastTickPosY) * pt - rm.viewerPosY, z = e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * pt - rm.viewerPosZ;
-            label(mc, rm, String.format(Locale.ROOT, "%.1f", fuse / 20.0), x, y + e.height + 0.5, z, fuse > 40 ? 0x3BE070 : fuse > 20 ? 0xFFD23F : 0xFF3B3B);
+            label(mc, rm, String.format(Locale.ROOT, "%.1f", fuse / 20.0), x, y + e.height + 0.5, z, fuse > 40 ? 0x3BE070 : fuse > 20 ? 0xFFD23F : 0xFF3B3B, vis);
         }
     }
-    private static void label(Minecraft mc, RenderManager rm, String s, double x, double y, double z, int col) {
+    /** La TNT se ve desde los ojos (si hay una pared en medio, su tiempo sale apagado). */
+    private static boolean seen(Minecraft mc, Entity e, float pt) {
+        try {
+            Entity v = mc.getRenderViewEntity() != null ? mc.getRenderViewEntity() : mc.thePlayer;
+            net.minecraft.util.Vec3 from = v.getPositionEyes(pt);
+            double x = e.lastTickPosX + (e.posX - e.lastTickPosX) * pt, y = e.lastTickPosY + (e.posY - e.lastTickPosY) * pt, z = e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * pt;
+            for (double dy : new double[]{e.height * 0.5, e.height + 0.5, e.height}) {
+                MovingObjectPosition r = mc.theWorld.rayTraceBlocks(from, new net.minecraft.util.Vec3(x, y + dy, z), false, true, false);
+                if (r == null || r.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) return true;
+            }
+            return false;
+        } catch (Throwable t) { return true; }
+    }
+    private static void label(Minecraft mc, RenderManager rm, String s, double x, double y, double z, int col, boolean vis) {
         FontRenderer fr = mc.fontRendererObj;
         float f = 0.016666668f * 1.6f;
         GlStateManager.pushMatrix();
@@ -268,13 +284,14 @@ public final class Pvp {
         Tessellator t = Tessellator.getInstance(); WorldRenderer wr = t.getWorldRenderer();
         GlStateManager.disableTexture2D();
         wr.begin(7, DefaultVertexFormats.POSITION_COLOR);
-        wr.pos(-w - 2, -2, 0).color(0f, 0f, 0f, 0.4f).endVertex();
-        wr.pos(-w - 2, 9, 0).color(0f, 0f, 0f, 0.4f).endVertex();
-        wr.pos(w + 2, 9, 0).color(0f, 0f, 0f, 0.4f).endVertex();
-        wr.pos(w + 2, -2, 0).color(0f, 0f, 0f, 0.4f).endVertex();
+        float ba = vis ? 0.4f : 0.15f;   // detras de una pared: tenue, como los nombres de Minecraft a traves de bloques
+        wr.pos(-w - 2, -2, 0).color(0f, 0f, 0f, ba).endVertex();
+        wr.pos(-w - 2, 9, 0).color(0f, 0f, 0f, ba).endVertex();
+        wr.pos(w + 2, 9, 0).color(0f, 0f, 0f, ba).endVertex();
+        wr.pos(w + 2, -2, 0).color(0f, 0f, 0f, ba).endVertex();
         t.draw();
         GlStateManager.enableTexture2D();
-        fr.drawString(s, -w, 0, 0xFF000000 | col);
+        fr.drawString(s, -w, 0, (vis ? 0xFF000000 : 0x48000000) | col);
         GlStateManager.enableDepth();
         GlStateManager.depthMask(true);
         GlStateManager.enableLighting();

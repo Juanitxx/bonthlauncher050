@@ -24,7 +24,8 @@
     "HitColorMixin",
     "HitArmorMixin",
     "HitOverlayMixin",
-    "ItemSizeMixin"
+    "ItemSizeMixin",
+    "TextDisplayBadgeMixin"
   ],
   "injectors": {
     "defaultRequire": 0

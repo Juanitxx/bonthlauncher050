@@ -27,7 +27,8 @@
     "HitColorMixin",
     "HitArmorMixin",
     "HitOverlayMixin",
-    "HeldItemScaleMixin"
+    "HeldItemScaleMixin",
+    "TextDisplayBadgeMixin"
   ],
   "injectors": {
     "defaultRequire": 0

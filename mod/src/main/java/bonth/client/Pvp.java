@@ -283,14 +283,22 @@ public final class Pvp {
         if ((!tnt && !block) || !Waypoints.setupCamera(c, mc)) return;
         if (tnt) for (Entity e : mc.world.getEntities()) {
             if (!(e instanceof TntEntity t) || mc.player.squaredDistanceTo(e) > 64 * 64) continue;
+            // detras de una pared se sigue viendo, pero apagado y solo si esta cerca (que no sea un ESP)
+            boolean vis = seen(mc, e);
+            if (!vis && mc.player.squaredDistanceTo(e) > 16 * 16) continue;
             double[] p = Waypoints.project(e.getX(), e.getY() + e.getHeight() + 0.5, e.getZ());
             if (p == null || p[2] <= 0.05) continue;
             int fuse = t.getFuse();
             String s = String.format(java.util.Locale.ROOT, "%.1f", fuse / 20.0);
             int col = fuse > 40 ? 0xFF3BE070 : fuse > 20 ? 0xFFFFD23F : 0xFFFF3B3B;
             int w = Draw.width(s);
-            c.fill((int) p[0] - w / 2 - 3, (int) p[1] - 2, (int) p[0] + w / 2 + 3, (int) p[1] + 10, 0x90000000);
-            Draw.textShadow(c, s, (int) p[0] - w / 2, (int) p[1], col);
+            if (vis) {
+                c.fill((int) p[0] - w / 2 - 3, (int) p[1] - 2, (int) p[0] + w / 2 + 3, (int) p[1] + 10, 0x90000000);
+                Draw.textShadow(c, s, (int) p[0] - w / 2, (int) p[1], col);
+            } else {   // detras de una pared: tenue y sin sombra, como los nombres de Minecraft a traves de bloques
+                c.fill((int) p[0] - w / 2 - 3, (int) p[1] - 2, (int) p[0] + w / 2 + 3, (int) p[1] + 10, 0x26000000);
+                Draw.text(c, s, (int) p[0] - w / 2, (int) p[1], Draw.alpha(col, 72));
+            }
         }
         if (block && mc.crosshairTarget instanceof BlockHitResult bh && bh.getType() == HitResult.Type.BLOCK) {
             BlockPos pos = bh.getBlockPos();
@@ -348,6 +356,19 @@ public final class Pvp {
             int x = (int) Math.round(s[i][0]) - half, y = (int) Math.round(s[i][1]) - half;
             c.fill(x, y, x + th, y + th, col);
         }
+    }
+    /** La TNT se ve desde la camara (si hay una pared en medio, su tiempo sale apagado). El vidrio no tapa. */
+    private static boolean seen(MinecraftClient mc, Entity e) {
+        double[] c = Waypoints.cam();
+        net.minecraft.util.math.Vec3d from = new net.minecraft.util.math.Vec3d(c[0], c[1], c[2]);
+        for (double dy : new double[]{e.getHeight() * 0.5, e.getHeight() + 0.5, e.getHeight()}) {
+            net.minecraft.util.math.Vec3d to = new net.minecraft.util.math.Vec3d(e.getX(), e.getY() + dy, e.getZ());
+            try {
+                BlockHitResult r = mc.world.raycast(new net.minecraft.world.RaycastContext(from, to, net.minecraft.world.RaycastContext.ShapeType.VISUAL, net.minecraft.world.RaycastContext.FluidHandling.NONE, mc.player));
+                if (r == null || r.getType() == HitResult.Type.MISS) return true;
+            } catch (Throwable t) { return true; }
+        }
+        return false;
     }
     /** Caras tapadas por un bloque solido pegado (por ejemplo las de un bloque metido en el suelo): no se ven, asi que no se dibujan. */
     private static boolean[] hidden = new boolean[6];

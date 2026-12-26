@@ -893,6 +893,136 @@ function samuraiKatana() {
   return out;
 }
 ITEMS.push({ id: 'katana', slot: 'back', name: 'Katana', tier: 'premium', excl: true, cubes: samuraiKatana(), tr: { en: { name: 'Katana' }, pt: { name: 'Katana' } } });
+
+// Samurai Hat – Tokyo v2: kasa conico negro tejido, anillos en relieve, ala roja segmentada con costuras,
+// remate con lazos, cordon bajo la barbilla, dos borlas con hebras y etiqueta 東京 que se mecen.
+function samuraiHat() {
+  const out = [], D = Math.PI / 180, r3 = v => Math.round(v * 1000) / 1000;
+  const shade = (h, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
+  const Q = (pts, col, anim) => { const o = { part: 'Head', poly: pts.flatMap(p => p.map(r3)), pc: Array.isArray(col) ? col : [col, col, col, col] }; if (anim) Object.assign(o, anim); out.push(o); };
+  const N = 24, BASE = 29.7, TOP = 36.6, R = 10.0, TH = 0.42;
+  const yAt = r => TOP - (TOP - BASE) * Math.pow(r / R, 0.94);   // se asienta sobre la cabeza: el ala queda a la altura de la frente
+  const P = (r, a, dy = 0) => [Math.cos(a) * r, yAt(r) + dy, Math.sin(a) * r];
+  const RINGS = [0.9, 2.5, 4.2, 5.9, 7.5, 8.75, R], RB = RINGS.length - 2;
+  const hash = (i, j) => ((Math.sin(i * 12.9898 + j * 78.233) * 43758.5453) % 1 + 1) % 1;
+  const ang = i => i / N * 2 * Math.PI;
+  // ---- techo tejido: cada gajo se parte en celdas; damero suave + degradado por anillo (se ven las capas)
+  for (let k = 0; k < RB; k++) { const sub = k < 2 ? 1 : 2, rad = k < 1 ? 1 : 2;
+    for (let i = 0; i < N; i++) for (let s = 0; s < sub; s++) for (let q = 0; q < rad; q++) {
+      const a0 = ang(i + s / sub), a1 = ang(i + (s + 1) / sub), r0 = RINGS[k] + (RINGS[k + 1] - RINGS[k]) * q / rad, r1 = RINGS[k] + (RINGS[k + 1] - RINGS[k]) * (q + 1) / rad;
+      const base = (i * sub + s + q + k) % 2 ? '#1c1b22' : '#141318', v = 0.9 + hash(i * 7 + s, k * 3 + q) * 0.2;
+      const cin = shade(base, v * 1.18), cout = shade(base, v * 0.82);
+      Q([P(r0, a0), P(r0, a1), P(r1, a1), P(r1, a0)], [cin, cin, cout, cout]);
+    } }
+  // ---- ala roja segmentada (3 tramos por gajo) con costuras cortas claras
+  for (let i = 0; i < N; i++) for (let s = 0; s < 3; s++) {
+    const a0 = ang(i + s / 3), a1 = ang(i + (s + 1) / 3), c = (i * 3 + s) % 2 ? '#8e1427' : '#741020';
+    Q([P(RINGS[RB], a0), P(RINGS[RB], a1), P(R, a1), P(R, a0)], [shade(c, 1.15), shade(c, 1.15), shade(c, 0.85), shade(c, 0.85)]);
+    const am = (a0 + a1) / 2, n = [-Math.sin(am), 0, Math.cos(am)], w = 0.06;
+    const L = (r, sg) => { const p = P(r, am, 0.04); return [p[0] + n[0] * w * sg, p[1], p[2] + n[2] * w * sg]; };
+    Q([L(8.98, -1), L(8.98, 1), L(9.78, 1), L(9.78, -1)], '#e0566a');
+  }
+  // canto del ala (grosor) y filo negro abajo
+  for (let i = 0; i < N * 2; i++) { const a0 = ang(i / 2), a1 = ang((i + 1) / 2);
+    { const c = i % 2 ? '#7d1121' : '#650d1a'; Q([P(R, a0, 0.12), P(R, a0, -TH - 0.3), P(R, a1, -TH - 0.3), P(R, a1, 0.12)], [shade(c, 1.1), shade(c, 0.6), shade(c, 0.6), shade(c, 1.1)]);
+    Q([P(R - 0.28, a0, 0.12), P(R, a0, 0.12), P(R, a1, 0.12), P(R - 0.28, a1, 0.12)], '#a3192f'); }
+    Q([P(R, a0, -TH - 0.3), P(R - 0.35, a0, -TH - 0.3), P(R - 0.35, a1, -TH - 0.3), P(R, a1, -TH - 0.3)], '#2a050c');
+    Q([P(R - 0.35, a0, -TH - 0.3), P(R - 0.35, a0, -TH), P(R - 0.35, a1, -TH), P(R - 0.35, a1, -TH - 0.3)], '#3a0710'); }
+  // ---- debajo: oscuro, con anillo rojo cerca del borde y 12 varillas
+  for (let k = 0; k < RINGS.length - 1; k++) for (let i = 0; i < N; i++) {
+    const a0 = ang(i), a1 = ang(i + 1), r0 = RINGS[k], r1 = k === RB ? R - 0.35 : RINGS[k + 1];
+    Q([P(r0, a0, -TH), P(r1, a0, -TH), P(r1, a1, -TH), P(r0, a1, -TH)], k === RB ? '#2c060d' : (i % 2 ? '#0d0c10' : '#0a0a0d')); }
+  for (let s = 0; s < 12; s++) { const a = (s + 0.5) / 12 * 2 * Math.PI, n = [-Math.sin(a), 0, Math.cos(a)], w = 0.14;
+    const L = (r, sg, dy) => { const p = P(r, a, dy); return [p[0] + n[0] * w * sg, p[1], p[2] + n[2] * w * sg]; };
+    Q([L(6.0, -1, -TH - 0.12), L(9.4, -1, -TH - 0.12), L(9.4, 1, -TH - 0.12), L(6.0, 1, -TH - 0.12)], '#24222b');
+    Q([L(6.0, 1, -TH - 0.12), L(9.4, 1, -TH - 0.12), L(9.4, 1, -TH), L(6.0, 1, -TH)], '#17161c');
+    Q([L(6.0, -1, -TH), L(9.4, -1, -TH), L(9.4, -1, -TH - 0.12), L(6.0, -1, -TH - 0.12)], '#17161c'); }
+  // ---- anillos en relieve entre capas (el ultimo, dorado fino antes del rojo)
+  for (let k = 1; k <= RB; k++) { const rr = RINGS[k], gold = k === RB, h = gold ? 0.09 : 0.13, up = gold ? 0.07 : 0.11, M = N * 2;
+    for (let i = 0; i < M; i++) { const a0 = ang(i / 2), a1 = ang((i + 1) / 2), c = gold ? '#c9a14a' : '#2a2832';
+      Q([P(rr - h, a0, up), P(rr - h, a1, up), P(rr + h, a1, up), P(rr + h, a0, up)], c);
+      Q([P(rr + h, a0, up), P(rr + h, a1, up), P(rr + h, a1, 0), P(rr + h, a0, 0)], shade(c, 0.55)); } }
+  // ---- varillas (12) por encima, con brillo
+  for (let s = 0; s < 12; s++) { const a = (s + 0.5) / 12 * 2 * Math.PI, w = 0.16, n = [-Math.sin(a), 0, Math.cos(a)];
+    for (let k = 0; k < RB; k++) { const A = P(RINGS[k], a, 0.07), B = P(RINGS[k + 1], a, 0.07);
+      const L = (p, sg, dy = 0) => [p[0] + n[0] * w * sg, p[1] + dy, p[2] + n[2] * w * sg];
+      Q([L(A, -1, 0.1), L(A, 1, 0.1), L(B, 1, 0.1), L(B, -1, 0.1)], ['#3a3844', '#3a3844', '#26242d', '#26242d']);
+      Q([L(A, 1, 0.1), L(A, 1, -0.07), L(B, 1, -0.07), L(B, 1, 0.1)], '#0f0e13'); Q([L(A, -1, -0.07), L(A, -1, 0.1), L(B, -1, 0.1), L(B, -1, -0.07)], '#0f0e13'); } }
+  // ---- costura roja punteada en dos anillos
+  for (const [rr, dash] of [[3.35, 36], [6.7, 60]]) for (let i = 0; i < dash; i += 2) {
+    const a0 = i / dash * 2 * Math.PI, a1 = (i + 0.75) / dash * 2 * Math.PI, h = 0.1;
+    Q([P(rr - h, a0, 0.05), P(rr - h, a1, 0.05), P(rr + h, a1, 0.05), P(rr + h, a0, 0.05)], '#c4283d'); }
+  // ---- banda interior: aro que abraza la cabeza por debajo del cono (por fuera de las esquinas de la cabeza)
+  for (let i = 0; i < 24; i++) { const a0 = ang(i), a1 = ang(i + 1), rr = 5.85, yt = yAt(rr) - TH;
+    const ring = (y0, y1, c) => Q([[Math.cos(a0) * rr, y0, Math.sin(a0) * rr], [Math.cos(a1) * rr, y0, Math.sin(a1) * rr], [Math.cos(a1) * rr, y1, Math.sin(a1) * rr], [Math.cos(a0) * rr, y1, Math.sin(a0) * rr]], c);
+    ring(yt - 1.05, yt - 0.8, '#7a1020'); ring(yt - 0.8, yt, '#1e1c24'); }
+  // ---- remate: tapa negra, nudo rojo con lazos y dos cintas que caen sobre el cono
+  const C = (from, to, color) => out.push({ part: 'Head', from, to, color });
+  C([-1.35, TOP - 0.35, -1.35], [1.35, TOP + 0.15, 1.35], '#1a1920');
+  C([-1.0, TOP + 0.15, -1.0], [1.0, TOP + 0.75, 1.0], '#7a1020');
+  C([-0.62, TOP + 0.75, -0.62], [0.62, TOP + 1.35, 0.62], '#b01e33');
+  C([-0.32, TOP + 1.35, -0.32], [0.32, TOP + 1.62, 0.32], '#d23246');
+  C([-1.9, TOP + 0.85, -0.3], [-0.62, TOP + 1.3, 0.3], '#9a1a2c'); C([-2.15, TOP + 0.6, -0.3], [-1.75, TOP + 1.3, 0.3], '#7a1020');
+  C([0.62, TOP + 0.85, -0.3], [1.9, TOP + 1.3, 0.3], '#9a1a2c'); C([1.75, TOP + 0.6, -0.3], [2.15, TOP + 1.3, 0.3], '#7a1020');
+  for (const a of [35 * D, 215 * D]) { const n = [-Math.sin(a), 0, Math.cos(a)], w = 0.3;
+    const L = (r, sg) => { const p = P(r, a, 0.2); return [p[0] + n[0] * w * sg, p[1], p[2] + n[2] * w * sg]; };
+    Q([L(1.3, -1), L(1.3, 1), L(3.4, 1), L(3.4, -1)], ['#b01e33', '#b01e33', '#8c1426', '#8c1426']);
+    const t = P(3.75, a, 0.2); Q([L(3.4, -1), L(3.4, 1), t, t], '#8c1426'); }
+  // ================= partes que se mecen (16 cuadros, 125 ms) =================
+  const FR = 16, AD = 125;
+  const rotAbout = (p, c, ax, az) => { let x = p[0] - c[0], y = p[1] - c[1], z = p[2] - c[2];
+    let y1 = y * Math.cos(ax) - z * Math.sin(ax), z1 = y * Math.sin(ax) + z * Math.cos(ax); y = y1; z = z1;
+    const x1 = x * Math.cos(az) - y * Math.sin(az); y1 = x * Math.sin(az) + y * Math.cos(az); return [c[0] + x1, c[1] + y1, c[2] + z]; };
+  const FACES = [[[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], [[1, 0, 1], [0, 0, 1], [0, 1, 1], [1, 1, 1]], [[0, 0, 1], [0, 0, 0], [0, 1, 0], [0, 1, 1]], [[1, 0, 0], [1, 0, 1], [1, 1, 1], [1, 1, 0]], [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]], [[0, 0, 1], [1, 0, 1], [1, 0, 0], [0, 0, 0]]];
+  const SH = [1, 0.8, 0.88, 0.88, 1.12, 0.6];
+  const boxQ = (lo, hi, col, xf, anim, skip) => FACES.forEach((f, fi) => { if (skip && skip.includes(fi)) return;
+    Q(f.map(([i, j, k]) => xf([i ? hi[0] : lo[0], j ? hi[1] : lo[1], k ? hi[2] : lo[2]])), shade(col, SH[fi]), anim); });
+  const B = (c, x0, y0, z0, x1, y1, z1, col, xf, anim) => boxQ([c[0] + x0, c[1] + y0, c[2] + z0], [c[0] + x1, c[1] + y1, c[2] + z1], col, xf, anim, [5]);
+  const fringe = (c, top, len, rad, w, xf, anim, n = 6) => { // borla: hebras alrededor del eje, largos distintos
+    for (let j = 0; j < n; j++) { const a = j / n * 2 * Math.PI, ox = Math.cos(a) * rad, oz = Math.sin(a) * rad, l = len * (0.9 + 0.12 * ((j * 5) % 3));
+      B(c, ox - w, top - l, oz - w, ox + w, top, oz + w, j % 2 ? '#a8182c' : '#8a1326', xf, anim); }
+    B(c, -rad * 0.8, top - len * 1.05, -rad * 0.8, rad * 0.8, top, rad * 0.8, '#6e0e1c', xf, anim); };
+  const tassel = (a, f, ph) => {
+    const t = f / FR * 2 * Math.PI, c = P(R - 0.6, a, -TH), anim = { an: FR, af: f, ad: AD };
+    const ax = 9 * D * Math.sin(t + ph), az = 6 * D * Math.sin(2 * t + ph + 1), xf = p => rotAbout(p, c, ax, az);
+    B(c, -0.09, -1.8, -0.09, 0.09, 0, 0.09, '#8c1426', xf, anim);
+    B(c, -0.3, -2.35, -0.3, 0.3, -1.75, 0.3, '#d23246', xf, anim);
+    B(c, -0.44, -2.7, -0.44, 0.44, -2.35, 0.44, '#c9a14a', xf, anim);
+    B(c, -0.47, -2.82, -0.47, 0.47, -2.7, 0.47, '#8e6c2a', xf, anim);
+    const k = [c[0], c[1] - 2.82, c[2]], xf2 = p => xf(rotAbout(p, k, ax * 0.9, az * 0.9));
+    fringe(c, -2.82, 2.3, 0.3, 0.13, xf2, anim);
+  };
+  // kanji 9x12
+  const G = { '東': ['....#....', '#########', '....#....', '.#######.', '.#..#..#.', '.#######.', '.#..#..#.', '.#######.', '...###...', '..#.#.#..', '.#..#..#.', '#...#...#'],
+              '京': ['....#....', '#########', '.........', '.#######.', '.#.....#.', '.#.....#.', '.#######.', '....#....', '.#..#..#.', '#...#...#', '....#....', '...##....'] };
+  const tag = (a, f) => {
+    const t = f / FR * 2 * Math.PI, anim = { an: FR, af: f, ad: AD }, c = P(R - 0.95, a, -TH - 0.3);
+    const ax = 5 * D * Math.sin(t + 2.1), az = 4 * D * Math.sin(2 * t + 0.4);
+    const o = [Math.cos(a), 0, Math.sin(a)], sd = [-Math.sin(a), 0, Math.cos(a)];
+    const L = (u, v, w) => rotAbout([c[0] + sd[0] * u + o[0] * w, c[1] + v, c[2] + sd[2] * u + o[2] * w], c, ax, az);
+    const box = (u0, v0, w0, u1, v1, w1, col) => boxQ([0, 0, 0], [1, 1, 1], col, p => L(u0 + p[0] * (u1 - u0), v0 + p[1] * (v1 - v0), w0 + p[2] * (w1 - w0)), anim);
+    const face = (u0, v0, u1, v1, col, w) => Q([L(u0, v0, w), L(u1, v0, w), L(u1, v1, w), L(u0, v1, w)], col, anim);
+    const W = 1.0, H0 = -1.15, px = 0.17, gl = 12 * px, H1 = H0 - 0.32 - gl - 0.3 - gl - 0.32, T = 0.12;
+    box(-0.07, H0 + 0.05, -0.07, 0.07, 0, 0.07, '#8c1426');                    // cordon
+    box(-0.32, H0 - 0.02, -0.16, 0.32, H0 + 0.22, 0.16, '#c9a14a');            // argolla dorada
+    box(-W, H1, -T, W, H0, T, '#7a1020');                                       // placa (canto rojo)
+    face(-W + 0.1, H1 + 0.1, W - 0.1, H0 - 0.1, '#0f0e12', T + 0.01);           // fondo negro delante
+    face(W - 0.1, H1 + 0.1, -W + 0.1, H0 - 0.1, '#0f0e12', -T - 0.01);          // y detras
+    // marco rojo fino por dentro
+    for (const [u0, v0, u1, v1] of [[-W + 0.2, H0 - 0.26, W - 0.2, H0 - 0.2], [-W + 0.2, H1 + 0.2, W - 0.2, H1 + 0.26], [-W + 0.2, H1 + 0.2, -W + 0.26, H0 - 0.2], [W - 0.26, H1 + 0.2, W - 0.2, H0 - 0.2]]) face(u0, v0, u1, v1, '#b01e33', T + 0.015);
+    const put = (g, vTop) => g.forEach((row, j) => { let i = 0; while (i < row.length) { if (row[i] !== '#') { i++; continue; } let e = i; while (row[e + 1] === '#') e++;
+      const u0 = -4.5 * px + i * px, v1 = vTop - j * px; face(u0, v1 - px, -4.5 * px + (e + 1) * px, v1, '#f3efe6', T + 0.02); i = e + 1; } });
+    put(G['東'], H0 - 0.32); put(G['京'], H0 - 0.32 - gl - 0.3);
+    // borlita roja abajo de la etiqueta
+    box(-0.06, H1 - 0.4, -0.06, 0.06, H1, 0.06, '#8c1426');
+    box(-0.22, H1 - 0.62, -0.22, 0.22, H1 - 0.4, 0.22, '#c9a14a');
+    for (let j = 0; j < 4; j++) { const aa = j / 4 * 2 * Math.PI + 0.4, ox = Math.cos(aa) * 0.13, oz = Math.sin(aa) * 0.13;
+      box(ox - 0.08, H1 - 1.6 - 0.1 * (j % 2), oz - 0.08, ox + 0.08, H1 - 0.62, oz + 0.08, j % 2 ? '#a8182c' : '#8a1326'); }
+  };
+  for (let f = 0; f < FR; f++) { tassel(-170 * D, f, 0); tassel(-10 * D, f, 1.3); tag(-146 * D, f); }
+  return out;
+}
+ITEMS.push({ id: 'samurai-hat', slot: 'hat', name: 'Samurai Hat', tier: 'premium', excl: true, anim: true, cubes: samuraiHat(), tr: { en: { name: 'Samurai Hat' }, pt: { name: 'Chapéu Samurai' } } });
 // 3D Glasses: gafas 3D de carton (marco blanco con textura de pixeles, lente azul y roja con brillo), pegadas a la cara.
 ITEMS.push({ id: 'gafas-3d', slot: 'face', name: '3D Glasses', tier: 'premium', excl: true, cubes: [{"part":"Head","from":[-4.1,27.38,-4.72],"to":[4.1,27.8,-4.32],"color":"#eeedf3"},{"part":"Head","from":[-4.1,25.4,-4.72],"to":[-3.68,27.38,-4.32],"color":"#eeedf3"},{"part":"Head","from":[3.68,25.4,-4.72],"to":[4.1,27.38,-4.32],"color":"#eeedf3"},{"part":"Head","from":[-3.68,25.4,-4.72],"to":[-0.5,25.82,-4.32],"color":"#eeedf3"},{"part":"Head","from":[0.5,25.4,-4.72],"to":[3.68,25.82,-4.32],"color":"#eeedf3"},{"part":"Head","from":[-0.5,26.55,-4.72],"to":[0.5,27.38,-4.32],"color":"#eeedf3"},{"part":"Head","from":[-4.1,27.38,-4.732],"to":[-3.68,27.8,-4.72],"color":"#f4f3f9"},{"part":"Head","from":[-3.68,27.38,-4.732],"to":[-3.26,27.8,-4.72],"color":"#f4f3f9"},{"part":"Head","from":[-3.26,27.38,-4.732],"to":[-2.84,27.8,-4.72],"color":"#ffffff"},{"part":"Head","from":[-2.84,27.38,-4.732],"to":[-2.42,27.8,-4.72],"color":"#ffffff"},{"part":"Head","from":[-2.42,27.38,-4.732],"to":[-2,27.8,-4.72],"color":"#ffffff"},{"part":"Head","from":[-2,27.38,-4.732],"to":[-1.58,27.8,-4.72],"color":"#ffffff"},{"part":"Head","from":[-1.58,27.38,-4.732],"to":[-1.16,27.8,-4.72],"color":"#ffffff"},{"part":"Head","from":[-1.16,27.38,-4.732],"to":[-0.74,27.8,-4.72],"color":"#ffffff"},{"part":"Head","from":[-0.74,27.38,-4.732],"to":[-0.32,27.8,-4.72],"color":"#f4f3f9"},{"part":"Head","from":[-0.32,27.38,-4.732],"to":[0.1,27.8,-4.72],"color":"#ffffff"},{"part":"Head","from":[0.1,27.38,-4.732],"to":[0.52,27.8,-4.72],"color":"#f4f3f9"},{"part":"Head","from":[0.52,27.38,-4.732],"to":[0.94,27.8,-4.72],"color":"#ffffff"},{"part":"Head","from":[0.94,27.38,-4.732],"to":[1.36,27.8,-4.72],"color":"#f4f3f9"},{"part":"Head","from":[1.36,27.38,-4.732],"to":[1.78,27.8,-4.72],"color":"#f4f3f9"},{"part":"Head","from":[1.78,27.38,-4.732],"to":[2.2,27.8,-4.72],"color":"#f4f3f9"},{"part":"Head","from":[2.2,27.38,-4.732],"to":[2.62,27.8,-4.72],"color":"#f4f3f9"},{"part":"Head","from":[2.62,27.38,-4.732],"to":[3.04,27.8,-4.72],"color":"#ffffff"},{"part":"Head","from":[3.04,27.38,-4.732],"to":[3.46,27.8,-4.72],"color":"#ffffff"},{"part":"Head","from":[3.46,27.38,-4.732],"to":[3.88,27.8,-4.72],"color":"#f4f3f9"},{"part":"Head","from":[3.88,27.38,-4.732],"to":[4.1,27.8,-4.72],"color":"#ffffff"},{"part":"Head","from":[-4.1,25.82,-4.732],"to":[-3.68,26.24,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[-4.1,26.24,-4.732],"to":[-3.68,26.66,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[-4.1,26.66,-4.732],"to":[-3.68,27.08,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[-4.1,27.08,-4.732],"to":[-3.68,27.38,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[3.68,25.82,-4.732],"to":[4.1,26.24,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[3.68,26.24,-4.732],"to":[4.1,26.66,-4.72],"color":"#f4f3f9"},{"part":"Head","from":[3.68,26.66,-4.732],"to":[4.1,27.08,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[3.68,27.08,-4.732],"to":[4.1,27.38,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[-4.1,25.4,-4.732],"to":[-3.68,25.82,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[-3.68,25.4,-4.732],"to":[-3.26,25.82,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[-3.26,25.4,-4.732],"to":[-2.84,25.82,-4.72],"color":"#dcdae5"},{"part":"Head","from":[-2.84,25.4,-4.732],"to":[-2.42,25.82,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[-2.42,25.4,-4.732],"to":[-2,25.82,-4.72],"color":"#dcdae5"},{"part":"Head","from":[-2,25.4,-4.732],"to":[-1.58,25.82,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[-1.58,25.4,-4.732],"to":[-1.16,25.82,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[-1.16,25.4,-4.732],"to":[-0.74,25.82,-4.72],"color":"#dcdae5"},{"part":"Head","from":[-0.74,25.4,-4.732],"to":[-0.5,25.82,-4.72],"color":"#dcdae5"},{"part":"Head","from":[0.5,25.4,-4.732],"to":[0.92,25.82,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[0.92,25.4,-4.732],"to":[1.34,25.82,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[1.34,25.4,-4.732],"to":[1.76,25.82,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[1.76,25.4,-4.732],"to":[2.18,25.82,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[2.18,25.4,-4.732],"to":[2.6,25.82,-4.72],"color":"#dcdae5"},{"part":"Head","from":[2.6,25.4,-4.732],"to":[3.02,25.82,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[3.02,25.4,-4.732],"to":[3.44,25.82,-4.72],"color":"#dcdae5"},{"part":"Head","from":[3.44,25.4,-4.732],"to":[3.86,25.82,-4.72],"color":"#dcdae5"},{"part":"Head","from":[3.86,25.4,-4.732],"to":[4.1,25.82,-4.72],"color":"#dcdae5"},{"part":"Head","from":[-0.5,26.55,-4.732],"to":[-0.08,26.97,-4.72],"color":"#f4f3f9"},{"part":"Head","from":[-0.5,26.97,-4.732],"to":[-0.08,27.38,-4.72],"color":"#f4f3f9"},{"part":"Head","from":[-0.08,26.55,-4.732],"to":[0.34,26.97,-4.72],"color":"#ffffff"},{"part":"Head","from":[-0.08,26.97,-4.732],"to":[0.34,27.38,-4.72],"color":"#ffffff"},{"part":"Head","from":[0.34,26.55,-4.732],"to":[0.5,26.97,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[0.34,26.97,-4.732],"to":[0.5,27.38,-4.72],"color":"#e8e6ef"},{"part":"Head","from":[-4.1,27.74,-4.725],"to":[4.1,27.83,-4.32],"color":"#ffffff"},{"part":"Head","from":[-4.1,25.37,-4.725],"to":[-0.5,25.45,-4.32],"color":"#9f9cad"},{"part":"Head","from":[0.5,25.37,-4.725],"to":[4.1,25.45,-4.32],"color":"#9f9cad"},{"part":"Head","from":[0.5,27.24,-4.7],"to":[3.68,27.38,-4.64],"color":"#8f8c9e"},{"part":"Head","from":[0.5,25.82,-4.7],"to":[3.68,25.94,-4.64],"color":"#c4c2cf"},{"part":"Head","from":[0.5,25.82,-4.7],"to":[0.62,27.38,-4.64],"color":"#a8a5b6"},{"part":"Head","from":[3.56,25.82,-4.7],"to":[3.68,27.38,-4.64],"color":"#b6b3c3"},{"part":"Head","from":[-3.68,27.24,-4.7],"to":[-0.5,27.38,-4.64],"color":"#8f8c9e"},{"part":"Head","from":[-3.68,25.82,-4.7],"to":[-0.5,25.94,-4.64],"color":"#c4c2cf"},{"part":"Head","from":[-3.68,25.82,-4.7],"to":[-3.56,27.38,-4.64],"color":"#a8a5b6"},{"part":"Head","from":[-0.62,25.82,-4.7],"to":[-0.5,27.38,-4.64],"color":"#b6b3c3"},{"part":"Head","from":[0.62,25.94,-4.62],"to":[3.56,27.24,-4.4],"color":"#1469d4"},{"part":"Head","from":[0.62,25.94,-4.64],"to":[1.11,26.373,-4.62],"color":"#0b55b8"},{"part":"Head","from":[0.62,26.373,-4.64],"to":[1.11,26.807,-4.62],"color":"#1469d4"},{"part":"Head","from":[0.62,26.807,-4.64],"to":[1.11,27.24,-4.62],"color":"#1469d4"},{"part":"Head","from":[1.11,25.94,-4.64],"to":[1.6,26.373,-4.62],"color":"#1469d4"},{"part":"Head","from":[1.11,26.373,-4.64],"to":[1.6,26.807,-4.62],"color":"#1469d4"},{"part":"Head","from":[1.11,26.807,-4.64],"to":[1.6,27.24,-4.62],"color":"#1d80ea"},{"part":"Head","from":[1.6,25.94,-4.64],"to":[2.09,26.373,-4.62],"color":"#1469d4"},{"part":"Head","from":[1.6,26.373,-4.64],"to":[2.09,26.807,-4.62],"color":"#1d80ea"},{"part":"Head","from":[1.6,26.807,-4.64],"to":[2.09,27.24,-4.62],"color":"#1d80ea"},{"part":"Head","from":[2.09,25.94,-4.64],"to":[2.58,26.373,-4.62],"color":"#1469d4"},{"part":"Head","from":[2.09,26.373,-4.64],"to":[2.58,26.807,-4.62],"color":"#1469d4"},{"part":"Head","from":[2.09,26.807,-4.64],"to":[2.58,27.24,-4.62],"color":"#1d80ea"},{"part":"Head","from":[2.58,25.94,-4.64],"to":[3.07,26.373,-4.62],"color":"#0b55b8"},{"part":"Head","from":[2.58,26.373,-4.64],"to":[3.07,26.807,-4.62],"color":"#1d80ea"},{"part":"Head","from":[2.58,26.807,-4.64],"to":[3.07,27.24,-4.62],"color":"#3398f5"},{"part":"Head","from":[3.07,25.94,-4.64],"to":[3.56,26.373,-4.62],"color":"#1469d4"},{"part":"Head","from":[3.07,26.373,-4.64],"to":[3.56,26.807,-4.62],"color":"#1d80ea"},{"part":"Head","from":[3.07,26.807,-4.64],"to":[3.56,27.24,-4.62],"color":"#3398f5"},{"part":"Head","from":[0.97,26.915,-4.646],"to":[1.87,27.088,-4.64],"color":"#7cc0ff"},{"part":"Head","from":[1.92,26.915,-4.646],"to":[2.12,27.088,-4.64],"color":"#7cc0ff"},{"part":"Head","from":[-3.56,25.94,-4.62],"to":[-0.62,27.24,-4.4],"color":"#c8161f"},{"part":"Head","from":[-3.56,25.94,-4.64],"to":[-3.07,26.373,-4.62],"color":"#c8161f"},{"part":"Head","from":[-3.56,26.373,-4.64],"to":[-3.07,26.807,-4.62],"color":"#e0242a"},{"part":"Head","from":[-3.56,26.807,-4.64],"to":[-3.07,27.24,-4.62],"color":"#ef3d42"},{"part":"Head","from":[-3.07,25.94,-4.64],"to":[-2.58,26.373,-4.62],"color":"#c8161f"},{"part":"Head","from":[-3.07,26.373,-4.64],"to":[-2.58,26.807,-4.62],"color":"#c8161f"},{"part":"Head","from":[-3.07,26.807,-4.64],"to":[-2.58,27.24,-4.62],"color":"#ef3d42"},{"part":"Head","from":[-2.58,25.94,-4.64],"to":[-2.09,26.373,-4.62],"color":"#c8161f"},{"part":"Head","from":[-2.58,26.373,-4.64],"to":[-2.09,26.807,-4.62],"color":"#c8161f"},{"part":"Head","from":[-2.58,26.807,-4.64],"to":[-2.09,27.24,-4.62],"color":"#ef3d42"},{"part":"Head","from":[-2.09,25.94,-4.64],"to":[-1.6,26.373,-4.62],"color":"#c8161f"},{"part":"Head","from":[-2.09,26.373,-4.64],"to":[-1.6,26.807,-4.62],"color":"#e0242a"},{"part":"Head","from":[-2.09,26.807,-4.64],"to":[-1.6,27.24,-4.62],"color":"#e0242a"},{"part":"Head","from":[-1.6,25.94,-4.64],"to":[-1.11,26.373,-4.62],"color":"#a5101a"},{"part":"Head","from":[-1.6,26.373,-4.64],"to":[-1.11,26.807,-4.62],"color":"#c8161f"},{"part":"Head","from":[-1.6,26.807,-4.64],"to":[-1.11,27.24,-4.62],"color":"#e0242a"},{"part":"Head","from":[-1.11,25.94,-4.64],"to":[-0.62,26.373,-4.62],"color":"#a5101a"},{"part":"Head","from":[-1.11,26.373,-4.64],"to":[-0.62,26.807,-4.62],"color":"#c8161f"},{"part":"Head","from":[-1.11,26.807,-4.64],"to":[-0.62,27.24,-4.62],"color":"#e0242a"},{"part":"Head","from":[-1.87,26.915,-4.646],"to":[-0.97,27.088,-4.64],"color":"#ff8a8e"},{"part":"Head","from":[-0.92,26.915,-4.646],"to":[-0.72,27.088,-4.64],"color":"#ff8a8e"},{"part":"Head","from":[-4.22,27.38,-4.67],"to":[-4.1,27.75,-4.32],"color":"#dcdae5"},{"part":"Head","from":[-4.22,27.4,-4.32],"to":[-4.02,27.67,0.6],"color":"#e8e6ef"},{"part":"Head","from":[-4.225,27.4,-4.32],"to":[-4.215,27.48,0.6],"color":"#b9b6c6"},{"part":"Head","from":[4.1,27.38,-4.67],"to":[4.22,27.75,-4.32],"color":"#dcdae5"},{"part":"Head","from":[4.02,27.4,-4.32],"to":[4.22,27.67,0.6],"color":"#e8e6ef"},{"part":"Head","from":[4.215,27.4,-4.32],"to":[4.225,27.48,0.6],"color":"#b9b6c6"}],
   tr: { en: { name: '3D Glasses' }, pt: { name: 'Óculos 3D' } } });

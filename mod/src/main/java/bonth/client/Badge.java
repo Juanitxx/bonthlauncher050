@@ -63,15 +63,17 @@ public class Badge {
         return out;
     }
 
-    public static Text add(String name, Text original) {
+    /** Si ese jugador usa Bonth (o soy yo). */
+    public static boolean isBonth(String name) {
         String self = MinecraftClient.getInstance().getSession().getUsername();
-        if (Module.NICKHIDER.on() && name.equalsIgnoreCase(self)) return Text.literal(nick());
-        // Primero lo barato (con mucha gente esto se llama miles de veces por segundo): si no es de Bonth, no se toca el texto
+        if (name.equalsIgnoreCase(self)) return true;
         String low = name.toLowerCase();
         Looks.Remote rm = Looks.REMOTE.get(low);
-        if (!name.equalsIgnoreCase(self) && !USERS.contains(low) && !(rm != null && rm.bonth)) return original;
-        if (original != null) { String os = original.getString(); if (os.startsWith("\uE000") || os.startsWith("\uE002")) return original; }
-        // Bonth+: el + va pegado arriba a la derecha del circulo (lo corta), del color de su mes: es un solo logo
+        return USERS.contains(low) || (rm != null && rm.bonth);
+    }
+
+    /** El logo B (o B+ del color de su mes de Bonth+). */
+    public static net.minecraft.text.MutableText mark(String name) {
         int pm = Plus.months(name);
         net.minecraft.text.MutableText out = Text.empty();
         if (pm > 0) {
@@ -80,6 +82,65 @@ public class Badge {
             out.append(Text.literal("\uE003").styled(s -> Compat.font(s, "bonthclient:badge")));
             out.append(Text.literal("\uE001").styled(s -> Compat.font(s, "bonthclient:badge").withColor(Formatting.WHITE)));
         } else out.append(Text.literal("\uE000").styled(s -> Compat.font(s, "bonthclient:badge").withColor(Formatting.WHITE)));
-        return out.append(" ").append(original);
+        return out;
+    }
+
+    public static Text add(String name, Text original) {
+        String self = MinecraftClient.getInstance().getSession().getUsername();
+        if (Module.NICKHIDER.on() && name.equalsIgnoreCase(self)) return Text.literal(nick());
+        // Primero lo barato (con mucha gente esto se llama miles de veces por segundo): si no es de Bonth, no se toca el texto
+        if (!isBonth(name)) return original;
+        if (original != null) { String os = original.getString(); if (os.startsWith("\uE000") || os.startsWith("\uE002")) return original; }
+        return mark(name).append(" ").append(original);
+    }
+
+    /** Busca el nombre como palabra entera (que "Zafado" no salte dentro de "Zafado2"). */
+    private static boolean hasWord(String s, String w) {
+        int n = w.length();
+        for (int i = 0, last = s.length() - n; i <= last; i++) {
+            if (!s.regionMatches(true, i, w, 0, n)) continue;
+            boolean l = i == 0 || !word(s.charAt(i - 1)), r = i + n == s.length() || !word(s.charAt(i + n));
+            if (l && r) return true;
+        }
+        return false;
+    }
+    private static boolean word(char c) { return Character.isLetterOrDigit(c) || c == '_'; }
+
+    /** Cambia cada 2 s: los carteles de texto se vuelven a armar para que la B aparezca o se vaya. */
+    public static int holoVer() { return (int) (System.currentTimeMillis() / 2000L); }
+
+    /**
+     * Muchos servidores esconden el nombre normal y ponen su propio cartel encima del jugador (soporte, entidad de texto o
+     * soporte de armadura con nombre, como TAB). Si el cartel esta pegado a un jugador de Bonth y lleva su nombre, la B va
+     * a la izquierda de todo el cartel.
+     */
+    public static Text holo(net.minecraft.entity.Entity holo, Text t) {
+        if (t == null) return t;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.world == null) return t;
+        String s = t.getString();
+        if (s.isBlank() || s.indexOf('\uE000') >= 0 || s.indexOf('\uE002') >= 0) return t;
+        net.minecraft.entity.Entity v = holo.getVehicle();
+        for (net.minecraft.client.network.AbstractClientPlayerEntity p : mc.world.getPlayers()) {
+            if (p == holo) continue;
+            double dx = p.getX() - holo.getX(), dz = p.getZ() - holo.getZ(), dy = holo.getY() - p.getY();
+            if (p != v && !(dx * dx + dz * dz < 2.25 && dy > -1.0 && dy < 4.5)) continue;
+            String n = p.getName().getString();
+            if (!hasWord(s, n) || !isBonth(n)) continue;
+            if (Module.NICKHIDER.on() && p == mc.player) return t;
+            return mark(n).append(" ").append(t);
+        }
+        return t;
+    }
+
+    /** Borra lo ya armado de un cartel de texto para que se vuelva a armar (por tipo de campo, sirve en todas las versiones). */
+    private static java.lang.reflect.Field linesField; private static boolean linesTried;
+    public static void dropLines(Object textDisplay) {
+        try {
+            if (!linesTried) { linesTried = true;
+                for (java.lang.reflect.Field f : net.minecraft.entity.decoration.DisplayEntity.TextDisplayEntity.class.getDeclaredFields())
+                    if (f.getType() == net.minecraft.entity.decoration.DisplayEntity.TextDisplayEntity.TextLines.class) { f.setAccessible(true); linesField = f; break; } }
+            if (linesField != null) linesField.set(textDisplay, null);
+        } catch (Throwable ignored) { }
     }
 }

@@ -796,9 +796,20 @@
         const den = (Bv[1] - Cv[1]) * (A[0] - Cv[0]) + (Cv[0] - Bv[0]) * (A[1] - Cv[1]);
         if (Math.abs(den) < 1e-9) return;
         const bias = 1 + 0.005 * f.late, EPS = -0.0006;
-        for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
-          const X = x + 0.5, Y = y + 0.5;
-          const l0 = ((Bv[1] - Cv[1]) * (X - Cv[0]) + (Cv[0] - Bv[0]) * (Y - Cv[1])) / den, l1 = ((Cv[1] - A[1]) * (X - Cv[0]) + (A[0] - Cv[0]) * (Y - Cv[1])) / den, l2 = 1 - l0 - l1;
+        // por fila solo se recorre el tramo que de verdad cae dentro del triangulo (antes toda la caja: el doble de trabajo)
+        const a0 = (Bv[1] - Cv[1]) / den, b0 = (Cv[0] - Bv[0]) / den, a1 = (Cv[1] - A[1]) / den, b1 = (A[0] - Cv[0]) / den, a2 = -a0 - a1;
+        for (let y = minY; y <= maxY; y++) {
+          const Y = y + 0.5, d0 = b0 * (Y - Cv[1]) - a0 * Cv[0], d1 = b1 * (Y - Cv[1]) - a1 * Cv[0], d2 = 1 - d0 - d1;
+          let lo = minX + 0.5, hi = maxX + 0.5, ok = true;
+          for (const [a, d] of [[a0, d0], [a1, d1], [a2, d2]]) {
+            if (Math.abs(a) < 1e-12) { if (d < EPS) { ok = false; break; } continue; }
+            const xc = (EPS - d) / a; if (a > 0) { if (xc > lo) lo = xc; } else if (xc < hi) hi = xc;
+          }
+          if (!ok || lo > hi) continue;
+          const xs = Math.max(minX, Math.ceil(lo - 0.5 - 1e-9)), xe = Math.min(maxX, Math.floor(hi - 0.5 + 1e-9));
+          for (let x = xs; x <= xe; x++) {
+          const X = x + 0.5;
+          const l0 = a0 * X + d0, l1 = a1 * X + d1, l2 = 1 - l0 - l1;
           if (l0 < EPS || l1 < EPS || l2 < EPS) continue;
           const iw = (l0 * A[2] + l1 * Bv[2] + l2 * Cv[2]) * bias, o = y * bw + x;
           if (iw <= zb[o]) continue;
@@ -829,6 +840,7 @@
             continue;
           }
           zb[o] = iw; const p = o * 4; px[p] = r; px[p + 1] = gg; px[p + 2] = bl; px[p + 3] = 255;
+          }
         }
       };
       // lo transparente (rayos de luz) al final y de atras para adelante

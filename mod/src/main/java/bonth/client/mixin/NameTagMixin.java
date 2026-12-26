@@ -12,6 +12,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class NameTagMixin {
     @Inject(method = "getDisplayName", at = @At("RETURN"), cancellable = true)
     private void bonth$badge(CallbackInfoReturnable<Text> cir) {
+        if (((Object) this) instanceof net.minecraft.entity.decoration.ArmorStandEntity) {   // cartel del servidor (TAB y parecidos)
+            try { cir.setReturnValue(Badge.holo((Entity) (Object) this, cir.getReturnValue())); } catch (Throwable ignored) { }
+            return;
+        }
         if (!(((Object) this) instanceof net.minecraft.client.network.AbstractClientPlayerEntity)) return;
         Text base = cir.getReturnValue();
         net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
